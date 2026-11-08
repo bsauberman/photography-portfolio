@@ -329,9 +329,10 @@ Three functions, applied in combination depending on the filter:
 - `sortByCollectionReverse` — newest collection first. Used for `all` and single collections.
 - `interleaveByCollection` — used for `/favorites`. Spreads adjacent photos across different
   collections while biasing recent work upward. `RECENCY_BIAS = 0.4` (0 = pure even spread,
-  1 = strict newest-first). `FAVORITES_LEAD = ['sa-snowfield', 'mh-aspens']` pins the first two;
-  `FAVORITES_PINNED = { 'il-meadow': 7, 'h1-iceplant': 8 }` holds the former leads at
-  fixed 0-based slots (an explicit swap Ben asked for). Pinned photos also skip `pairWith`.
+  1 = strict newest-first). `FAVORITES_LEAD` is **empty** — Ben removed the forced top two
+  (`sa-snowfield`, `mh-aspens`, still favorites) in Nov 2026, so the mix now leads. Keep the
+  constant: the validation script greps for it. `FAVORITES_PINNED = { 'il-meadow': 7,
+  'h1-iceplant': 8 }` still holds those two at fixed 0-based slots. Pinned photos skip `pairWith`.
 - `seededShuffle` — used for `shuffled`; seeded so the order is stable within a session.
 - `clusterTallPairs` — runs **last**, always. Finds each `tall` photo and pulls the next
   `tall` up beside it so portraits render two-across instead of leaving gaps.

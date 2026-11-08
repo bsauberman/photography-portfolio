@@ -456,8 +456,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const RECENCY_BIAS = 0.4;
 
   // Photos pinned to the front of Favorites, in this order. Everything else follows
-  // the blended recency/spread ordering below.
-  const FAVORITES_LEAD = ['sa-snowfield', 'mh-aspens'];
+  // the blended recency/spread ordering below. Empty = no forced lead.
+  const FAVORITES_LEAD = [];
   // Former leads, held at fixed 0-based slots rather than falling back into the mix.
   const FAVORITES_PINNED = { 'il-meadow': 7, 'h1-iceplant': 8 };
 
