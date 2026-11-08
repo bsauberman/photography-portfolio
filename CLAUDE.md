@@ -331,8 +331,9 @@ Three functions, applied in combination depending on the filter:
   collections while biasing recent work upward. `RECENCY_BIAS = 0.4` (0 = pure even spread,
   1 = strict newest-first). `FAVORITES_LEAD` is **empty** — Ben removed the forced top two
   (`sa-snowfield`, `mh-aspens`, still favorites) in Nov 2026, so the mix now leads. Keep the
-  constant: the validation script greps for it. `FAVORITES_PINNED = { 'il-meadow': 7,
-  'h1-iceplant': 8 }` still holds those two at fixed 0-based slots. Pinned photos skip `pairWith`.
+  constant: the validation script greps for it. `FAVORITES_PINNED` (fixed 0-based slots) is
+  **empty** too — `il-meadow` and `h1-iceplant` were unpinned the same day. Favorites is now pure
+  recency/spread mix. Keep both constants; pinned photos skip `pairWith` if ever re-used.
 - `seededShuffle` — used for `shuffled`; seeded so the order is stable within a session.
 - `clusterTallPairs` — runs **last**, always. Finds each `tall` photo and pulls the next
   `tall` up beside it so portraits render two-across instead of leaving gaps.
