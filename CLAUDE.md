@@ -16,7 +16,8 @@ These are standing instructions from Ben. They override default behaviour.
 
 1. **Never add a photo to favorites unless he explicitly asks.** Verbatim: *"never add
    somehing to favorites unless i explicitly ask for it."* Favoriting also decides what
-   can appear as a hero, so it is never a safe "while I'm here" addition.
+   can appear as a hero, so it is never a safe "while I'm here" addition. The same goes for
+   `"homepage": true`, which puts a photo in the hero rotation without favoriting it.
 2. **Don't suggest pushing.** He batches commits and says "push" himself. Commit freely;
    wait to be told before `git push`.
 3. **Test instructions are exactly two lines: the command, then the URL.** No checklists,
@@ -109,12 +110,12 @@ footer are on every route** — a collection page is the same page with a filter
 
 ## Data model
 
-### `photos.json` — 399 entries, 72 favorites, 77 with `fileXl`
+### `photos.json` — 399 entries, 71 favorites, 77 with `fileXl`
 
 Canonical key order (keep it; edits are done by string manipulation):
 ```
 id, file, fileFull, fileXl, collection, title, location, date,
-camera, filmSimulation, size, favorite
+camera, filmSimulation, size, favorite, homepage
 ```
 
 ```json
@@ -139,6 +140,7 @@ camera, filmSimulation, size, favorite
 | `file` / `fileFull` / `fileXl` | Explicit paths. **Not derived** from the collection id — see the image-directory mismatch table below. `fileXl` only on landscape frames. |
 | `size` | `tall` (321), `wide` (63), `full` (12), `medium` (2). `wide`/`medium`/`full` are **functionally identical** in CSS — all are `max-width: 100%` with `aspect-ratio: 4416/2944`. Only `tall` differs (`2944/4416`, capped at 560px, pairs up). |
 | `favorite` | Drives `/favorites` **and** hero eligibility. |
+| `homepage` | Hero eligibility **without** `/favorites`. Used once, on `ldt-fitz-roy`: Ben preferred the vertical frame of the same view (`ldt-lagoon`) for Favorites but wanted the horizontal on the homepage. Never set both on one photo. |
 | `filmSimulation` | 255 set, 144 missing. See the Fujifilm MakerNote section. |
 | `pairWith` | Rare (2 uses). Forces a specific photo to follow this one in the Favorites ordering. |
 | `hero` | **One vestigial entry**, `id: "hero"`, pointing at `images/hero.webp`. It is excluded everywhere via `photos.filter(p => !p.hero)` and is *not* in the hero rotation. Don't build on it; don't delete `images/hero.webp` though — see below. |
@@ -301,12 +303,12 @@ Originals still exist locally for most collections.
 
 ---
 
-## Key behaviours in `script.js` (945 lines, all inside one IIFE)
+## Key behaviours in `script.js` (946 lines, all inside one IIFE)
 
 ### Hero rotation — `startHero()`, line ~120
-Pool is `photos.filter(p => p.favorite && (p.size === 'full' || p.size === 'wide'))` —
-currently **17 photos**, all of which have `fileXl`. Landscape favorites are exactly the set
-that carries an xl derivative, which is what a full-viewport image wants.
+Pool is `photos.filter(p => (p.favorite || p.homepage) && (p.size === 'full' || p.size === 'wide'))` —
+currently **17 photos**, all of which have `fileXl`. Every landscape (`wide`/`full`)
+carries an xl derivative, which is what a full-viewport image wants.
 
 - Two stacked `.hero__image` layers, **neither with a `src`** in the markup. Shipping a
   placeholder meant every visitor downloaded a 1MB image that was discarded the moment
@@ -452,7 +454,8 @@ j = s.index(key, i)
 s = s[:j] + '"size": "tall",\n    "favorite": true' + s[j + len(key):]
 open('photos.json','w').write(s)
 ```
-Remember: a `wide`/`full` favorite also joins the hero rotation and needs `fileXl`.
+Remember: a `wide`/`full` favorite also joins the hero rotation and needs `fileXl`. To put a
+landscape in the rotation **without** listing it on `/favorites`, set `"homepage": true` instead.
 
 ### Naming
 The representative photo for a collection is a **`cover`** (`cover:` field, `-cover.webp`).
@@ -498,7 +501,7 @@ function grab(n){const i=src.indexOf('function '+n);let d=0,j=src.indexOf('{',i)
 eval(src.match(/const RECENCY_BIAS = [^;]+;/)[0]+src.match(/const FAVORITES_LEAD = [^;]+;/)[0]+src.match(/const FAVORITES_PINNED = [^;]+;/)[0]+grab('interleaveByCollection')+grab('clusterTallPairs'));
 console.log('ordering ok:',clusterTallPairs(interleaveByCollection(ph)).length);
 console.log('total:',photos.length,'favorites:',photos.filter(p=>p.favorite).length,'with xl:',photos.filter(p=>p.fileXl).length);
-const pool=photos.filter(p=>p.favorite&&(p.size==='full'||p.size==='wide'));
+const pool=photos.filter(p=>(p.favorite||p.homepage)&&(p.size==='full'||p.size==='wide'));
 console.log('hero pool ('+pool.length+'):',pool.map(p=>p.id).join(', '));
 console.log('every hero has xl:',pool.every(p=>p.fileXl));
 " && node --check script.js && node --check templates.js && node --check site-config.js \
@@ -530,14 +533,14 @@ print('missing routes:', [c for c in cids if not os.path.exists(c + '/index.html
 used = {f for p in photos for f in files(p)} | {c['cover'] for c in cols}
 print('orphan webp:', sum(1 for f in glob.glob('images/*/*.webp') if f not in used))
 print('total:', len(photos), 'favorites:', sum(1 for p in photos if p.get('favorite')), 'with xl:', sum(1 for p in photos if p.get('fileXl')))
-pool = [p for p in photos if p.get('favorite') and p.get('size') in ('full', 'wide')]
+pool = [p for p in photos if (p.get('favorite') or p.get('homepage')) and p.get('size') in ('full', 'wide')]
 print('hero pool (%d):' % len(pool), ', '.join(p['id'] for p in pool))
 print('every hero has xl:', all(p.get('fileXl') for p in pool))
 s = open('style.css').read(); print('css braces balanced:', s.count('{') == s.count('}'))
 "
 ```
 
-Expected now: `total: 399 favorites: 72 with xl: 77`, `ordering ok: 398`, hero pool 17,
+Expected now: `total: 399 favorites: 71 with xl: 77`, `ordering ok: 398`, hero pool 17,
 `orphan webp: 8`, 50 collections. The link-preview check below should report 53 pages.
 
 ### Link-preview check

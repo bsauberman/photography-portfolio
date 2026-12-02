@@ -123,7 +123,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const layers = [...heroEl.querySelectorAll('.hero__image')];
     // full/wide are the landscape sizes, and they're exactly the ones carrying an
     // -xl derivative — which is what a full-viewport image wants.
-    const pool = photos.filter(p => p.favorite && (p.size === 'full' || p.size === 'wide'));
+    // `homepage` puts a photo in the rotation without listing it on /favorites.
+    const pool = photos.filter(p => (p.favorite || p.homepage) && (p.size === 'full' || p.size === 'wide'));
     if (layers.length < 2 || pool.length === 0) return;
 
     // Walk a shuffled queue rather than picking at random each time, so every photo
