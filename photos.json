@@ -4456,14 +4456,13 @@
     "id": "pf-cat",
     "file": "images/piedra-del-fraile/DSCF5439-thumb.webp",
     "fileFull": "images/piedra-del-fraile/DSCF5439-full.webp",
-    "fileXl": "images/piedra-del-fraile/DSCF5439-xl.webp",
     "collection": "piedra-del-fraile",
     "title": "Refugio Cat on the Sheepskin",
     "location": "Piedra del Fraile - Valle Eléctrico, Argentina",
     "date": "Nov 22 2026",
     "camera": "f/2.8, 1/42s, ISO 2000",
     "filmSimulation": "Classic Negative",
-    "size": "wide"
+    "size": "tall"
   },
   {
     "id": "pf-red-roof",

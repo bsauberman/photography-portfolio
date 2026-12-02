@@ -109,7 +109,7 @@ footer are on every route** — a collection page is the same page with a filter
 
 ## Data model
 
-### `photos.json` — 376 entries, 61 favorites, 72 with `fileXl`
+### `photos.json` — 376 entries, 61 favorites, 71 with `fileXl`
 
 Canonical key order (keep it; edits are done by string manipulation):
 ```
@@ -137,7 +137,7 @@ camera, filmSimulation, size, favorite
 |---|---|
 | `id` | Unique. Convention is a short collection prefix + subject (`wl-spires`, `ch-lake`). Prefixes in use: `ap bl bo bp bs bv cb ch cl cr cw cz el em fl by gg gh gj gm h1 il is jj jp ldt lj lt mb mc mh ml mt nj ny obj oc op pf pi sa sb se sk sl sp sq t401 tmc vn wl` |
 | `file` / `fileFull` / `fileXl` | Explicit paths. **Not derived** from the collection id — see the image-directory mismatch table below. `fileXl` only on landscape frames. |
-| `size` | `tall` (303), `wide` (58), `full` (12), `medium` (2). `wide`/`medium`/`full` are **functionally identical** in CSS — all are `max-width: 100%` with `aspect-ratio: 4416/2944`. Only `tall` differs (`2944/4416`, capped at 560px, pairs up). |
+| `size` | `tall` (304), `wide` (57), `full` (12), `medium` (2). `wide`/`medium`/`full` are **functionally identical** in CSS — all are `max-width: 100%` with `aspect-ratio: 4416/2944`. Only `tall` differs (`2944/4416`, capped at 560px, pairs up). |
 | `favorite` | Drives `/favorites` **and** hero eligibility. |
 | `filmSimulation` | 232 set, 144 missing. See the Fujifilm MakerNote section. |
 | `pairWith` | Rare (2 uses). Forces a specific photo to follow this one in the Favorites ordering. |
@@ -232,7 +232,7 @@ shipped webp is correct — but **an intermediate JPEG preview renders sideways*
 intermediates as PNG.
 
 **Don't trust the tag on exported JPEGs.** On the Nov '26 Patagonia exports (lowercase `.jpg`
-from iCloud), `sips -g orientation` returned `<nil>` for every file, yet 9 of 20 were stored
+from iCloud), `sips -g orientation` returned `<nil>` for every file, yet 10 of 20 were stored
 sideways. Worse, `sips -Z` silently applied a hidden tag on two of them while
 `sips -s format png` did not, so a resized preview looked right and the master didn't.
 The reliable method: build plain PNG masters, put them on a contact sheet that draws **raw
@@ -533,7 +533,7 @@ s = open('style.css').read(); print('css braces balanced:', s.count('{') == s.co
 "
 ```
 
-Expected now: `total: 376 favorites: 61 with xl: 72`, `ordering ok: 375`, hero pool 14,
+Expected now: `total: 376 favorites: 61 with xl: 71`, `ordering ok: 375`, hero pool 14,
 `orphan webp: 8`, 47 collections. The link-preview check below should report 50 pages.
 
 ### Link-preview check
