@@ -4,7 +4,7 @@ Personal photography portfolio for Ben Sauberman, live at **bensauberman.com**.
 Static site, no build step, deployed by GitHub Pages from `main`.
 
 - Remote: `git@github.com:bsauberman/photography-portfolio.git`
-- Local: `/Users/bensauberman/src/photography-portfolio`
+- Local: `/Users/bensauberman/Desktop/bens_files/photography-portfolio` (moved from `~/src/` in Dec 2026)
 - Custom domain via Namecheap; `CNAME` is committed at the repo root.
 - All photos shot on a **Fujifilm X-E4 + Fujinon XF 27mm f/2.8** pancake.
 
@@ -25,7 +25,7 @@ These are standing instructions from Ben. They override default behaviour.
    the script then the url to paste to see. not all this other crap."*
    Use the **absolute path** — he pastes it into whatever terminal is open:
    ```
-   /Users/bensauberman/src/photography-portfolio/serve.sh
+   /Users/bensauberman/Desktop/bens_files/photography-portfolio/serve.sh
    ```
    http://localhost:8000
 4. **Lead with TLDR bullets, then a tightened body.** Roughly 30% more concise than default.
@@ -61,7 +61,7 @@ template websites.
 Both were discussed with Ben and chosen knowingly. Don't "fix" them back:
 - **The collections panel is a uniform grid of cover tiles.** The no-rigid-grids rule
   protects the *gallery*, where the photos are the work. An index is chrome, and
-  uniformity there is what makes 44 collections scannable.
+  uniformity there is what makes 47 collections scannable.
 - **That panel has a drop shadow.** Ben asked for separation directly. An overlay is the
   one place a shadow does real work rather than decoration.
 
@@ -80,7 +80,7 @@ style.css        → single stylesheet, CSS custom properties for theming
 firebase-config.js → Firestore keys for likes + guestbook notes
 ```
 
-**Load order matters** and is identical in all 46 route files:
+**Load order matters** and is identical in all 50 route files:
 ```html
 <script src="site-config.js"></script>   <!-- classic: defines window.SITE_CONFIG -->
 <script src="templates.js"></script>     <!-- classic: runs immediately, replaces #app -->
@@ -92,8 +92,8 @@ firebase-config.js → Firestore keys for likes + guestbook notes
 exists before the module runs.
 
 ### Routes
-45 directories, each a 26-line shell whose only job is its own `<head>`:
-44 collections + `/all` + `/favorites`. Plus `index.html` at the root.
+49 directories, each a 26-line shell whose only job is its own `<head>`:
+47 collections + `/all` + `/favorites`. Plus `index.html` at the root.
 
 Every route file is identical except `<title>`, the `<meta>`/OG block, and — for
 subdirectories — `<base href="../" />`, which makes all relative paths resolve from the
@@ -109,7 +109,7 @@ footer are on every route** — a collection page is the same page with a filter
 
 ## Data model
 
-### `photos.json` — 356 entries, 60 favorites, 65 with `fileXl`
+### `photos.json` — 376 entries, 61 favorites, 72 with `fileXl`
 
 Canonical key order (keep it; edits are done by string manipulation):
 ```
@@ -135,18 +135,18 @@ camera, filmSimulation, size, favorite
 
 | field | notes |
 |---|---|
-| `id` | Unique. Convention is a short collection prefix + subject (`wl-spires`, `ch-lake`). Prefixes in use: `ap bl bo bp bs bv cb ch cl cr cw cz el em fl by gg gh gj gm h1 il is jj jp lj mb mc mh ml mt nj ny obj oc op pi sa sb se sk sl sp sq t401 tmc vn wl` |
+| `id` | Unique. Convention is a short collection prefix + subject (`wl-spires`, `ch-lake`). Prefixes in use: `ap bl bo bp bs bv cb ch cl cr cw cz el em fl by gg gh gj gm h1 il is jj jp ldt lj lt mb mc mh ml mt nj ny obj oc op pf pi sa sb se sk sl sp sq t401 tmc vn wl` |
 | `file` / `fileFull` / `fileXl` | Explicit paths. **Not derived** from the collection id — see the image-directory mismatch table below. `fileXl` only on landscape frames. |
-| `size` | `tall` (273), `wide` (45), `full` (12), `medium` (2). `wide`/`medium`/`full` are **functionally identical** in CSS — all are `max-width: 100%` with `aspect-ratio: 4416/2944`. Only `tall` differs (`2944/4416`, capped at 560px, pairs up). |
+| `size` | `tall` (303), `wide` (58), `full` (12), `medium` (2). `wide`/`medium`/`full` are **functionally identical** in CSS — all are `max-width: 100%` with `aspect-ratio: 4416/2944`. Only `tall` differs (`2944/4416`, capped at 560px, pairs up). |
 | `favorite` | Drives `/favorites` **and** hero eligibility. |
-| `filmSimulation` | 212 set, 144 missing. See the Fujifilm MakerNote section. |
+| `filmSimulation` | 232 set, 144 missing. See the Fujifilm MakerNote section. |
 | `pairWith` | Rare (2 uses). Forces a specific photo to follow this one in the Favorites ordering. |
 | `hero` | **One vestigial entry**, `id: "hero"`, pointing at `images/hero.webp`. It is excluded everywhere via `photos.filter(p => !p.hero)` and is *not* in the hero rotation. Don't build on it; don't delete `images/hero.webp` though — see below. |
 
 The `hero` entry has no `size` key, so **always use `p.size` defensively** or filter
 `!p.hero` first.
 
-### `site-config.js` — 44 collections
+### `site-config.js` — 47 collections
 
 Listed **oldest first**. Order is load-bearing: `interleaveByCollection` derives recency
 from array index, and `collectionGrid()` reverses it so the newest month is at the top of
@@ -154,6 +154,8 @@ the panel.
 A collection is placed by its **first** visit, and `monthOf()` files it under the label's first
 month. Seoul (`"Oct 31-Nov 1 & 7 '26"`) sits with October even though it was revisited on Nov 7 —
 Ben asked for that explicitly. Moving it to the end would split it into a second October header.
+Same rule for the Nov '26 Patagonia trip: Buenos Aires (Nov 19 & 30) goes **before** `laguna-torre`
+in the array, not after the trek.
 
 ```js
 { id: 'willow-lakes', dateLabel: "Sep 19 '26",
@@ -203,16 +205,21 @@ construct them:**
 
 ## Image pipeline
 
-**`exiftool` is NOT installed. `sips`, `cwebp` (brew `webp`) and Python `Pillow` are.**
-`sips` can read `.webp` as input, which is how covers are derived from existing files.
+**On this Mac (since the Dec 2026 move): `exiftool`, `cwebp`, Homebrew and `node` are NOT
+installed. `sips`, `swift` and Python `Pillow` (`python3 -m pip install --user Pillow`) are.**
+`sips` reads `.webp` but **cannot write it** — all WebP encoding goes through Pillow.
+`Image.save(path, 'WEBP', quality=85, method=4)` is the equivalent of `cwebp -q 85`.
+`python3 -I` hides the `--user` site-packages, so run Pillow scripts without `-I`.
 
 ### Four derivative tiers
 | tier | long edge | quality | applies to |
 |---|---|---|---|
-| `-thumb.webp` | 1600 | `cwebp -q 85` | every photo |
-| `-full.webp` | 2400 | `cwebp -q 85` | every photo |
-| `-xl.webp` | 3200 | `cwebp -q 85` | landscape only (`wide`/`full`) — hero + lightbox |
-| `-cover.webp` | 400×600 | `cwebp -q 80` | one per collection, for panel tiles |
+| `-thumb.webp` | 1600 | q 85 | every photo |
+| `-full.webp` | 2400 | q 85 | every photo |
+| `-xl.webp` | 3200 | q 85 | landscape only (`wide`/`full`) — hero + lightbox |
+| `-cover.webp` | 400×600 | q 80 | one per collection, for panel tiles |
+
+Never upscale: a cropped export shorter than a tier's long edge ships at its own size.
 
 ### EXIF orientation — the trap
 Camera originals carry orientation tag `0x0112`. `sips -Z` does **not** apply it.
@@ -220,40 +227,48 @@ Camera originals carry orientation tag `0x0112`. `sips -Z` does **not** apply it
 - `6` → `sips -r 90`
 - `1` → no rotation
 
-`sips -r` rotates pixels but leaves the EXIF tag set. `cwebp` strips EXIF, so the shipped
-webp is correct — but **an intermediate JPEG preview renders sideways**. Emit intermediates
-as PNG.
+`sips -r` rotates pixels but leaves the EXIF tag set. The WebP encoders strip EXIF, so the
+shipped webp is correct — but **an intermediate JPEG preview renders sideways**. Emit
+intermediates as PNG.
+
+**Don't trust the tag on exported JPEGs.** On the Nov '26 Patagonia exports (lowercase `.jpg`
+from iCloud), `sips -g orientation` returned `<nil>` for every file, yet 9 of 20 were stored
+sideways. Worse, `sips -Z` silently applied a hidden tag on two of them while
+`sips -s format png` did not, so a resized preview looked right and the master didn't.
+The reliable method: build plain PNG masters, put them on a contact sheet that draws **raw
+pixels** (a ~25-line AppKit `swift` script using `CGImageSourceCreateImageAtIndex`; scratch,
+recreate if gone), look, rotate what's wrong, and look again.
 
 ### Generating derivatives (thumb / full / xl)
-```bash
-T=$(mktemp -d)
-src="images/willow-lakes/DSCF3591.JPG"; stem="DSCF3591"; orient=1; landscape=1
-sips -s format png "$src" --out "$T/$stem.png"
-[ "$orient" = "8" ] && sips -r 270 "$T/$stem.png"
-[ "$orient" = "6" ] && sips -r 90  "$T/$stem.png"
-for tier in thumb:1600 full:2400 xl:3200; do
-  name="${tier%%:*}"; px="${tier##*:}"
-  [ "$name" = "xl" ] && [ "$landscape" != "1" ] && continue
-  cp "$T/$stem.png" "$T/$stem-$name.png"
-  sips -Z "$px" "$T/$stem-$name.png"
-  cwebp -q 85 "$T/$stem-$name.png" -o "images/willow-lakes/$stem-$name.webp"
-done
+Make an upright PNG master first (`sips -s format png`, then `sips -r` as needed — see above),
+then:
+```python
+from PIL import Image
+stem, master, out = "DSCF3591", "/path/to/DSCF3591.png", "images/willow-lakes"
+im = Image.open(master).convert('RGB'); w, h = im.size; land = w > h
+for name, px in (('thumb', 1600), ('full', 2400), ('xl', 3200)):
+    if name == 'xl' and not land: continue
+    s = min(1.0, px / max(w, h))
+    r = im.resize((round(w*s), round(h*s)), Image.LANCZOS) if s < 1 else im
+    r.save(f'{out}/{stem}-{name}.webp', 'WEBP', quality=85, method=4)
 ```
 
 ### Generating a cover (2:3 centre crop from an existing `-full.webp`)
-```bash
-png="$T/cover.png"
-sips -s format png "images/willow-lakes/DSCF3608-full.webp" --out "$png"
-w=$(sips -g pixelWidth  "$png" | awk '/pixelWidth/{print $2}')
-h=$(sips -g pixelHeight "$png" | awk '/pixelHeight/{print $2}')
-cw=$w; ch=$(( w * 3 / 2 ))
-if [ "$ch" -gt "$h" ]; then ch=$h; cw=$(( h * 2 / 3 )); fi
-sips -c "$ch" "$cw" "$png"      # centred crop, HEIGHT then WIDTH
-sips -z 600 400 "$png"
-cwebp -q 80 "$png" -o "images/willow-lakes/DSCF3608-cover.webp"
+```python
+from PIL import Image
+def crop(im, rw, rh):                       # centred crop to rw:rh
+    w, h = im.size; cw, ch = w, w * rh // rw
+    if ch > h: ch = h; cw = h * rw // rh
+    l, t = (w - cw) // 2, (h - ch) // 2
+    return im.crop((l, t, l + cw, t + ch))
+im = Image.open('images/willow-lakes/DSCF3608-full.webp').convert('RGB')
+crop(im, 2, 3).resize((400, 600), Image.LANCZOS).save(
+    'images/willow-lakes/DSCF3608-cover.webp', 'WEBP', quality=80, method=4)
 ```
+The same `crop()` with `3, 2` → `.resize((1200, 800))` → `.save(..., 'JPEG', quality=88)` makes
+an OG image from an `-xl.webp`.
 **Pick a `tall` photo as a cover.** Cropping a landscape to 2:3 throws away most of its
-width. All 44 current covers come from tall frames.
+width. All 47 current covers come from tall frames.
 
 ### Reading EXIF + the Fujifilm MakerNote
 `filmSimulation` used to be guessed. It is now readable. The MakerNote layout: `b"FUJIFILM"`
@@ -264,15 +279,18 @@ overrides FilmMode when monochrome, since FilmMode stays 0).
 
 `0x800` = Classic Negative, which is what Ben shoots almost exclusively.
 
-A working parser was written to `/tmp/fujifilm.py` (scratch — recreate if gone). It prints
-dimensions, orientation, timestamp, aperture, shutter, ISO, focal length and film sim.
+The parser is scratch — recreate if gone. With Pillow it's short: `x =
+Image.open(f).getexif().get_ifd(0x8769)` gives `0x9003` (timestamp), `0x829d` (f-number),
+`0x829a` (exposure), `0x8827` (ISO) and `0x927c` (the raw MakerNote bytes). Walk the MakerNote
+IFD for type-3 (uint16) tags `0x1401` and `0x1003`.
 
 **Photos that have been cropped or re-exported lose the MakerNote.** So did *every* Nov 5–7 '26
 Korea original (Jeonju, Byeonsan, Naejangsan, Seoul's second visit), uncropped ones included —
-likely a transfer path that strips it. Those read `None`; the
+likely a transfer path that strips it. Six cropped Patagonia frames and one uncropped
+(DSCF5373) did too. Those read `None`; the
 convention is to inherit the film sim from the rest of that day's batch and say so.
 
-### Outstanding: 144 of 356 entries have no `filmSimulation`
+### Outstanding: 144 of 376 entries have no `filmSimulation`
 Deferred, not cancelled — Ben said *"push first then we can do this."* The plan: validate
 the parser against entries that already record a value, then backfill and correct.
 Originals still exist locally for most collections.
@@ -283,7 +301,7 @@ Originals still exist locally for most collections.
 
 ### Hero rotation — `startHero()`, line ~120
 Pool is `photos.filter(p => p.favorite && (p.size === 'full' || p.size === 'wide'))` —
-currently **13 photos**, all of which have `fileXl`. Landscape favorites are exactly the set
+currently **14 photos**, all of which have `fileXl`. Landscape favorites are exactly the set
 that carries an xl derivative, which is what a full-viewport image wants.
 
 - Two stacked `.hero__image` layers, **neither with a `src`** in the markup. Shipping a
@@ -399,9 +417,10 @@ serif there.
 
 ### Add photos to a new collection
 1. Drop originals in `images/<dir>/`. They're gitignored; only derivatives ship.
-2. Read EXIF for every frame (`python3 /tmp/fujifilm.py images/<dir>/*`) — you need
+2. Read EXIF for every frame (the MakerNote parser above) — you need
    orientation, date, aperture, shutter, ISO, film sim.
-3. Generate `-thumb`/`-full` for all, `-xl` for landscapes.
+3. Make upright PNG masters, **check them on a contact sheet**, then generate `-thumb`/`-full`
+   for all, `-xl` for landscapes.
 4. **Look at every thumbnail before writing a title.** Convert to PNG and use Read. Ben's
    titles are specific and place-aware; generic captions are obvious.
 5. Append to `photos.json` preserving key order and 2-space-per-level indentation:
@@ -439,11 +458,11 @@ Not "thumb" (the 1600px gallery tier) and not "hero" (the rotating full-viewport
 
 ## Validation
 
-Run after every data change. All arrays should be empty; `orphan webp: 10` is expected and
+Run after every data change. All arrays should be empty; `orphan webp: 8` is expected and
 pre-existing.
 
 ```bash
-cd ~/src/photography-portfolio && node -e "
+cd /Users/bensauberman/Desktop/bens_files/photography-portfolio && node -e "
 const fs=require('fs'); global.window={};
 eval(fs.readFileSync('site-config.js','utf8'));
 const cfg=window.SITE_CONFIG;
@@ -482,15 +501,47 @@ console.log('every hero has xl:',pool.every(p=>p.fileXl));
   && python3 -c "s=open('style.css').read(); print('css braces balanced:', s.count('{')==s.count('}'))"
 ```
 
-Expected now: `total: 356 favorites: 60 with xl: 65`, `ordering ok: 355`, hero pool 13,
-`orphan webp: 10`.
+**No Node on this Mac**, so the block above won't run. This Python equivalent covers every check
+except `ordering ok` and the `node --check` syntax checks, which need Node. Say so when
+reporting.
+
+```bash
+cd /Users/bensauberman/Desktop/bens_files/photography-portfolio && python3 -c "
+import json, os, re, glob
+cfg = open('site-config.js').read()
+blk = cfg[cfg.index('collections:'):cfg.index('_seriesDisabled')]
+cols = [dict(re.findall(r'(\w+): [\x27\x22]([^\x27\x22]*)[\x27\x22]', l)) for l in blk.splitlines() if re.match(r'\s*\{ id: ', l)]
+photos = json.load(open('photos.json'))
+cids = [c['id'] for c in cols]; pcols = {p['collection'] for p in photos if p.get('collection')}
+files = lambda p: [f for f in (p.get('file'), p.get('fileFull'), p.get('fileXl')) if f]
+print('collections:', len(cids))
+print('photo cols not in config:', sorted(pcols - set(cids)))
+print('config cols with no photos:', [c for c in cids if c not in pcols])
+ids = [p['id'] for p in photos]; print('dup ids:', sorted({i for i in ids if ids.count(i) > 1}))
+print('missing photo files:', [f for p in photos for f in files(p) if not os.path.exists(f)])
+print('missing covers:', [c['id'] for c in cols if not os.path.exists(c.get('cover', ''))])
+for k in ('shortLabel', 'regionLabel'): print('missing', k + ':', [c['id'] for c in cols if not c.get(k)])
+print('regionLabel repeating its own name:', [c['id'] for c in cols if c['shortLabel'] in c['regionLabel']])
+print('missing routes:', [c for c in cids if not os.path.exists(c + '/index.html')])
+used = {f for p in photos for f in files(p)} | {c['cover'] for c in cols}
+print('orphan webp:', sum(1 for f in glob.glob('images/*/*.webp') if f not in used))
+print('total:', len(photos), 'favorites:', sum(1 for p in photos if p.get('favorite')), 'with xl:', sum(1 for p in photos if p.get('fileXl')))
+pool = [p for p in photos if p.get('favorite') and p.get('size') in ('full', 'wide')]
+print('hero pool (%d):' % len(pool), ', '.join(p['id'] for p in pool))
+print('every hero has xl:', all(p.get('fileXl') for p in pool))
+s = open('style.css').read(); print('css braces balanced:', s.count('{') == s.count('}'))
+"
+```
+
+Expected now: `total: 376 favorites: 61 with xl: 72`, `ordering ok: 375`, hero pool 14,
+`orphan webp: 8`, 47 collections. The link-preview check below should report 50 pages.
 
 ### Link-preview check
 Separate, because a broken `og:image` is invisible until someone shares the link. Catches a
 WebP preview, a missing file, and dimension tags that disagree with the actual image.
 
 ```bash
-cd ~/src/photography-portfolio && python3 -c "
+cd /Users/bensauberman/Desktop/bens_files/photography-portfolio && python3 -c "
 import re, glob
 from PIL import Image
 bad = []
@@ -512,9 +563,10 @@ print('pages:', len(pages), '| problems:', bad or 'none')
 "
 ```
 
-The 10 orphans are pre-existing: `buena-vista/DSCF9974`, `highway-1/DSCF9292` (the About
-photo, referenced from `templates.js` not `photos.json`), `highway-1/DSCF9299`,
-`missouri-lakes/DSCF1995`, `nyc/DSCF9782` — thumb + full each.
+The 8 orphans are pre-existing: `buena-vista/DSCF9974`, `highway-1/DSCF9292` (the About
+photo, referenced from `templates.js` not `photos.json`), `missouri-lakes/DSCF1995`,
+`nyc/DSCF9782` — thumb + full each. (`highway-1/DSCF9299` used to be on this list; it is
+now referenced.)
 
 ### You cannot render this site locally
 The sandbox **cannot bind ports**, so no local server — `python3 -m http.server` fails with
@@ -542,11 +594,12 @@ month headers). Say clearly when that's what happened.
 ## Constraints and gotchas
 
 ### GitHub Pages
-**1GB published-site limit, hard.** Currently **~600MB tracked (~60%)** as of Nov 2026. Every new collection
+**1GB published-site limit, hard.** Currently **~670MB tracked (~67%)** as of Dec 2026. Every new collection
 adds roughly 10–25MB. The xl tier was only approved after correcting an earlier overestimate
 of repo size — don't add a tier without checking the budget.
 
-Working tree is 3.1GB (2.2GB of gitignored camera originals) and `.git` is 512MB.
+Working tree is 1.5GB on this Mac (most camera originals did not come across in the move)
+and `.git` is 690MB.
 
 ### `.gitignore` is case-insensitive on APFS
 `*.jpg` matches `.JPG`. Any committed JPEG needs an explicit negation — hence
@@ -562,7 +615,7 @@ authoritatively with `git add` then `git diff --cached --name-status`.
 - `while IFS= read` drops a final line with no trailing newline. Write the trailing `\n`.
 
 ### Link previews (OG tags)
-Convention, applied across all 47 pages:
+Convention, applied across all 50 pages:
 - root and `/all` → `Ben's Photography`
 - `/favorites` → `Ben's Favorites`
 - collections → `<place> — Ben's Photography`
@@ -575,10 +628,10 @@ which once would have cut "Ice & Island Lakes" in half.
 **iMessage and other preview fetchers will not render a WebP `og:image`** — the link
 appears with no picture at all. Every route therefore points at a committed JPEG:
 `images/og-<collection-id>.jpg`, plus `images/og-cover-401.jpg` (root and `/all`) and
-`images/og-favorites-oyster.jpg`. 46 files, ~18MB.
+`images/og-favorites-oyster.jpg`. 49 files, ~19MB.
 
 Every route also declares `og:image:width`, `og:image:height` and `og:image:alt`, and the
-declared dimensions must match the file — 34 are landscape **1200×800**, 12 are portrait
+declared dimensions must match the file — 37 are landscape **1200×800**, 12 are portrait
 **800×1200**.
 
 Those 12 are the collections with no landscape photo in them. Cropping a portrait frame to
@@ -618,7 +671,7 @@ None of these are authorised — ask before starting.
 
 - **Backfill `filmSimulation`** for the 144 entries missing it. Explicitly deferred, not
   cancelled.
-- The gallery renders all 356 `<img>` at once. Batched rendering / pagination would help.
+- The gallery renders all 376 `<img>` at once. Batched rendering / pagination would help.
 - 8 tracked `.jpeg` originals (~65MB) in `images/flatirons/` and `images/isabelle-lake/`
   slipped past `.gitignore` before the negation rules settled. `git rm --cached` would
   reclaim real budget.
@@ -626,9 +679,10 @@ None of these are authorised — ask before starting.
 - `_seriesDisabled` holds three curated cross-cutting series ("Where Water Sits Still",
   "The Ones Watching", "On the Way Up"). Revive by renaming to `series`, or delete.
   `script.js` still has the injection path; it appends into `.filters__modes`.
-- 10 orphan webp files could be deleted.
-- `images/screensavers/` holds full-resolution copies of the 13 hero photos, named by id, for
-  desktop wallpaper. Gitignored, local only. Regenerate if the hero pool changes.
+- 8 orphan webp files could be deleted.
+- `images/screensavers/` held full-resolution copies of the hero photos, named by id, for
+  desktop wallpaper. Gitignored and local only, so it **did not survive the Dec 2026 move**:
+  the folder doesn't exist on this Mac. The hero pool is now 14; regenerate on request.
 
 ---
 
@@ -638,11 +692,11 @@ None of these are authorised — ask before starting.
 /
 ├── index.html                  root route
 ├── all/ favorites/             static-filter routes
-├── <44 collection dirs>/       one index.html each, name == collection id
+├── <47 collection dirs>/       one index.html each, name == collection id
 ├── site-config.js              window.SITE_CONFIG
 ├── templates.js                markup generation, replaces #app
 ├── script.js                   ES module, all behaviour
-├── photos.json                 356 photos
+├── photos.json                 376 photos
 ├── style.css                   single stylesheet
 ├── firebase-config.js          Firestore keys (public)
 ├── serve.sh                    python3 -m http.server, default port 8000
@@ -652,8 +706,8 @@ None of these are authorised — ask before starting.
     ├── hero.webp               vestigial — nothing references it but dead JSON
     ├── og-cover-401.jpg        root + /all link preview
     ├── og-favorites-oyster.jpg /favorites link preview
-    ├── og-<collection-id>.jpg  44 link previews, one per collection
+    ├── og-<collection-id>.jpg  47 link previews, one per collection
     ├── screensavers/           gitignored full-res hero copies
-    └── <44 collection dirs>/   *.JPG originals (gitignored)
+    └── <47 collection dirs>/   *.JPG originals (gitignored)
                                 *-thumb/-full/-xl/-cover.webp (committed)
 ```
