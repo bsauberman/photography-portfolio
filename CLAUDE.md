@@ -109,7 +109,7 @@ footer are on every route** — a collection page is the same page with a filter
 
 ## Data model
 
-### `photos.json` — 399 entries, 61 favorites, 77 with `fileXl`
+### `photos.json` — 399 entries, 72 favorites, 77 with `fileXl`
 
 Canonical key order (keep it; edits are done by string manipulation):
 ```
@@ -305,7 +305,7 @@ Originals still exist locally for most collections.
 
 ### Hero rotation — `startHero()`, line ~120
 Pool is `photos.filter(p => p.favorite && (p.size === 'full' || p.size === 'wide'))` —
-currently **14 photos**, all of which have `fileXl`. Landscape favorites are exactly the set
+currently **17 photos**, all of which have `fileXl`. Landscape favorites are exactly the set
 that carries an xl derivative, which is what a full-viewport image wants.
 
 - Two stacked `.hero__image` layers, **neither with a `src`** in the markup. Shipping a
@@ -537,7 +537,7 @@ s = open('style.css').read(); print('css braces balanced:', s.count('{') == s.co
 "
 ```
 
-Expected now: `total: 399 favorites: 61 with xl: 77`, `ordering ok: 398`, hero pool 14,
+Expected now: `total: 399 favorites: 72 with xl: 77`, `ordering ok: 398`, hero pool 17,
 `orphan webp: 8`, 50 collections. The link-preview check below should report 53 pages.
 
 ### Link-preview check
@@ -686,7 +686,7 @@ None of these are authorised — ask before starting.
 - 8 orphan webp files could be deleted.
 - `images/screensavers/` held full-resolution copies of the hero photos, named by id, for
   desktop wallpaper. Gitignored and local only, so it **did not survive the Dec 2026 move**:
-  the folder doesn't exist on this Mac. The hero pool is now 14; regenerate on request.
+  the folder doesn't exist on this Mac. The hero pool is now 17; regenerate on request.
 
 ---
 
