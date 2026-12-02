@@ -149,10 +149,10 @@ const templates = (() => {
           <div>
             <p class="about__text">
               Ben Sauberman is a software engineer and outdoor enthusiast based in Boulder, Colorado.
-              He shoots on a Fujifilm X-E4 with a 27mm pancake lens; a compact setup to capture
-              adventures on the trail and road.
+              He shoots on a Fujifilm X-E4 with a 27mm pancake lens and a 50-230mm zoom; a light
+              kit to capture adventures on the trail and road.
             </p>
-            <p class="about__gear">Fujifilm X-E4 · Fujinon XF 27mm F2.8 R WR</p>
+            <p class="about__gear">Fujifilm X-E4 · Fujinon XF 27mm F2.8 R WR · Fujinon XC 50-230mm F4.5-6.7</p>
             <p class="about__follow">Follow along on Instagram
               <a class="about__follow-link" href="https://instagram.com/${cfg.instagram}" target="_blank" rel="noopener">@${cfg.instagram}</a>
             </p>

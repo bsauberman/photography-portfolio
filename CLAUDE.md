@@ -6,7 +6,8 @@ Static site, no build step, deployed by GitHub Pages from `main`.
 - Remote: `git@github.com:bsauberman/photography-portfolio.git`
 - Local: `/Users/bensauberman/Desktop/bens_files/photography-portfolio` (moved from `~/src/` in Dec 2026)
 - Custom domain via Namecheap; `CNAME` is committed at the repo root.
-- All photos shot on a **Fujifilm X-E4 + Fujinon XF 27mm f/2.8** pancake.
+- Shot on a **Fujifilm X-E4**, with the **Fujinon XF 27mm f/2.8** pancake and now also
+  the **Fujinon XC 50-230mm f/4.5-6.7** zoom. The About section in `templates.js` names both.
 
 ---
 
