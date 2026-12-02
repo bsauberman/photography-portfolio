@@ -634,13 +634,12 @@ which once would have cut "Ice & Island Lakes" in half.
 ### OG images must be JPEG, one per route
 **iMessage and other preview fetchers will not render a WebP `og:image`** — the link
 appears with no picture at all. Every route therefore points at a committed JPEG:
-`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 52 files, ~20MB.
+`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB.
 The root page (bensauberman.com) and `/all` reuse `images/og-laguna-de-los-tres.jpg` — Ben chose it as the
-site's preview in Dec 2026 — so they have no file of their own. `images/og-cover-401.jpg`, their
-old preview, is now unreferenced.
+site's preview in Dec 2026 — so they have no file of their own.
 
 Every route also declares `og:image:width`, `og:image:height` and `og:image:alt`, and the
-declared dimensions must match the file — 40 are landscape **1200×800**, 12 are portrait
+declared dimensions must match the file — 39 are landscape **1200×800**, 12 are portrait
 **800×1200**.
 
 Those 12 are the collections with no landscape photo in them. Cropping a portrait frame to
@@ -713,7 +712,6 @@ None of these are authorised — ask before starting.
 ├── CLAUDE.md
 └── images/
     ├── hero.webp               vestigial — nothing references it but dead JSON
-    ├── og-cover-401.jpg        unreferenced (old root + /all preview)
     ├── og-favorites-oyster.jpg /favorites link preview
     ├── og-<collection-id>.jpg  50 link previews, one per collection
     ├── screensavers/           gitignored full-res hero copies
