@@ -1216,8 +1216,7 @@
     "location": "Chicago Basin, CO",
     "date": "Jun 19-20 2026",
     "camera": "f/8, 1/1000s, ISO 640",
-    "size": "tall",
-    "favorite": true
+    "size": "tall"
   },
   {
     "id": "cb-left-twin",
@@ -2049,8 +2048,7 @@
     "location": "Crater Lakes, James Peak Wilderness",
     "date": "Jul 26 2026",
     "camera": "27mm · Classic Negative",
-    "size": "tall",
-    "favorite": true
+    "size": "tall"
   },
   {
     "id": "cr-descent",
@@ -2590,8 +2588,7 @@
     "date": "Aug 14 2026",
     "camera": "f/7.1, 1/1700s, ISO 640",
     "filmSimulation": "Classic Negative",
-    "size": "tall",
-    "favorite": true
+    "size": "tall"
   },
   {
     "id": "sl-karst",
@@ -3553,8 +3550,7 @@
     "date": "Nov 2 2026",
     "camera": "f/5.6, 1/550s, ISO 2000",
     "filmSimulation": "Classic Negative",
-    "size": "tall",
-    "favorite": true
+    "size": "tall"
   },
   {
     "id": "gg-stone-monks",
@@ -3863,8 +3859,7 @@
     "date": "Nov 4 2026",
     "camera": "f/5.6, 1/850s, ISO 2000",
     "filmSimulation": "Classic Negative",
-    "size": "tall",
-    "favorite": true
+    "size": "tall"
   },
   {
     "id": "gh-daeungjeon",
@@ -4129,8 +4124,7 @@
     "date": "Nov 6 2026",
     "camera": "f/8, 1/2200s, ISO 2000",
     "filmSimulation": "Classic Negative",
-    "size": "wide",
-    "favorite": true
+    "size": "wide"
   },
   {
     "id": "nj-ridge-stairs",
