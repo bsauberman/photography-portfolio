@@ -61,7 +61,7 @@ template websites.
 Both were discussed with Ben and chosen knowingly. Don't "fix" them back:
 - **The collections panel is a uniform grid of cover tiles.** The no-rigid-grids rule
   protects the *gallery*, where the photos are the work. An index is chrome, and
-  uniformity there is what makes 47 collections scannable.
+  uniformity there is what makes 50 collections scannable.
 - **That panel has a drop shadow.** Ben asked for separation directly. An overlay is the
   one place a shadow does real work rather than decoration.
 
@@ -80,7 +80,7 @@ style.css        → single stylesheet, CSS custom properties for theming
 firebase-config.js → Firestore keys for likes + guestbook notes
 ```
 
-**Load order matters** and is identical in all 50 route files:
+**Load order matters** and is identical in all 53 route files:
 ```html
 <script src="site-config.js"></script>   <!-- classic: defines window.SITE_CONFIG -->
 <script src="templates.js"></script>     <!-- classic: runs immediately, replaces #app -->
@@ -92,8 +92,8 @@ firebase-config.js → Firestore keys for likes + guestbook notes
 exists before the module runs.
 
 ### Routes
-49 directories, each a 26-line shell whose only job is its own `<head>`:
-47 collections + `/all` + `/favorites`. Plus `index.html` at the root.
+52 directories, each a 26-line shell whose only job is its own `<head>`:
+50 collections + `/all` + `/favorites`. Plus `index.html` at the root.
 
 Every route file is identical except `<title>`, the `<meta>`/OG block, and — for
 subdirectories — `<base href="../" />`, which makes all relative paths resolve from the
@@ -109,7 +109,7 @@ footer are on every route** — a collection page is the same page with a filter
 
 ## Data model
 
-### `photos.json` — 376 entries, 61 favorites, 71 with `fileXl`
+### `photos.json` — 399 entries, 61 favorites, 77 with `fileXl`
 
 Canonical key order (keep it; edits are done by string manipulation):
 ```
@@ -135,18 +135,18 @@ camera, filmSimulation, size, favorite
 
 | field | notes |
 |---|---|
-| `id` | Unique. Convention is a short collection prefix + subject (`wl-spires`, `ch-lake`). Prefixes in use: `ap bl bo bp bs bv cb ch cl cr cw cz el em fl by gg gh gj gm h1 il is jj jp ldt lj lt mb mc mh ml mt nj ny obj oc op pf pi sa sb se sk sl sp sq t401 tmc vn wl` |
+| `id` | Unique. Convention is a short collection prefix + subject (`wl-spires`, `ch-lake`). Prefixes in use: `ap ba bl bo bp bs bv cb ch cl cr cw cz ec el em fl by gg gh gj gm h1 il is jj jp ldt lj lt mb mc mh ml mt nj ny obj oc op pf pi pm sa sb se sk sl sp sq t401 tmc vn wl` |
 | `file` / `fileFull` / `fileXl` | Explicit paths. **Not derived** from the collection id — see the image-directory mismatch table below. `fileXl` only on landscape frames. |
-| `size` | `tall` (304), `wide` (57), `full` (12), `medium` (2). `wide`/`medium`/`full` are **functionally identical** in CSS — all are `max-width: 100%` with `aspect-ratio: 4416/2944`. Only `tall` differs (`2944/4416`, capped at 560px, pairs up). |
+| `size` | `tall` (321), `wide` (63), `full` (12), `medium` (2). `wide`/`medium`/`full` are **functionally identical** in CSS — all are `max-width: 100%` with `aspect-ratio: 4416/2944`. Only `tall` differs (`2944/4416`, capped at 560px, pairs up). |
 | `favorite` | Drives `/favorites` **and** hero eligibility. |
-| `filmSimulation` | 232 set, 144 missing. See the Fujifilm MakerNote section. |
+| `filmSimulation` | 255 set, 144 missing. See the Fujifilm MakerNote section. |
 | `pairWith` | Rare (2 uses). Forces a specific photo to follow this one in the Favorites ordering. |
 | `hero` | **One vestigial entry**, `id: "hero"`, pointing at `images/hero.webp`. It is excluded everywhere via `photos.filter(p => !p.hero)` and is *not* in the hero rotation. Don't build on it; don't delete `images/hero.webp` though — see below. |
 
 The `hero` entry has no `size` key, so **always use `p.size` defensively** or filter
 `!p.hero` first.
 
-### `site-config.js` — 47 collections
+### `site-config.js` — 50 collections
 
 Listed **oldest first**. Order is load-bearing: `interleaveByCollection` derives recency
 from array index, and `collectionGrid()` reverses it so the newest month is at the top of
@@ -154,8 +154,10 @@ the panel.
 A collection is placed by its **first** visit, and `monthOf()` files it under the label's first
 month. Seoul (`"Oct 31-Nov 1 & 7 '26"`) sits with October even though it was revisited on Nov 7 —
 Ben asked for that explicitly. Moving it to the end would split it into a second October header.
-Same rule for the Nov '26 Patagonia trip: Buenos Aires (Nov 19 & 30) goes **before** `laguna-torre`
-in the array, not after the trek.
+The Nov '26 Patagonia trip is six collections, in this order: `laguna-torre`,
+`laguna-de-los-tres`, `piedra-del-fraile` (the Fitz Roy loop, split by leg), `el-chalten`,
+`perito-moreno-el-calafate` (glacier + Laguna Nimez in one, as Ben foldered it), `buenos-aires`
+(Nov 30 only — no Nov 19 frames were included).
 
 ```js
 { id: 'willow-lakes', dateLabel: "Sep 19 '26",
@@ -231,17 +233,19 @@ Camera originals carry orientation tag `0x0112`. `sips -Z` does **not** apply it
 shipped webp is correct — but **an intermediate JPEG preview renders sideways**. Emit
 intermediates as PNG.
 
-**Don't trust the tag on exported JPEGs.** On the Nov '26 Patagonia exports (lowercase `.jpg`
-from iCloud), `sips -g orientation` returned `<nil>` for every file, yet 10 of 20 were stored
-sideways. Worse, `sips -Z` silently applied a hidden tag on two of them while
-`sips -s format png` did not, so a resized preview looked right and the master didn't.
-The reliable method: build plain PNG masters, put them on a contact sheet that draws **raw
-pixels** (a ~25-line AppKit `swift` script using `CGImageSourceCreateImageAtIndex`; scratch,
-recreate if gone), look, rotate what's wrong, and look again.
+**`sips` can't read the tag on iCloud exports; Pillow can.** On the Nov '26 Patagonia
+exports, `sips -g orientation` returned `<nil>` for every file, while Pillow's
+`Image.open(f).getexif()[0x0112]` read `8` on exactly the 20 frames that were sideways (and `1`
+on the rest). `sips -Z` applies the tag inconsistently, so a resized preview can look right
+while the master is wrong. **Build masters with Pillow instead:**
+`ImageOps.exif_transpose(Image.open(f)).convert('RGB').save(master_png)`.
+Then still look: put the masters on a contact sheet that draws **raw pixels** (a ~25-line
+AppKit `swift` script using `CGImageSourceCreateImageAtIndex`; scratch, recreate if gone).
+The first Patagonia batch was rotated by eye and one landscape-looking sideways frame (the
+refugio cat) slipped through. The tag would have caught it.
 
 ### Generating derivatives (thumb / full / xl)
-Make an upright PNG master first (`sips -s format png`, then `sips -r` as needed — see above),
-then:
+Make an upright PNG master first (`ImageOps.exif_transpose`, see above), then:
 ```python
 from PIL import Image
 stem, master, out = "DSCF3591", "/path/to/DSCF3591.png", "images/willow-lakes"
@@ -268,7 +272,7 @@ crop(im, 2, 3).resize((400, 600), Image.LANCZOS).save(
 The same `crop()` with `3, 2` → `.resize((1200, 800))` → `.save(..., 'JPEG', quality=88)` makes
 an OG image from an `-xl.webp`.
 **Pick a `tall` photo as a cover.** Cropping a landscape to 2:3 throws away most of its
-width. All 47 current covers come from tall frames.
+width. All 50 current covers come from tall frames.
 
 ### Reading EXIF + the Fujifilm MakerNote
 `filmSimulation` used to be guessed. It is now readable. The MakerNote layout: `b"FUJIFILM"`
@@ -287,10 +291,10 @@ IFD for type-3 (uint16) tags `0x1401` and `0x1003`.
 **Photos that have been cropped or re-exported lose the MakerNote.** So did *every* Nov 5–7 '26
 Korea original (Jeonju, Byeonsan, Naejangsan, Seoul's second visit), uncropped ones included —
 likely a transfer path that strips it. Six cropped Patagonia frames and one uncropped
-(DSCF5373) did too. Those read `None`; the
+(DSCF5373) did too, as did every Buenos Aires frame (ISO 640, uncropped `.JPG`s included). Those read `None`; the
 convention is to inherit the film sim from the rest of that day's batch and say so.
 
-### Outstanding: 144 of 376 entries have no `filmSimulation`
+### Outstanding: 144 of 399 entries have no `filmSimulation`
 Deferred, not cancelled — Ben said *"push first then we can do this."* The plan: validate
 the parser against entries that already record a value, then backfill and correct.
 Originals still exist locally for most collections.
@@ -533,8 +537,8 @@ s = open('style.css').read(); print('css braces balanced:', s.count('{') == s.co
 "
 ```
 
-Expected now: `total: 376 favorites: 61 with xl: 71`, `ordering ok: 375`, hero pool 14,
-`orphan webp: 8`, 47 collections. The link-preview check below should report 50 pages.
+Expected now: `total: 399 favorites: 61 with xl: 77`, `ordering ok: 398`, hero pool 14,
+`orphan webp: 8`, 50 collections. The link-preview check below should report 53 pages.
 
 ### Link-preview check
 Separate, because a broken `og:image` is invisible until someone shares the link. Catches a
@@ -594,7 +598,7 @@ month headers). Say clearly when that's what happened.
 ## Constraints and gotchas
 
 ### GitHub Pages
-**1GB published-site limit, hard.** Currently **~670MB tracked (~67%)** as of Dec 2026. Every new collection
+**1GB published-site limit, hard.** Currently **~710MB tracked (~71%)** as of Dec 2026. Every new collection
 adds roughly 10–25MB. The xl tier was only approved after correcting an earlier overestimate
 of repo size — don't add a tier without checking the budget.
 
@@ -615,7 +619,7 @@ authoritatively with `git add` then `git diff --cached --name-status`.
 - `while IFS= read` drops a final line with no trailing newline. Write the trailing `\n`.
 
 ### Link previews (OG tags)
-Convention, applied across all 50 pages:
+Convention, applied across all 53 pages:
 - root and `/all` → `Ben's Photography`
 - `/favorites` → `Ben's Favorites`
 - collections → `<place> — Ben's Photography`
@@ -628,10 +632,10 @@ which once would have cut "Ice & Island Lakes" in half.
 **iMessage and other preview fetchers will not render a WebP `og:image`** — the link
 appears with no picture at all. Every route therefore points at a committed JPEG:
 `images/og-<collection-id>.jpg`, plus `images/og-cover-401.jpg` (root and `/all`) and
-`images/og-favorites-oyster.jpg`. 49 files, ~19MB.
+`images/og-favorites-oyster.jpg`. 52 files, ~20MB.
 
 Every route also declares `og:image:width`, `og:image:height` and `og:image:alt`, and the
-declared dimensions must match the file — 37 are landscape **1200×800**, 12 are portrait
+declared dimensions must match the file — 40 are landscape **1200×800**, 12 are portrait
 **800×1200**.
 
 Those 12 are the collections with no landscape photo in them. Cropping a portrait frame to
@@ -671,7 +675,7 @@ None of these are authorised — ask before starting.
 
 - **Backfill `filmSimulation`** for the 144 entries missing it. Explicitly deferred, not
   cancelled.
-- The gallery renders all 376 `<img>` at once. Batched rendering / pagination would help.
+- The gallery renders all 399 `<img>` at once. Batched rendering / pagination would help.
 - 8 tracked `.jpeg` originals (~65MB) in `images/flatirons/` and `images/isabelle-lake/`
   slipped past `.gitignore` before the negation rules settled. `git rm --cached` would
   reclaim real budget.
@@ -692,11 +696,11 @@ None of these are authorised — ask before starting.
 /
 ├── index.html                  root route
 ├── all/ favorites/             static-filter routes
-├── <47 collection dirs>/       one index.html each, name == collection id
+├── <50 collection dirs>/       one index.html each, name == collection id
 ├── site-config.js              window.SITE_CONFIG
 ├── templates.js                markup generation, replaces #app
 ├── script.js                   ES module, all behaviour
-├── photos.json                 376 photos
+├── photos.json                 399 photos
 ├── style.css                   single stylesheet
 ├── firebase-config.js          Firestore keys (public)
 ├── serve.sh                    python3 -m http.server, default port 8000
@@ -706,8 +710,8 @@ None of these are authorised — ask before starting.
     ├── hero.webp               vestigial — nothing references it but dead JSON
     ├── og-cover-401.jpg        root + /all link preview
     ├── og-favorites-oyster.jpg /favorites link preview
-    ├── og-<collection-id>.jpg  47 link previews, one per collection
+    ├── og-<collection-id>.jpg  50 link previews, one per collection
     ├── screensavers/           gitignored full-res hero copies
-    └── <47 collection dirs>/   *.JPG originals (gitignored)
+    └── <50 collection dirs>/   *.JPG originals (gitignored)
                                 *-thumb/-full/-xl/-cover.webp (committed)
 ```
