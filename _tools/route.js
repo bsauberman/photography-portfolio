@@ -1,4 +1,4 @@
-// Run scrubber: draws one run's elevation. Flat or indoor runs have none.
+// Running and Hiking scrubber: draws one outing's elevation. Indoor runs have none.
 (function(){
   var $=function(i){return document.getElementById(i)},marks=document.querySelectorAll('[data-i]'),i=DAYS.length-1;
   function show(n){
@@ -11,9 +11,10 @@
       ax=lo.toLocaleString('en-US')+' to '+hi.toLocaleString('en-US')+' ft elevation';
     }
     $('prof').innerHTML=svg;$('dHi').textContent=ax;$('dPl').textContent=x.p;
+    if($('dPh')){$('dPh').hidden=!x.c;if(x.c)$('dPh').href='../../../'+x.c+'/'}
     $('dDate').textContent=new Date(x.d+'T12:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
     $('dName').textContent=x.n;
-    $('dSum').textContent=x.m.toFixed(1)+' miles  ·  '+(x.f?x.f.toLocaleString('en-US')+' ft climbed  ·  ':'')+x.t+' /mi';
+    $('dSum').textContent=x.m.toFixed(1)+' miles  ·  '+(x.f?x.f.toLocaleString('en-US')+' ft climbed  ·  ':'')+x.t;
     $('pos').textContent=(i+1)+' / '+DAYS.length;$('range').value=i;
     $('range').setAttribute('aria-valuetext',x.n+', '+$('dDate').textContent);
     $('prev').disabled=i===0;$('next').disabled=i===DAYS.length-1;

@@ -70,3 +70,13 @@ th,td{padding:11px 0 11px 16px;border-bottom:1px solid var(--s-line);white-space
 .cols b{font-weight:300;font-size:13px;line-height:1;margin-bottom:7px}
 .mt.one{grid-template-columns:190px 1fr 44px}
 @media(max-width:720px){.mt.one{grid-template-columns:140px 1fr 28px}.cols b{font-size:12px}}
+/* hiking */
+.ph{height:22px;margin-top:20px;font-size:14px}.ph a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
+.trip{display:grid;grid-template-columns:1fr 252px;gap:36px;align-items:center;padding:26px 0}.trip+.trip{border-top:1px solid var(--s-soft)}
+.pics{display:flex;gap:6px;justify-content:flex-end}.pics a{flex:0 0 80px}.pics img{display:block;width:100%;height:auto}
+.ti h3{font:300 clamp(24px,2.8vw,30px)/1.15 var(--font-display)}.ti p{font-size:13px;color:var(--s-dim)}.ti h3+p{margin-top:4px}
+.ti svg{display:block;margin:18px 0 12px;overflow:visible}
+.ti path{fill:none;stroke:var(--s-text);stroke-width:1.25;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.ti path.fill{fill:var(--s-soft);stroke:none}.ti path.alt{fill:var(--s-line)}
+.mt.one.wide{grid-template-columns:270px 1fr 60px}
+@media(max-width:720px){.trip{grid-template-columns:1fr;gap:18px}.pics{justify-content:flex-start}.mt.one.wide{grid-template-columns:150px 1fr 48px}}

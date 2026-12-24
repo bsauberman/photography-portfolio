@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Adds the Skiing and Running pages and the Activities / Content grouping to trackers/.
+"""Adds the Skiing, Running and Hiking pages and the Activities / Content grouping to trackers/.
 
 Run from anywhere, after trackers-drafts/_src/publish.py (which deletes and rewrites trackers/):
     python3 _tools/sports.py
-Safe to run twice. Data: _tools/ski_2026.json and running_2026.json (made from Strava recordings) plus the published
+Safe to run twice. Data: _tools/ski_2026.json, running_2026.json and hiking_2026.json (made from Strava recordings) plus the published
 trackers/2026/activities/data.js (Slopes totals, ski dates and mountains since 2023).
 """
 import datetime as dt, html, json, os, re
@@ -23,6 +23,7 @@ def sub1(s, old, new):
 SKI = json.loads(rd(HERE, 'ski_2026.json'))
 DAYS, ADD = SKI['days'], SKI['strava_added']
 RUNS = json.loads(rd(HERE, 'running_2026.json'))
+HIKES = json.loads(rd(HERE, 'hiking_2026.json'))
 
 # ---------- Activities page: add the four December days Slopes doesn't have yet ----------
 src = rd(T, '2026/activities/data.js')
@@ -52,7 +53,7 @@ p = sub1(p, 'new days come from Strava instead, without ski runs or vertical.',
 wr(p, T, '2026/activities/index.html')
 
 # ---------- Shared bar: two groups ----------
-GROUPS = [[('activities', 'Activities'), ('climbing', 'Climbing'), ('skiing', 'Skiing'), ('running', 'Running')],
+GROUPS = [[('activities', 'Activities'), ('climbing', 'Climbing'), ('skiing', 'Skiing'), ('running', 'Running'), ('hiking', 'Hiking')],
           [('#content', 'Content'), ('concerts', 'Concerts'), ('movies', 'Movies'), ('music', 'Music')]]
 def bar(up, cur=None):
     out = ''
@@ -74,7 +75,7 @@ BAR_CSS = """
 .tb__r{gap:34px}.tb__g{display:flex;gap:20px}
 .tb__g a:first-child{color:var(--s-text)}
 .tb__g+.tb__g{padding-left:34px;background:linear-gradient(var(--s-line),var(--s-line)) left center/1px 16px no-repeat}
-@media(max-width:1020px){
+@media(max-width:1100px){
   .tb{position:static;height:auto;flex-wrap:wrap;gap:0 18px;padding-top:16px;padding-bottom:6px}
   .tb__r{width:100%;flex-wrap:wrap;gap:0 34px;overflow:visible;margin-top:8px}
   .tb__r a{padding:10px 0 8px;letter-spacing:.09em}
@@ -111,6 +112,24 @@ rrects = ''.join('<rect x="%.1f" y="%.1f" width="5" height="%.1f" fill="var(%s)"
     yday(x['date']) / 365 * 1200, 110 - (x['base'] + x['miles']) / rtop * 110, x['miles'] / rtop * 110, KIND[x['trail']][1]) for x in RUNS)
 rkey = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in KIND.values()) + '</div>'
 
+# Hiking: bar height is feet climbed; stack hikes that share a day
+HKIND = {False: ('Day hike', '--pin2'), True: ('Overnight trip', '--pin4')}
+hmiles, hft, hdays = sum(x['miles'] for x in HIKES), sum(x['ft'] for x in HIKES), len({x['date'] for x in HIKES})
+assert hdays == cmp_['hike_days']['y2026'] and abs(hmiles - cmp_['hike_mi']['y2026']) < .06 and abs(hft - cmp_['hike_ft']['y2026']) < 1
+TRIPS = [t for t in D['overnight_trips'] if t['year'] == '2026']
+nights = sum(int(t['nights']) for t in TRIPS)
+for t in TRIPS:
+    t['days'] = [x for x in HIKES if x['trip'] == t['trip']]
+    assert t['days'] and t['days'][0]['date'] == t['start'], t['trip']
+assert nights == cmp_['nights']['y2026'] and {x['trip'] for x in HIKES} - {None} == {t['trip'] for t in TRIPS}
+dayft = {}
+for x in HIKES:
+    x['base'] = dayft.get(x['date'], 0); dayft[x['date']] = x['base'] + x['ft']
+htop = max(dayft.values())
+hrects = ''.join('<rect x="%.1f" y="%.1f" width="5" height="%.1f" fill="var(%s)"/>' % (
+    yday(x['date']) / 365 * 1200, 110 - (x['base'] + x['ft']) / htop * 110, x['ft'] / htop * 110, HKIND[bool(x['trip'])][1]) for x in HIKES)
+hkey = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in HKIND.values()) + '</div>'
+
 YEAR_CSS = """
 /* Activities and Content groups (_tools/sports.py) */
 .cat{font:300 clamp(48px,7.5vw,92px)/1 var(--font-display);letter-spacing:-.01em;margin-top:clamp(64px,9vw,112px);scroll-margin-top:80px}
@@ -124,9 +143,9 @@ wr(css + '\n' + YEAR_CSS, T, 'assets/year.css')
 for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = regroup(rd(T, f), up, None)
     base = re.search(r'<a class="row" href="([^"]*)climbing/">', s)[1]
-    s = re.sub(r'A year of [^"]*?, on one page', 'A year of climbing, skiing, running, concerts, movies and music, on one page', s)
-    s = re.sub(r'content="Activities, climbing,[^"]*? across 2026"', 'content="Activities, climbing, skiing, running, concerts, movies and music across 2026"', s)
-    s = re.sub(r'\w+ trackers, January to December\.', 'Seven trackers, January to December.', s)
+    s = re.sub(r'A year of [^"]*?, on one page', 'A year of climbing, skiing, running, hiking, concerts, movies and music, on one page', s)
+    s = re.sub(r'content="Activities, climbing,[^"]*? across 2026"', 'content="Activities, climbing, skiing, running, hiking, concerts, movies and music across 2026"', s)
+    s = re.sub(r'\w+ trackers, January to December\.', 'Eight trackers, January to December.', s)
     if 'class="cat"' not in s:
         mo = re.search(r'<div class="mo".*?</div>\n', s, re.S)[0]
         s = s.replace(mo, '<h2 class="cat" id="activities">Activities</h2>\n' + mo, 1)
@@ -134,18 +153,21 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
         s = s.replace('<h3>Activities</h3>', '<h3>Every sport</h3>', 1)
         i = s.index('<a class="row" href="%sconcerts/">' % base)
         s = s[:i] + '<h2 class="cat" id="content">Content</h2>\n' + mo + s[i:]
-    s = re.sub(r'<a class="row" href="[^"]*(?:skiing|running)/">.*?</a>\n', '', s, flags=re.S)
+    s = re.sub(r'<a class="row" href="[^"]*(?:skiing|running|hiking)/">.*?</a>\n', '', s, flags=re.S)
     row = ('<a class="row" href="%sskiing/"><header><h3>Skiing</h3><p>%s runs over %s days at %s mountains</p></header>'
            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
            % (base, runs, days, mtns, rects, key))
     row += ('<a class="row" href="%srunning/"><header><h3>Running</h3><p>%d miles, %d runs over %d days</p></header>'
             '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
             % (base, round(rmiles), len(RUNS), rdays, rrects, rkey))
+    row += ('<a class="row" href="%shiking/"><header><h3>Hiking</h3><p>%s ft climbed, %d hikes over %d days, %d nights out</p></header>'
+            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
+            % (base, format(round(hft), ','), len(HIKES), hdays, nights, hrects, hkey))
     i = s.index('<h2 class="cat" id="content">')
     wr(s[:i] + row + s[i:], T, f)
 
 # ---------- Skiing page ----------
-def page(slug, name, what, desc, body, data):
+def page(slug, name, what, desc, body, data, js):
     return f'''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -173,7 +195,7 @@ def page(slug, name, what, desc, body, data):
 </main>
 <script src="../../../trackers/assets/theme.js"></script>
 <script>const DAYS={data};</script>
-<script src="../../../trackers/assets/{slug}.js"></script>
+<script src="../../../trackers/assets/{js}.js"></script>
 </body>
 </html>
 '''
@@ -268,7 +290,7 @@ body = f'''<h1>Snow log</h1>
 </section>
 
 <p class="note src">Totals come from Slopes, plus four December days worked out from Strava. The daily profiles, run counts and speeds come from Strava’s GPS, so the days add up to {counted} runs instead of {runs}.</p>'''
-wr(page('skiing', 'Skiing', 'ski', desc, body, js), T, '2026/skiing/index.html')
+wr(page('skiing', 'Skiing', 'ski', desc, body, js, 'skiing'), T, '2026/skiing/index.html')
 wr(rd(HERE, 'log.css'), T, 'assets/log.css')
 wr(rd(HERE, 'skiing.js'), T, 'assets/skiing.js')
 print('skiing: %s runs, %s ft, %s mi, %s days; daily bars add up to %s runs' % (runs, fmt(vert), miles, days, counted))
@@ -361,7 +383,133 @@ body = f'''<h1>Run log</h1>
 </section>
 
 <p class="note src">Everything here comes from Strava. Paces use moving time.</p>'''
-rjs = json.dumps([dict(d=x['date'], n=x['name'], p=x['place'], m=x['miles'], f=round(x['ft']), t=pace(x), e=x['elev']) for x in RUNS], ensure_ascii=False, separators=(',', ':'))
-wr(page('running', 'Running', 'running', desc, body, rjs), T, '2026/running/index.html')
-wr(rd(HERE, 'running.js'), T, 'assets/running.js')
+rjs = json.dumps([dict(d=x['date'], n=x['name'], p=x['place'], m=x['miles'], f=round(x['ft']), t=pace(x) + ' /mi', e=x['elev']) for x in RUNS], ensure_ascii=False, separators=(',', ':'))
+wr(page('running', 'Running', 'running', desc, body, rjs, 'route'), T, '2026/running/index.html')
+wr(rd(HERE, 'route.js'), T, 'assets/route.js')
 print('running: %d runs, %.1f mi, %s ft, %.1f h' % (len(RUNS), rmiles, fmt(rft), hrs))
+
+# ---------- Hiking page ----------
+hrs = sum(x['seconds'] for x in HIKES) / 3600
+for x in HIKES: x['hi'] = max(x['elev'])
+longest, steep, high = (max(HIKES, key=lambda x: x[k]) for k in ('miles', 'ft', 'hi'))
+grade = max((x for x in HIKES if x['miles'] >= 3), key=lambda x: x['ft'] / x['miles'])
+best = ''.join('<div><p>%s</p><b>%s<small>%s</small></b><span>%s</span></div>' % x for x in [
+    ('Highest', fmt(high['hi']), ' ft', where(high)),
+    ('Most climbing', fmt(steep['ft']), ' ft', where(steep)),
+    ('Longest', '%.1f' % longest['miles'], ' mi', where(longest)),
+    ('Steepest', fmt(grade['ft'] / grade['miles']), ' ft/mi', where(grade))])
+bars = ''.join('<button type="button" data-i="%d" style="left:%.2f%%;bottom:%.1f%%;height:%.1f%%;--c:var(%s)" aria-label="%s, %s, %s feet climbed"></button>' % (
+    i, yday(x['date']) / 365 * 100, x['base'] / htop * 100, x['ft'] / htop * 100, HKIND[bool(x['trip'])][1], html.escape(x['name']), nice(x['date']), fmt(x['ft'])) for i, x in enumerate(HIKES))
+
+# Overnight trips, every day joined end to end, all at one scale
+long_, tall = max(sum(x['miles'] for x in t['days']) for t in TRIPS), 0
+for t in TRIPS:
+    e = [f for x in t['days'] for f in x['elev']]; t['lo'], t['hi'] = min(e), max(e); tall = max(tall, t['hi'] - t['lo'])
+def trip(t):
+    at, svg, cut = 0, '', ''
+    H = round((t['hi'] - t['lo']) / tall * 150 + 6)
+    total = sum(x['miles'] for x in t['days'])
+    for n, x in enumerate(t['days']):
+        pts = 'L'.join('%.1f %.1f' % ((at + x['miles'] * j / (len(x['elev']) - 1)) / total * 1000, H - 2 - (f - t['lo']) / tall * 150) for j, f in enumerate(x['elev']))
+        x0, x1 = at / total * 1000, (at + x['miles']) / total * 1000
+        svg += '<path class="fill%s" d="M%.1f %dL%sL%.1f %dZ"/><path d="M%s"/>' % (' alt' if n % 2 else '', x0, H, pts, x1, H, pts)
+        at += x['miles']
+    links = list(dict.fromkeys(x['photos'] for x in t['days'] if x['photos']))
+    a, b = (dt.date.fromisoformat(t['days'][k]['date']) for k in (0, -1))
+    when = '{0:%B} {0.day} to {1}'.format(a, b.day if a.month == b.month else '{0:%B} {0.day}'.format(b))
+    pics = ''.join('<a href="../../../%s/"><img src="../../../%s" alt="Photos from %s" width="400" height="600" loading="lazy"></a>' % (c, COVER[c][1], html.escape(COVER[c][0])) for c in links)
+    return ('<div class="trip"><div class="ti"><h3>%s</h3><p>%s · %s · %s night%s</p>'
+            '<svg viewBox="0 0 1000 %d" preserveAspectRatio="none" style="width:%.1f%%;height:%dpx" role="img" aria-label="Elevation over %d days, %s to %s feet">%s</svg>'
+            '<p>%.1f miles, %s ft climbed, high point %s ft</p></div><div class="pics">%s</div></div>') % (
+        html.escape(t['trip']), html.escape(t['where']), when, t['nights'], '' if t['nights'] == '1' else 's', H, total / long_ * 100, H,
+        len(t['days']), fmt(t['lo']), fmt(t['hi']), svg, total, fmt(sum(x['ft'] for x in t['days'])), fmt(t['hi']), pics)
+COVER = {}
+for l in rd(ROOT, 'site-config.js').splitlines():
+    f = {k: a or b for k, a, b in re.findall(r"""(\w+):\s*(?:'([^']*)'|"([^"]*)")""", l)}
+    if 'cover' in f: COVER[f['id']] = (f['shortLabel'], f['cover'])
+assert all(x['photos'] in COVER for x in HIKES if x['photos'])
+trips = ''.join(map(trip, TRIPS))
+
+MX, MY = 15, 6000
+dots = ''.join('<i data-i="%d" style="left:%.2f%%;bottom:%.2f%%;--c:var(%s)" title="%s, %s: %.1f mi, %s ft"></i>' % (
+    i, x['miles'] / MX * 100, x['ft'] / MY * 100, HKIND[bool(x['trip'])][1], html.escape(x['name']), nice(x['date']), x['miles'], fmt(x['ft'])) for i, x in enumerate(HIKES))
+grid = ''.join('<span class="gy" style="bottom:%.2f%%">%s</span>' % (y / MY * 100, fmt(y) + (' ft' if y == 5000 else '')) for y in range(1000, MY, 1000)) \
+     + ''.join('<span class="gx" style="left:%.2f%%">%d%s</span>' % (m / MX * 100, m, ' mi' if m == 12 else '') for m in (0, 3, 6, 9, 12))
+bym = [[sum(x['miles'] for x in HIKES if int(x['date'][5:7]) == m and bool(x['trip']) == t) for t in (False, True)] for m in range(1, 13)]
+mtop = max(map(sum, bym))
+mcols = ''.join('<div><b>%s</b><i style="height:%.1f%%;background:var(--pin4)"></i><i style="height:%.1f%%;background:var(--pin2)"></i></div>' % (
+    round(a + b) or '–', b / mtop * 100, a / mtop * 100) for a, b in bym)
+peaks = list({x['trip'] or x['name']: x for x in sorted(HIKES, key=lambda x: x['hi'])}.items())   # one per trip
+peaks = sorted(peaks, key=lambda p: -p[1]['hi'])[:10]
+highs = ''.join('<div class="mt one wide"><span>%s</span><div><i style="width:%.2f%%"></i></div><b>%s</b></div>' % (html.escape(n), x['hi'] / peaks[0][1]['hi'] * 100, fmt(x['hi'])) for n, x in peaks)
+table = ''.join([yr('Days', 'hike_days'), yr('Miles', 'hike_mi', one), yr('Feet climbed', 'hike_ft'), yr('Nights out', 'nights')])
+regions = {x['place'].split(', ')[-1] for x in HIKES}
+abroad = regions & {'Canada', 'Slovenia', 'South Korea', 'Argentina'}
+desc = '%d hikes, %s feet climbed and %d nights out in 2026, hike by hike.' % (len(HIKES), fmt(hft), nights)
+body = f'''<h1>Hike log</h1>
+<div class="tot">
+  <div><p>Feet climbed</p><b>{fmt(hft)}</b><span>≈ {hft / 29032:.1f} Everests</span></div>
+  <div><p>Miles</p><b>{fmt(hmiles)}</b><span>{fmt(hrs)} hours moving</span></div>
+  <div><p>Hikes</p><b>{len(HIKES)}</b><span>{hdays} days, {len(regions - abroad)} states, {len(abroad) + 1} countries</span></div>
+  <div><p>Nights out</p><b>{nights}</b><span>{len(TRIPS)} backpacking and hut trips</span></div>
+</div>
+
+<section id="day" aria-label="One hike at a time">
+  <div class="dh"><div aria-live="polite"><p class="lab" id="dDate"></p><h2 id="dName"></h2></div><p id="dSum"></p></div>
+  <svg id="prof" viewBox="0 0 1080 260" preserveAspectRatio="none" role="img" aria-label="Elevation along the hike"></svg>
+  <div class="ax"><span id="dHi"></span><span id="dPl"></span></div>
+  <div class="nav"><button type="button" id="prev" aria-label="Previous hike">‹</button><input type="range" id="range" min="0" max="{len(HIKES) - 1}" value="{len(HIKES) - 1}" aria-label="Hike"><button type="button" id="next" aria-label="Next hike">›</button><span id="pos"></span></div>
+  <p class="ph"><a id="dPh" href="../../../">See the photos</a></p>
+</section>
+
+<section>
+  <h2>Every hike</h2>
+  <div class="bars">{bars}</div>
+  <div class="mo" aria-hidden="true">{months}</div>
+  {hkey}
+  <p class="note">Bar height is feet climbed. Select a bar to see the hike above.</p>
+</section>
+
+<section>
+  <h2>Nights out</h2>
+  {trips}
+  <p class="note">Shading changes with each day. All six trips are drawn to the same scale. Select a photo to see the collection.</p>
+</section>
+
+<section>
+  <h2>Biggest hikes</h2>
+  <div class="best">{best}</div>
+</section>
+
+<section>
+  <h2>Highest points</h2>
+  {highs}
+  <p class="note">Feet above sea level, from the GPS recording. Overnight trips count once.</p>
+</section>
+
+<section>
+  <h2>Distance and climbing</h2>
+  <div class="sc" role="img" aria-label="Every hike by miles and feet climbed.">{grid}{dots}</div>
+  {hkey}
+</section>
+
+<section>
+  <h2>Miles each month</h2>
+  <div class="cols">{mcols}</div>
+  <div class="mo" aria-hidden="true">{months}</div>
+  {hkey}
+</section>
+
+<section>
+  <h2>Year by year</h2>
+  <div class="tw"><table><thead><tr><td></td><th scope="col">2026</th><th scope="col">2025</th><th scope="col">2024</th><th scope="col">2023</th></tr></thead><tbody>{table}</tbody></table></div>
+  <p class="note">2023 starts in April, when I started using Strava.</p>
+</section>
+
+<p class="note src">Hikes come from Strava. Nights out come from my own trip list. Steepest only counts hikes of 3 miles or more.</p>'''
+def dur(s):
+    h, m = divmod(round(s / 60), 60)
+    return ('%d h %d min' % (h, m) if h else '%d min' % m) + ' moving'
+hjs = json.dumps([dict(d=x['date'], n=x['name'], p=x['place'], c=x['photos'], m=x['miles'], f=round(x['ft']), t=dur(x['seconds']), e=x['elev']) for x in HIKES], ensure_ascii=False, separators=(',', ':'))
+wr(page('hiking', 'Hiking', 'hiking', desc, body, hjs, 'route'), T, '2026/hiking/index.html')
+print('hiking: %d hikes, %.1f mi, %s ft, %.1f h, %d nights' % (len(HIKES), hmiles, fmt(hft), hrs, nights))
