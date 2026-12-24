@@ -130,8 +130,10 @@ the default is that they don't.
 - **`/trackers/` is the latest year's page itself**, not an index of years (Ben asked for that). It has
   the same content as `/trackers/2026/`. A new year is a new folder; once there are two, add links
   between years to the bar. `publish.py` has 2026 written into it.
-- The poster strip has **no gaps**, also his call: each film's slice runs until the next film, so
-  the months above it still line up.
+- The year page's poster strip copies the one that opens the Movies page: even slices in watch order,
+  one poster open (The Odyssey first), slide across to open another. Ben rejected two date-placed versions, one
+  with gaps and one with uneven widths. It doesn't line up with the month labels, so the caption says
+  "in the order I watched them". Code: `trackers/assets/year.js`.
 - Known gaps: concerts are logged through Sep 26 2026; 2026 ski runs, vertical and miles leave out
   four December days only Strava recorded (footnoted on the page); Climbing's gym days stop
   at Oct 14 2026, so it says 74 where Activities says 89.
