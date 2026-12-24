@@ -107,8 +107,8 @@ repo root. `shuffled` is a filter but has **no route directory**.
 Because `work()` is part of `renderInto`, **the hero, nav, gallery, map, about, notes and
 footer are on every route** — a collection page is the same page with a filter pre-applied.
 
-### Trackers — `/trackers/`, `/trackers/2026/`, `/trackers/2026/{activities,climbing,concerts,movies}/`
-A second section, linked from both nav copies in `templates.js`. Six standalone pages: they do
+### Trackers — `/trackers/`, `/trackers/2026/`, `/trackers/2026/{activities,climbing,concerts,movies,music}/`
+A second section, linked from both nav copies in `templates.js`. Seven standalone pages: they do
 **not** load `site-config.js`, `templates.js`, `script.js` or `style.css`. They share
 `trackers/assets/tracker.css` (tokens + the slim top bar) and `theme.js`, which reads and writes
 the same `localStorage.theme` as the rest of the site, plus one stylesheet each. Climbing loads
@@ -116,7 +116,7 @@ Chart.js and Activities loads d3, both from cdnjs.
 
 **Every file under `trackers/` is generated. Don't edit it by hand.** Run
 `python3 trackers-drafts/_src/publish.py`; it deletes and rewrites the folder. The one exception is
-`images/og-trackers*.jpg` (five, 1200x800; `/trackers/` and `/trackers/2026/` share one), which are screenshots of the pages.
+`images/og-trackers*.jpg` (six, 1200x800; `/trackers/` and `/trackers/2026/` share one), which are screenshots of the pages.
 
 **`trackers-drafts/` must never be committed.** It's ignored through `.git/info/exclude`, exists
 only on this Mac, and holds the originals with friends' names, climb notes, gym cost and the raw
@@ -125,8 +125,16 @@ prints any friend's name still present. The remaining hits should all be artists
 films or places; read them before committing. Ben hasn't ruled on whether names may show, so
 the default is that they don't.
 
-- Look: Ben picked "matches the site" (look C) for all four. A and B live on in the drafts.
-- Books and music are planned; each needs a link or file from Ben first.
+- Look: Ben picked "matches the site" (look C) for the first four. A and B live on in the drafts.
+- Books is still planned; it needs a link or file from Ben first.
+- Music comes from `_src/lastfm.csv` (his Last.fm export, December 2015 on) through `_src/music.py`, which
+  `publish.py` imports. Only totals ship: no username, no play log. To refresh it, replace the CSV. Any artist
+  the page newly needs must have a photo in `_src/artists/` or the build stops.
+- Artist photos are from Spotify (Ben asked for Last.fm or Spotify). Last.fm blocks automated visits with a bot
+  check, so leave it alone. Route used: the CSV's MusicBrainz ID -> MusicBrainz API -> Spotify artist link ->
+  `open.spotify.com/oembed`. Match by ID or by a song, never by name alone: MusicBrainz's first "Augustine" is a jazz pianist.
+- Year-page graphs are colored (Ben's request) with each tracker page's own colors from `--pin1..8`: activities by
+  sport, climbing by ascent, concerts by genre.
 - **`/trackers/` is the latest year's page itself**, not an index of years (Ben asked for that). It has
   the same content as `/trackers/2026/`. A new year is a new folder; once there are two, add links
   between years to the bar. `publish.py` has 2026 written into it.
@@ -574,7 +582,7 @@ s = open('style.css').read(); print('css braces balanced:', s.count('{') == s.co
 ```
 
 Expected now: `total: 399 favorites: 65 with xl: 77`, `ordering ok: 398`, hero pool 16,
-`orphan webp: 8`, 50 collections. The link-preview check below should report 59 pages (53 + 6 tracker pages).
+`orphan webp: 8`, 50 collections. The link-preview check below should report 60 pages (53 + 7 tracker pages).
 
 ### Link-preview check
 Separate, because a broken `og:image` is invisible until someone shares the link. Catches a
@@ -672,7 +680,7 @@ which once would have cut "Ice & Island Lakes" in half.
 ### OG images must be JPEG, one per route
 **iMessage and other preview fetchers will not render a WebP `og:image`** — the link
 appears with no picture at all. Every route therefore points at a committed JPEG:
-`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB, plus five
+`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB, plus six
 `images/og-trackers*.jpg` for the tracker pages.
 The root page (bensauberman.com) and `/all` reuse `images/og-laguna-de-los-tres.jpg` — Ben chose it as the
 site's preview in Dec 2026 — so they have no file of their own.

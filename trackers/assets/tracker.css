@@ -29,6 +29,8 @@
   .tb__r a{padding:12px 0 10px}
   .tb__r button{margin-left:auto}
 }
+@media(max-width:760px){.tb__r{gap:13px}.tb__r a{letter-spacing:.09em}.tb #theme{position:absolute;top:10px;right:clamp(16px,4vw,64px)}}
+@media(max-width:350px){.tb__r{gap:9px}.tb__r a{letter-spacing:.04em}}
 @media print{.tb{display:none}}
 :root{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}
 body{margin:0}
