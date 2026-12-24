@@ -135,9 +135,10 @@ the default is that they don't.
   `open.spotify.com/oembed`. Match by ID or by a song, never by name alone: MusicBrainz's first "Augustine" is a jazz pianist.
 - Year-page graphs are colored (Ben's request) with each tracker page's own colors from `--pin1..8`: activities by
   sport, climbing by ascent, concerts by genre.
-- The year page's Activities graph counts **hours, all sports** (Ben's call: feet felt arbitrary and left out skiing).
+- The year page's Activities graph and the Activities page's headline and four-year chart count **hours, all sports** (Ben's call: feet felt arbitrary and left out skiing).
   Climbing hours come from Apple Health, then Strava after that export ends; they are whole sessions, while runs,
-  hikes and rides are moving time. The Activities page itself still leads with feet climbed.
+  hikes and rides are moving time. Feet climbed has its own section lower on the Activities page. June 9 2025 (climbing)
+  has no recorded time anywhere; `publish.py` stops if any other day lacks one. The hours are worked out in `_src/bake.js`.
 - **`/trackers/` is the latest year's page itself**, not an index of years (Ben asked for that). It has
   the same content as `/trackers/2026/`. A new year is a new folder; once there are two, add links
   between years to the bar. `publish.py` has 2026 written into it.

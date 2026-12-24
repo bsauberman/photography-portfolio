@@ -194,7 +194,7 @@ dash.draw('ridge', (el) => {
   g.selectAll('text').data(ticks).join('text')
     .attr('x', m.l).attr('y', (t) => y(t) - 4)
     .style('fill', 'var(--topo)')
-    .text((t) => d3.format(',')(t) + ' ft');
+    .text((t) => d3.format(',')(t) + ' h');
 
   // Month ticks along the base
   const months = d3.range(12).map((i) => ({i: i, day: Math.floor((Date.UTC(2026, i, 1) - Date.UTC(2026, 0, 1)) / 86400000) + 1}));
@@ -215,14 +215,12 @@ dash.draw('ridge', (el) => {
 
   // End labels, nudged apart when two years finish close together
   if (!narrow) {
-    const ends = ['2023', '2024', '2025'].map((yr) => ({yr: yr, x: x(365) + 8, y: y(end['y' + yr]) + 5}));
+    const ends = ['2023', '2024', '2025', '2026'].map((yr) => ({yr: yr, x: x(365) + 8, y: y(yr === '2026' ? last.y2026 : end['y' + yr]) + 5}));
     ends.sort((a, b) => a.y - b.y);
     for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
     for (const e of ends) {
-      s.append('text').attr('x', e.x).attr('y', e.y).style('fill', YF.yearColor(e.yr)).style('font-weight', 600).text(e.yr);
+      s.append('text').attr('x', e.x).attr('y', e.y).style('fill', e.yr === '2026' ? 'var(--ink)' : YF.yearColor(e.yr)).style('font-weight', 600).text(e.yr);
     }
-    s.append('text').attr('x', x(last.day) + 8).attr('y', y(last.y2026) + 5).style('fill', 'var(--ink)')
-      .style('font-weight', 600).text('2026');
   }
 
   // Trip flags: placed right to left, so an earlier flag rises above a later one instead of crossing it
@@ -259,8 +257,8 @@ dash.draw('ridge', (el) => {
       const r = rows[day - 1];
       cursor.attr('x1', x(day)).attr('x2', x(day)).style('display', null);
       const lines = [];
-      if (r.y2026 !== null) lines.push('2026: ' + d3.format(',')(r.y2026) + ' ft so far' + (r.gain2026 ? ', ' + d3.format(',')(r.gain2026) + ' that day' : ''));
-      for (const yr of ['2025', '2024', '2023']) lines.push(yr + ': ' + d3.format(',')(r['y' + yr]) + ' ft by this date');
+      if (r.y2026 !== null) lines.push('2026: ' + d3.format(',.0f')(r.y2026) + ' hours so far' + (r.gain2026 ? ', ' + r.gain2026 + ' that day' : ''));
+      for (const yr of ['2025', '2024', '2023']) lines.push(yr + ': ' + d3.format(',.0f')(r['y' + yr]) + ' hours by this date');
       tip.show(event, d3.utcFormat('%B %-d')(YF.parseDay(r.date)), lines);
     })
     .on('pointerleave', () => { tip.hide(); cursor.style('display', 'none'); });
@@ -341,7 +339,7 @@ dash.draw('monthly', (el) => {
     const ends = order.map((yr) => ({yr: yr, y: y(lastRow['y' + yr]) + 4})).sort((a, b) => a.y - b.y);
     for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
     for (const e of ends) {
-      s.append('text').attr('x', width - m.r + 8).attr('y', e.y).style('fill', YF.yearColor(e.yr)).style('font-weight', 600).text(e.yr);
+      s.append('text').attr('x', width - m.r + 8).attr('y', e.y).style('fill', e.yr === '2026' ? 'var(--ink)' : YF.yearColor(e.yr)).style('font-weight', 600).text(e.yr);
     }
   }
   s.append('g').selectAll('text.mo').data(d.data).join('text').attr('class', 'mo')
