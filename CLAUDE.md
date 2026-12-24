@@ -107,6 +107,31 @@ repo root. `shuffled` is a filter but has **no route directory**.
 Because `work()` is part of `renderInto`, **the hero, nav, gallery, map, about, notes and
 footer are on every route** — a collection page is the same page with a filter pre-applied.
 
+### Trackers — `/trackers/`, `/trackers/2026/`, `/trackers/2026/{activities,climbing,concerts,movies}/`
+A second section, linked from both nav copies in `templates.js`. Six standalone pages: they do
+**not** load `site-config.js`, `templates.js`, `script.js` or `style.css`. They share
+`trackers/assets/tracker.css` (tokens + the slim top bar) and `theme.js`, which reads and writes
+the same `localStorage.theme` as the rest of the site, plus one stylesheet each. Climbing loads
+Chart.js and Activities loads d3, both from cdnjs.
+
+**Every file under `trackers/` is generated. Don't edit it by hand.** Run
+`python3 trackers-drafts/_src/publish.py`; it deletes and rewrites the folder. The one exception is
+`images/og-trackers*.jpg` (six, 1200x800), which are screenshots of the pages.
+
+**`trackers-drafts/` must never be committed.** It's ignored through `.git/info/exclude`, exists
+only on this Mac, and holds the originals with friends' names, climb notes, gym cost and the raw
+Strava log. `publish.py` removes all of that from the data itself, not only the display, then
+prints any friend's name still present. The remaining hits should all be artists, directors,
+films or places; read them before committing. Ben hasn't ruled on whether names may show, so
+the default is that they don't.
+
+- Look: Ben picked "matches the site" (look C) for all four. A and B live on in the drafts.
+- Books and music are planned; each needs a link or file from Ben first.
+- A new year is a new folder under `trackers/`; `publish.py` has 2026 written into it.
+- Known gaps: concerts are logged through Sep 26 2026; 2026 ski runs, vertical and miles leave out
+  four December days only Strava recorded (footnoted on the page); Climbing's gym days stop
+  at Oct 14 2026, so it says 74 where Activities says 89.
+
 ---
 
 ## Data model
@@ -365,7 +390,7 @@ Three functions, applied in combination depending on the filter:
 
 ### Theme
 `body.dark` + `localStorage.theme`. Two toggle buttons, built from one factory in
-`initTheme()`: one in `.nav__links` (hidden under 600px) and one in `.mobile-nav`. Which
+`initTheme()`: one in `.nav__links` (hidden under 760px) and one in `.mobile-nav`. Which
 icon shows is driven by `body.dark` in CSS, so copies can't desync. The mobile one is a
 `<button>` and the overlay's dismiss handler binds only to `a`, so tapping it leaves the
 menu open.
@@ -408,7 +433,7 @@ while the tray moves *against* it. Every panel value is a variable — nothing h
 because a literal `rgba(255,255,255,…)` inverts backwards. Contrast is verified: body text
 ~15:1 both ways, dimmed text 6.1:1 light / 4.6:1 dark, both clear WCAG AA.
 
-Breakpoints: `900px`, `700px` (×2), `690px`, `600px`, `470px`, plus
+Breakpoints: `900px`, `760px` (nav links → hamburger; six items stop fitting below it), `700px` (×2), `690px`, `600px`, `470px`, plus
 `prefers-reduced-motion`. The panel steps 4 → 3 → 2 columns at 690px and 470px, chosen so
 tile width stays roughly constant rather than ballooning — **the panel caps at 700px, so it
 stops shrinking above ~780px viewport, and a breakpoint above that makes tiles bigger, not
@@ -509,7 +534,8 @@ console.log('every hero has xl:',pool.every(p=>p.fileXl));
   && python3 -c "s=open('style.css').read(); print('css braces balanced:', s.count('{')==s.count('}'))"
 ```
 
-**No Node on this Mac**, so the block above won't run. This Python equivalent covers every check
+**No Node on this Mac**, so the block above won't run (JavaScriptCore does, for syntax checks and small scripts:
+`/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc`). This Python equivalent covers every check
 except `ordering ok` and the `node --check` syntax checks, which need Node. Say so when
 reporting.
 
@@ -542,7 +568,7 @@ s = open('style.css').read(); print('css braces balanced:', s.count('{') == s.co
 ```
 
 Expected now: `total: 399 favorites: 65 with xl: 77`, `ordering ok: 398`, hero pool 16,
-`orphan webp: 8`, 50 collections. The link-preview check below should report 53 pages.
+`orphan webp: 8`, 50 collections. The link-preview check below should report 59 pages (53 + 6 tracker pages).
 
 ### Link-preview check
 Separate, because a broken `og:image` is invisible until someone shares the link. Catches a
@@ -553,7 +579,7 @@ cd /Users/bensauberman/Desktop/bens_files/photography-portfolio && python3 -c "
 import re, glob
 from PIL import Image
 bad = []
-pages = sorted(glob.glob('*/index.html')) + ['index.html']
+pages = sorted([p for p in glob.glob('*/index.html') if not p.startswith('trackers-drafts')] + glob.glob('trackers/2026/**/index.html', recursive=True)) + ['index.html']
 for path in pages:
     s = open(path).read()
     img = re.search(r'og:image\" content=\"https://bensauberman\.com/([^\"]+)\"', s)
@@ -576,7 +602,12 @@ photo, referenced from `templates.js` not `photos.json`), `missouri-lakes/DSCF19
 `nyc/DSCF9782` — thumb + full each. (`highway-1/DSCF9299` used to be on this list; it is
 now referenced.)
 
-### You cannot render this site locally
+### Rendering this site locally
+In the Claude desktop app the built-in browser can show it: `mirror` in `.claude/launch.json`
+serves a copy from the session's scratch folder on port 8123, because the preview server can't
+read the Desktop folder. Its pane repaints late when hidden, so retake a blank or
+half-faded screenshot before calling it a bug. Outside the app, the limits below still apply.
+
 The sandbox **cannot bind ports**, so no local server — `python3 -m http.server` fails with
 `PermissionError: [Errno 1] Operation not permitted`. Headless Chrome also fails: it needs a
 unix socket for its ProcessSingleton lock. `curl --noproxy` is blocked by a security hook.
@@ -635,7 +666,8 @@ which once would have cut "Ice & Island Lakes" in half.
 ### OG images must be JPEG, one per route
 **iMessage and other preview fetchers will not render a WebP `og:image`** — the link
 appears with no picture at all. Every route therefore points at a committed JPEG:
-`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB.
+`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB, plus six
+`images/og-trackers*.jpg` for the tracker pages.
 The root page (bensauberman.com) and `/all` reuse `images/og-laguna-de-los-tres.jpg` — Ben chose it as the
 site's preview in Dec 2026 — so they have no file of their own.
 
@@ -702,6 +734,8 @@ None of these are authorised — ask before starting.
 ├── index.html                  root route
 ├── all/ favorites/             static-filter routes
 ├── <50 collection dirs>/       one index.html each, name == collection id
+├── trackers/                   generated tracker pages (see Trackers)
+├── trackers-drafts/            local only, private originals + publish.py
 ├── site-config.js              window.SITE_CONFIG
 ├── templates.js                markup generation, replaces #app
 ├── script.js                   ES module, all behaviour

@@ -251,7 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
       notesLink.parentElement.parentElement.appendChild(li);
     }
 
-    // Mobile: the nav links row is display:none under 600px, which took the only
+    // Mobile: the nav links row is display:none under 760px, which took the only
     // toggle with it — so the hamburger overlay needs its own.
     const mobileNav = document.querySelector('.mobile-nav');
     if (mobileNav) {

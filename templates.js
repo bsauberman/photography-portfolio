@@ -14,6 +14,7 @@ const templates = (() => {
           <li><a href="#map-section">Map</a></li>
           <li><a href="#about">About</a></li>
           <li><a href="#notes">Notes</a></li>
+          <li><a href="trackers/">Trackers</a></li>
         </ul>
         <button class="nav__hamburger" aria-label="Menu">
           <span></span><span></span><span></span>
@@ -24,6 +25,7 @@ const templates = (() => {
         <a href="#map-section">Map</a>
         <a href="#about">About</a>
         <a href="#notes">Notes</a>
+        <a href="trackers/">Trackers</a>
       </div>
     `;
   }

@@ -1,0 +1,34 @@
+/* Site tokens for the tracker pages: same values as the portfolio's style.css */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap');
+:root{
+  --font-display:'Cormorant Garamond',Georgia,serif; --font-body:'DM Sans',Helvetica,sans-serif;
+  --s-bg:#fafafa; --s-text:#1a1a1a; --s-dim:#6e6e6e; --s-faint:#888; --s-line:#e0e0e0; --s-soft:#efefef;
+  --pin1:#b5603c; --pin2:#6b7d3f; --pin3:#5a7a8c; --pin4:#c49a3a; --pin5:#3d5e5a; --pin6:#7a5537; --pin7:#9c6b7a; --pin8:#8a9a5b;
+}
+:root[data-theme="dark"]{
+  --s-bg:#0f0f0f; --s-text:#ececec; --s-dim:#a0a0a0; --s-faint:#888; --s-line:#262626; --s-soft:#1b1b1b;
+  --pin1:#cf7a55; --pin2:#8fa35a; --pin3:#7d9fb2; --pin4:#d3ab4d; --pin5:#6a958f; --pin6:#a87b58; --pin7:#bd8a9a; --pin8:#a8b878;
+}
+/* slim bar */
+.tb{position:sticky;top:0;z-index:60;box-sizing:border-box;height:52px;padding:0 clamp(16px,4vw,64px);display:flex;align-items:center;justify-content:space-between;gap:24px;
+  background:var(--s-bg);color:var(--s-text);border-bottom:1px solid var(--s-line);font:400 11px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;font-stretch:normal}
+.tb *{box-sizing:border-box}
+.tb a{color:inherit;text-decoration:none;white-space:nowrap}
+.tb__l,.tb__r{display:flex;align-items:center;gap:22px;min-width:0}
+.tb__name{font:400 21px/1 var(--font-display);letter-spacing:.02em;text-transform:none}
+.tb__l span{color:var(--s-faint)}
+.tb__r a{color:var(--s-dim);padding:19px 0 17px;border-bottom:1px solid transparent}
+.tb__r a:hover{color:var(--s-text)}
+.tb__r a[aria-current]{color:var(--s-text);border-color:var(--s-text)}
+.tb button{font:inherit;letter-spacing:0;color:var(--s-dim);background:none;border:0;padding:8px;margin:0 -8px 0 0;cursor:pointer;line-height:0}
+.tb button:hover{color:var(--s-text)}
+.tb a:focus-visible,.tb button:focus-visible,.look a:focus-visible{outline:1px solid currentColor;outline-offset:4px}
+@media(max-width:760px){
+  .tb{height:auto;flex-wrap:wrap;gap:0 18px;padding-top:12px}
+  .tb__r{width:100%;overflow-x:auto;gap:18px;scrollbar-width:none}
+  .tb__r a{padding:12px 0 10px}
+  .tb__r button{margin-left:auto}
+}
+@media print{.tb{display:none}}
+:root{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}
+body{margin:0}

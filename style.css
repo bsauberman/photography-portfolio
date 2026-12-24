@@ -1561,10 +1561,13 @@ body.dark .theme-toggle .theme-toggle__sun { display: inline-block; }
   }
 }
 
-@media (max-width: 600px) {
+/* Six items (five links + theme) stop fitting beside the name below about 760px */
+@media (max-width: 760px) {
   .nav__links { display: none; }
   .nav__hamburger { display: flex; }
+}
 
+@media (max-width: 600px) {
   .gallery__item--tall {
     max-width: 100%;
   }
