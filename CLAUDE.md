@@ -107,17 +107,17 @@ repo root. `shuffled` is a filter but has **no route directory**.
 Because `work()` is part of `renderInto`, **the hero, nav, gallery, map, about, notes and
 footer are on every route** — a collection page is the same page with a filter pre-applied.
 
-### Trackers — `/trackers/`, `/trackers/2026/`, `/trackers/2026/{activities,climbing,skiing,concerts,movies,music}/`
-A second section, linked from both nav copies in `templates.js`. Eight standalone pages: they do
+### Trackers — `/trackers/`, `/trackers/2026/`, `/trackers/2026/{activities,climbing,skiing,running,concerts,movies,music}/`
+A second section, linked from both nav copies in `templates.js`. Nine standalone pages: they do
 **not** load `site-config.js`, `templates.js`, `script.js` or `style.css`. They share
 `trackers/assets/tracker.css` (tokens + the slim top bar) and `theme.js`, which reads and writes
 the same `localStorage.theme` as the rest of the site, plus one stylesheet each. Climbing loads
 Chart.js and Activities loads d3, both from cdnjs.
 
 **Every file under `trackers/` is generated. Don't edit it by hand.** Run
-`python3 trackers-drafts/_src/publish.py && python3 _tools/skiing.py`. The first deletes and rewrites the folder;
-the second adds the Skiing page and the Activities / Content grouping, so **never run the first alone**. The one exception is
-`images/og-trackers*.jpg` (seven, 1200x800; `/trackers/` and `/trackers/2026/` share one), which are screenshots of the pages.
+`python3 trackers-drafts/_src/publish.py && python3 _tools/sports.py`. The first deletes and rewrites the folder;
+the second adds the Skiing and Running pages and the Activities / Content grouping, so **never run the first alone**. The one exception is
+`images/og-trackers*.jpg` (eight, 1200x800; `/trackers/` and `/trackers/2026/` share one), which are screenshots of the pages.
 
 **`trackers-drafts/` must never be committed.** It's ignored through `.git/info/exclude`, exists
 only on this Mac, and holds the originals with friends' names, climb notes, gym cost and the raw
@@ -126,13 +126,17 @@ prints any friend's name still present. The remaining hits should all be artists
 films or places; read them before committing. Ben hasn't ruled on whether names may show, so
 the default is that they don't.
 
-- **Two categories, Activities and Content** (Ben's structure): Activities is the all-sports page plus Climbing and Skiing, with
-  running and others possible later; Content is Concerts, Movies, Music, and Books later. The bar, both year pages and
-  the Skiing page come from `_tools/skiing.py` (committed, safe to run twice, holds no private data).
+- **Two categories, Activities and Content** (Ben's structure): Activities is the all-sports page plus Climbing, Skiing and Running, with
+  others (hiking) possible later; Content is Concerts, Movies, Music, and Books later. The bar, both year pages and
+  both sport pages come from `_tools/sports.py` (committed, safe to run twice, holds no private data).
 - Skiing data: `_tools/ski_2026.json`, one entry per 2026 ski day from Strava (altitude, runs, top speed; no names or notes). Totals
   are Slopes plus four December days (12, 13, 17, 22) worked out from Strava altitude. Against Slopes on the other 30 days that
   method gave 310 runs vs 311 and vertical 2% low. When Ben supplies the Slopes files, replace those estimates.
   New ski days need adding to the JSON by hand; the script stops if its days don't match the Activities page.
+- Running data: `_tools/running_2026.json`, one entry per 2026 run from Strava. Names are cleaned by hand: no friends, times of day, home
+  towns or injuries; New Jersey stays at state level. "Trail" in the Strava name or type means a trail run, same rule as Activities, and the
+  script stops if trail or road totals differ from that page. Seven short or indoor runs plus the South Beach one have no elevation.
+- Both sport pages share `_tools/log.css`; edit files in `_tools/`, not the copies in `trackers/assets/`.
 - Look: Ben picked "matches the site" (look C) for the first four. A and B live on in the drafts.
 - Books is still planned; it needs a link or file from Ben first.
 - Music comes from `_src/lastfm.csv` (his Last.fm export, December 2015 on) through `_src/music.py`, which
@@ -594,7 +598,7 @@ s = open('style.css').read(); print('css braces balanced:', s.count('{') == s.co
 ```
 
 Expected now: `total: 399 favorites: 65 with xl: 77`, `ordering ok: 398`, hero pool 16,
-`orphan webp: 8`, 50 collections. The link-preview check below should report 61 pages (53 + 8 tracker pages).
+`orphan webp: 8`, 50 collections. The link-preview check below should report 62 pages (53 + 9 tracker pages).
 
 ### Link-preview check
 Separate, because a broken `og:image` is invisible until someone shares the link. Catches a
@@ -692,7 +696,7 @@ which once would have cut "Ice & Island Lakes" in half.
 ### OG images must be JPEG, one per route
 **iMessage and other preview fetchers will not render a WebP `og:image`** — the link
 appears with no picture at all. Every route therefore points at a committed JPEG:
-`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB, plus seven
+`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB, plus eight
 `images/og-trackers*.jpg` for the tracker pages.
 The root page (bensauberman.com) and `/all` reuse `images/og-laguna-de-los-tres.jpg` — Ben chose it as the
 site's preview in Dec 2026 — so they have no file of their own.
@@ -761,7 +765,7 @@ None of these are authorised — ask before starting.
 ├── all/ favorites/             static-filter routes
 ├── <50 collection dirs>/       one index.html each, name == collection id
 ├── trackers/                   generated tracker pages (see Trackers)
-├── _tools/                     skiing.py + data, run after publish.py
+├── _tools/                     sports.py + data, run after publish.py
 ├── trackers-drafts/            local only, private originals + publish.py
 ├── site-config.js              window.SITE_CONFIG
 ├── templates.js                markup generation, replaces #app

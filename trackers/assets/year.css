@@ -18,7 +18,7 @@ h1{font:300 clamp(72px,15vw,190px)/.85 var(--font-display);letter-spacing:-.02em
 .cap{display:flex;gap:4px 18px;flex-wrap:wrap;margin-top:14px;font-size:15px;color:var(--s-dim);min-height:1.6em}.cap b{font-weight:400;color:var(--s-text)}
 @media(prefers-reduced-motion:reduce){.slits i{transition:none}}
 
-/* Activities and Content groups (_tools/skiing.py) */
+/* Activities and Content groups (_tools/sports.py) */
 .cat{font:300 clamp(48px,7.5vw,92px)/1 var(--font-display);letter-spacing:-.01em;margin-top:clamp(64px,9vw,112px);scroll-margin-top:80px}
 .cat+.mo{margin-top:28px}
 .row{padding:22px 0 40px}.row header{margin-bottom:22px}
