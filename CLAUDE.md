@@ -116,7 +116,7 @@ Chart.js and Activities loads d3, both from cdnjs.
 
 **Every file under `trackers/` is generated. Don't edit it by hand.** Run
 `python3 trackers-drafts/_src/publish.py`; it deletes and rewrites the folder. The one exception is
-`images/og-trackers*.jpg` (six, 1200x800), which are screenshots of the pages.
+`images/og-trackers*.jpg` (five, 1200x800; `/trackers/` and `/trackers/2026/` share one), which are screenshots of the pages.
 
 **`trackers-drafts/` must never be committed.** It's ignored through `.git/info/exclude`, exists
 only on this Mac, and holds the originals with friends' names, climb notes, gym cost and the raw
@@ -127,7 +127,11 @@ the default is that they don't.
 
 - Look: Ben picked "matches the site" (look C) for all four. A and B live on in the drafts.
 - Books and music are planned; each needs a link or file from Ben first.
-- A new year is a new folder under `trackers/`; `publish.py` has 2026 written into it.
+- **`/trackers/` is the latest year's page itself**, not an index of years (Ben asked for that). It has
+  the same content as `/trackers/2026/`. A new year is a new folder; once there are two, add links
+  between years to the bar. `publish.py` has 2026 written into it.
+- The poster strip has **no gaps**, also his call: each film's slice runs until the next film, so
+  the months above it still line up.
 - Known gaps: concerts are logged through Sep 26 2026; 2026 ski runs, vertical and miles leave out
   four December days only Strava recorded (footnoted on the page); Climbing's gym days stop
   at Oct 14 2026, so it says 74 where Activities says 89.
@@ -666,7 +670,7 @@ which once would have cut "Ice & Island Lakes" in half.
 ### OG images must be JPEG, one per route
 **iMessage and other preview fetchers will not render a WebP `og:image`** — the link
 appears with no picture at all. Every route therefore points at a committed JPEG:
-`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB, plus six
+`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB, plus five
 `images/og-trackers*.jpg` for the tracker pages.
 The root page (bensauberman.com) and `/all` reuse `images/og-laguna-de-los-tres.jpg` — Ben chose it as the
 site's preview in Dec 2026 — so they have no file of their own.
