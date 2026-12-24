@@ -34,3 +34,15 @@
 @media print{.tb{display:none}}
 :root{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}
 body{margin:0}
+
+/* Activities and Content groups (_tools/skiing.py) */
+.tb__r{gap:34px}.tb__g{display:flex;gap:20px}
+.tb__g a:first-child{color:var(--s-text)}
+.tb__g+.tb__g{padding-left:34px;background:linear-gradient(var(--s-line),var(--s-line)) left center/1px 16px no-repeat}
+@media(max-width:940px){
+  .tb{position:static;height:auto;flex-wrap:wrap;gap:0 18px;padding-top:16px;padding-bottom:6px}
+  .tb__r{width:100%;flex-wrap:wrap;gap:0 34px;overflow:visible;margin-top:8px}
+  .tb__r a{padding:10px 0 8px;letter-spacing:.09em}
+  .tb #theme{position:absolute;top:10px;right:clamp(16px,4vw,64px)}
+}
+@media(max-width:600px){.tb__g{width:100%;gap:18px}.tb__g+.tb__g{padding-left:0;background:none}}

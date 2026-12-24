@@ -17,3 +17,9 @@ h1{font:300 clamp(72px,15vw,190px)/.85 var(--font-display);letter-spacing:-.02em
 .slits i{flex:1 1 0;min-width:0;background:center/auto 108% no-repeat;transition:flex-basis .28s ease-out}.slits i.on{flex:0 0 calc(clamp(190px,27vw,300px)*2/3);background-size:cover}
 .cap{display:flex;gap:4px 18px;flex-wrap:wrap;margin-top:14px;font-size:15px;color:var(--s-dim);min-height:1.6em}.cap b{font-weight:400;color:var(--s-text)}
 @media(prefers-reduced-motion:reduce){.slits i{transition:none}}
+
+/* Activities and Content groups (_tools/skiing.py) */
+.cat{font:300 clamp(48px,7.5vw,92px)/1 var(--font-display);letter-spacing:-.01em;margin-top:clamp(64px,9vw,112px);scroll-margin-top:80px}
+.cat+.mo{margin-top:28px}
+.row{padding:22px 0 40px}.row header{margin-bottom:22px}
+.row h3{font:300 clamp(28px,3.4vw,40px)/1 var(--font-display)}.row:hover h3{font-style:italic}
