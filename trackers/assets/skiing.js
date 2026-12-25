@@ -1,7 +1,5 @@
-// The map of one outing: a drawn background (images/trackers/maps) with the route on top. Shared by route.js and skiing.js.
-var drawMap=(function(){
-  var box=document.getElementById('map'),img=box.querySelector('img'),svg=box.querySelector('svg'),none=box.querySelector('p'),now=0,last=0,slow;
-  var calm=matchMedia('(prefers-reduced-motion:reduce)').matches,url=function(x){return '../../../images/trackers/maps/'+x.k+'.webp'};
+// Shared by the pages with a slider.
+(function(){
   // Keep room for the longest name, so the map and slider hold still while sliding.
   function room(){
     var d=document.getElementById('day').querySelector('.dh'),c=d.cloneNode(true),h=c.querySelector('h2'),u=c.querySelector('#dSum'),a=0;
@@ -13,6 +11,11 @@ var drawMap=(function(){
     d.style.setProperty('--nh',a+'px');d.style.setProperty('--sh',b+'px');c.remove();
   }
   addEventListener('resize',room);if(document.fonts)document.fonts.ready.then(room);room();
+})();
+// The map of one outing: a drawn background (images/trackers/maps) with the route on top. Shared by route.js and skiing.js.
+var drawMap=(function(){
+  var box=document.getElementById('map'),img=box.querySelector('img'),svg=box.querySelector('svg'),none=box.querySelector('p'),now=0,last=0,slow;
+  var calm=matchMedia('(prefers-reduced-motion:reduce)').matches,url=function(x){return '../../../images/trackers/maps/'+x.k+'.webp'};
   return function(x,label,near){
     var turn=++now,t=Date.now(),still=calm||t-last<400;last=t;          // sliding: no drawing-on, just the maps
     clearTimeout(slow);box.classList.toggle('none',!x.g);

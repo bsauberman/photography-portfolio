@@ -319,21 +319,21 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     wr(s[:i] + end + s[i:], T, f)
 
 # ---------- Skiing page ----------
-def page(slug, name, what, desc, body, data=None, js=None, when=', 2026'):
+def page(slug, name, what, desc, body, data=None, js=None):
     code = '' if js is None else '<script>const DAYS=%s;</script>\n<script src="../../../trackers/assets/%s.js"></script>\n' % (data, js)
     return f'''<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ben Sauberman — {name}{when}</title>
+  <title>Ben Sauberman — {name}, 2026</title>
   <meta name="description" content="{desc}" />
-  <meta property="og:title" content="{name}{when} — Ben’s Trackers" />
+  <meta property="og:title" content="{name}, 2026 — Ben’s Trackers" />
   <meta property="og:description" content="{desc}" />
   <meta property="og:image" content="https://bensauberman.com/images/og-trackers-{slug}.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="800" />
-  <meta property="og:image:alt" content="Totals from my {'2026 ' if when else ''}{what} log" />
+  <meta property="og:image:alt" content="Totals from my 2026 {what} log" />
   <meta property="og:url" content="https://bensauberman.com/trackers/2026/{slug}" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -463,7 +463,7 @@ body = f'''<h1>Snow log</h1>
 <p class="note src">Totals come from Slopes, plus four December days worked out from Strava. The daily maps, run counts and speeds come from Strava’s GPS, so the days add up to {counted} runs instead of {runs}.{CREDIT}</p>'''
 wr(page('skiing', 'Skiing', 'ski', desc, body, js, 'skiing'), T, '2026/skiing/index.html')
 wr(rd(HERE, 'log.css'), T, 'assets/log.css')
-wr(rd(HERE, 'map.js') + rd(HERE, 'skiing.js'), T, 'assets/skiing.js')
+wr(rd(HERE, 'room.js') + rd(HERE, 'map.js') + rd(HERE, 'skiing.js'), T, 'assets/skiing.js')
 wr(rd(HERE, 'lifting.js'), T, 'assets/lifting.js')
 print('skiing: %s runs, %s ft, %s mi, %s days; daily bars add up to %s runs' % (runs, fmt(vert), miles, days, counted))
 
@@ -556,7 +556,7 @@ body = f'''<h1>Run log</h1>
 <p class="note src">Everything here comes from Strava. Paces use moving time.{CREDIT}Runs that start or end near home are cut short on the map.</p>'''
 rjs = json.dumps([dict(d=x['date'], n=x['name'], p=x['place'], m=x['miles'], f=round(x['ft']), t=pace(x) + ' /mi', **g) for x, g in zip(RUNS, mapped('run', RUNS, lambda x: KIND[x['trail']][1]))], ensure_ascii=False, separators=(',', ':'))
 wr(page('running', 'Running', 'running', desc, body, rjs, 'route'), T, '2026/running/index.html')
-wr(rd(HERE, 'map.js') + rd(HERE, 'route.js'), T, 'assets/route.js')
+wr(rd(HERE, 'room.js') + rd(HERE, 'map.js') + rd(HERE, 'route.js'), T, 'assets/route.js')
 print('running: %d runs, %.1f mi, %s ft, %.1f h' % (len(RUNS), rmiles, fmt(rft), hrs))
 
 # ---------- Hiking page ----------
@@ -857,7 +857,7 @@ body = f"""<h1>Book log</h1>
 wr(page('books', 'Books', 'book', desc, body), T, '2026/books/index.html')
 print('books: %d' % len(BOOKS))
 
-# ---------- Flights page (every year, not only 2026) ----------
+# ---------- Flights page ----------
 import math
 def sky(lat, lon):                                   # Natural Earth projection centered on 70 W, same numbers as the land path
     l, p = math.radians((lon + 70 + 180) % 360 - 180), math.radians(lat); q = p * p; r = q * q; k = 540 / (math.pi * .8707)
@@ -875,44 +875,57 @@ def tally(vals):
     for v in vals: c[v] = c.get(v, 0) + 1
     return sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))
 city = lambda k: AIR['airports'][k][0]
-pairs = tally(tuple(sorted((x['a'], x['b']))) for x in FL); ports = tally(k for x in FL for k in (x['a'], x['b'])); lines = tally(x['line'] for x in FL)
-fm, fh = sum(x['miles'] for x in FL), sum(x['hours'] for x in FL)
-lands = {country(k) for k, _ in ports}
-inyears = lambda test: ' '.join(sorted({str(x['year']) for x in FL if test(x)}))
-arcs = ''.join('<path data-in="%s" data-n="%s to %s, flown %s" d="%s" style="--w:%.1f"/>' % (
-    inyears(lambda x: {x['a'], x['b']} == set(k)), city(k[0]), city(k[1]), 'once' if n == 1 else '%d times' % n, arc(*k), min(3.4, .8 + math.log2(n) * .5)) for k, n in reversed(pairs))
-dots = ''.join('<circle data-in="%s" data-n="%s, %d takeoffs and landings" cx="%.1f" cy="%.1f" style="--r:%.1f"/>' % (
-    inyears(lambda x: k in (x['a'], x['b'])), city(k), n, *sky(*AIR['airports'][k][2:]), min(6, 1.8 + math.sqrt(n) * .5)) for k, n in ports)
-ys = []
-for y in range(FL[0]['year'], FL[-1]['year'] + 1):
-    L = [x for x in FL if x['year'] == y]; ys.append([y, len(L), sum(x['miles'] for x in L), round(sum(x['hours'] for x in L), 1)])
-ytop = max(y[1] for y in ys); ybig = max(ys, key=lambda y: y[1])
-ycols = ''.join('<button type="button" data-y="%d" aria-pressed="false" aria-label="%d, %d flights"><b>%d</b><i style="height:%.1f%%"></i></button>' % (y, y, n, n, n / ytop * 100) for y, n, _, _ in ys)
-def bars_(L, name): return ''.join('<div class="mt one"><span>%s</span><div><i style="width:%.2f%%"></i></div><b>%d</b></div>' % (html.escape(name(k)), n / L[0][1] * 100, n) for k, n in L[:8])
-far, near = max(FL, key=lambda x: x['miles']), min(FL, key=lambda x: x['miles'])
-fday = max(tally(x['date'] for x in FL if x['year'] == 2026), key=lambda kv: kv[1])
-new = lands - {country(k) for x in FL if x['year'] < 2026 for k in (x['a'], x['b'])}
+Y = [x for x in FL if x['year'] == 2026]
+route = lambda x: tuple(sorted((x['a'], x['b'])))
+pairs = tally(route(x) for x in Y); ports = tally(k for x in Y for k in (x['a'], x['b'])); lines = tally(x['line'] for x in Y)
+fm, fh = sum(x['miles'] for x in Y), sum(x['hours'] for x in Y)
+lands = {country(k) for k, _ in ports}; before = {country(k) for x in FL if x['year'] < 2026 for k in (x['a'], x['b'])}; new = sorted(lands - before)
+at = {k: i for i, (k, _) in enumerate(pairs)}
+curve = {k: arc(*k) for k, _ in pairs}
+arcs = ''.join('<path class="rt" data-r="%d" d="%s"/>' % (at[k], curve[k]) for k, _ in reversed(pairs))
+hits = ''.join('<path class="hit" data-r="%d" d="%s"><title>%s – %s</title></path>' % (at[k], curve[k], city(k[0]), city(k[1])) for k, _ in reversed(pairs))
+dots = ''.join('<circle data-k="%s" cx="%.1f" cy="%.1f" r="2.2"><title>%s</title></circle>' % (k, *sky(*AIR['airports'][k][2:]), city(k)) for k, _ in ports)
+bars = buttons(Y, lambda x: fkind(x)[1], lambda x: '%s to %s, %s, %s miles' % (city(x['a']), city(x['b']), nice(x['date']), fmt(x['miles'])))
+fkey = '<div class="key">%s</div>' % ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in FKIND.values())
+def bars_(L, name): return ''.join('<div class="mt one"><span>%s</span><div><i style="width:%.2f%%"></i></div><b>%d</b></div>' % (html.escape(name(k)), n / L[0][1] * 100, n) for k, n in L)
+far, near = max(Y, key=lambda x: x['miles']), min(Y, key=lambda x: x['miles'])
+mm = {}
+for x in Y: mm.setdefault(x['date'][:7], []).append(x)
+bigm, bigl = max(mm.items(), key=lambda kv: sum(x['miles'] for x in kv[1]))
 fbest = ''.join('<div><p>%s</p><b>%s<small>%s</small></b><span>%s<br>%s</span></div>' % q for q in [
-    ('Longest', fmt(far['miles']), ' mi', '%s to %s' % (city(far['a']), city(far['b'])), '%.0f hours, %s' % (far['hours'], far['date'][:4])),
-    ('Shortest', fmt(near['miles']), ' mi', '%s to %s' % (city(near['a']), city(near['b'])), near['date'][:4]),
-    ('Busiest year', ybig[1], ' flights', '%s miles' % fmt(ybig[2]), ybig[0]),
-    ('New in 2026', len(new), ' countries', ', '.join(sorted(new)[:2]), ', '.join(sorted(new)[2:]) or '&nbsp;')])
+    ('Longest', fmt(far['miles']), ' mi', '%s to %s, %.0f hours' % (city(far['a']), city(far['b']), far['hours']), nice(far['date'])),
+    ('Shortest', fmt(near['miles']), ' mi', '%s to %s' % (city(near['a']), city(near['b'])), nice(near['date'])),
+    ('Biggest month', fmt(sum(x['miles'] for x in bigl)), ' mi', '%d flights' % len(bigl), '{0:%B}'.format(dt.date.fromisoformat(bigm + '-01'))),
+    ('New countries', len(new), '', ', '.join(new[:2]), ', '.join(new[2:]) or '&nbsp;')])
+ys = [(y, sum(x['year'] == y for x in FL)) for y in range(FL[0]['year'], 2027)]; ytop = max(n for _, n in ys)
+ycols = ''.join('<div><b>%d</b><i style="height:%.1f%%;background:var(%s)"></i></div>' % (n, n / ytop * 100, '--pin1' if y == 2026 else '--s-faint') for y, n in ys)
+def frow(label, f):
+    return '<tr><th scope="row">%s</th>%s</tr>' % (label, ''.join('<td%s>%s</td>' % (' class="on"' if y == 2026 else '', fmt(f([x for x in FL if x['year'] == y]))) for y in (2026, 2025, 2024, 2023)))
+ftable = ''.join([frow('Flights', len), frow('Miles', lambda L: sum(x['miles'] for x in L)), frow('Hours', lambda L: sum(x['hours'] for x in L)), frow('Airports', lambda L: len({k for x in L for k in (x['a'], x['b'])}))])
 views = [('World', '0 0 1080 500'), ('North America', '330 60 360 166.7'), ('Europe', '640 54 240 111.1')]
-desc = '%d flights and %s miles since 2017, on one map.' % (len(FL), fmt(fm))
+fjs = json.dumps([dict(d=x['date'], n='%s to %s' % (city(x['a']), city(x['b'])), t=x['line'], m=x['miles'], h=x['hours'], r=at[route(x)], a=x['a'], b=x['b'], c=fkind(x)[1], k=fkind(x)[0]) for x in Y], ensure_ascii=False, separators=(',', ':'))
+desc = '%d flights and %s miles in 2026, one by one on a map.' % (len(Y), fmt(fm))
 body = f"""<h1>Flight log</h1>
 <div class="tot">
-  <div><p>Flights</p><b>{len(FL)}</b><span>Since June 2017</span></div>
   <div><p>Miles</p><b>{fmt(fm)}</b><span>{fm / 24901:.1f} times around the Earth</span></div>
+  <div><p>Flights</p><b>{len(Y)}</b><span>On {len(lines)} airlines</span></div>
   <div><p>Hours</p><b>{fmt(fh)}</b><span>{fh / 24:.0f} full days, gate to gate</span></div>
-  <div><p>Airports</p><b>{len(ports)}</b><span>{len(lands)} countries, {len(lines)} airlines</span></div>
+  <div><p>Airports</p><b>{len(ports)}</b><span>In {len(lands)} countries</span></div>
 </div>
 
-<section id="day">
-  <div class="dh"><p id="say" aria-live="polite">Every flight since 2017</p><div class="tabs">{''.join('<button type="button" data-view="%s" aria-pressed="%s">%s</button>' % (v, 'true' if i == 0 else 'false', n) for i, (n, v) in enumerate(views))}</div></div>
-  <svg id="sky" viewBox="0 0 1080 500" role="img" aria-label="Map of every route I have flown"><path class="land" d="{AIR['land']}"/>{arcs}{dots}</svg>
-  <div class="cols yrs" style="grid-template-columns:repeat({len(ys)},1fr)">{ycols}</div>
-  <div class="mo" aria-hidden="true" style="grid-template-columns:repeat({len(ys)},1fr)">{''.join('<span>%d</span>' % y[0] for y in ys)}</div>
-  <p class="note">Flights per year. Select a year to see only its routes, and again to bring them all back. Thicker lines are routes I’ve flown more often.</p>
+<section id="day" aria-label="One flight at a time">
+  <div class="dh"><div aria-live="polite"><p class="lab" id="dDate"></p><h2 id="dName"></h2></div><p id="dSum"></p></div>
+  <svg id="sky" viewBox="0 0 1080 500" role="img" aria-label="Map of every route I flew in 2026"><path class="land" d="{AIR['land']}"/>{arcs}<path id="now" pathLength="1"/>{hits}{dots}</svg>
+  <div class="ax"><span id="dHi"></span><div class="tabs">{''.join('<button type="button" data-view="%s" aria-pressed="%s">%s</button>' % (v, 'true' if i == 0 else 'false', n) for i, (n, v) in enumerate(views))}</div></div>
+  <div class="nav"><button type="button" id="prev" aria-label="Previous flight">‹</button><input type="range" id="range" min="0" max="{len(Y) - 1}" value="{len(Y) - 1}" aria-label="Flight"><button type="button" id="next" aria-label="Next flight">›</button><span id="pos"></span></div>
+</section>
+
+<section>
+  <h2>Every flight</h2>
+  <div class="bars">{bars}</div>
+  <div class="mo" aria-hidden="true">{months}</div>
+  {fkey}
+  <p class="note">Each column is a week and each block is a flight. The taller the block, the more miles. Select one to see it above.</p>
 </section>
 
 <section>
@@ -927,20 +940,22 @@ body = f"""<h1>Flight log</h1>
 
 <section>
   <h2>Airports</h2>
-  {bars_(ports, city)}
-  <p class="note">Takeoffs plus landings.</p>
+  {bars_(ports[:8], city)}
+  <p class="note">Takeoffs plus landings, for the {word(min(8, len(ports))).lower()} I used most.</p>
 </section>
 
 <section>
-  <h2>Routes</h2>
-  {bars_(pairs, lambda k: '%s – %s' % (city(k[0]), city(k[1])))}
-  <p class="note">Both directions together.</p>
+  <h2>Year by year</h2>
+  <div class="cols" style="grid-template-columns:repeat({len(ys)},1fr)">{ycols}</div>
+  <div class="mo all" aria-hidden="true" style="grid-template-columns:repeat({len(ys)},1fr)">{''.join('<span>%d</span>' % y for y, _ in ys)}</div>
+  <p class="note">Flights per year, from June 2017. That’s {len(FL)} flights and {fmt(sum(x['miles'] for x in FL))} miles in all.</p>
+  <div class="tw" style="margin-top:40px"><table><thead><tr><td></td><th scope="col">2026</th><th scope="col">2025</th><th scope="col">2024</th><th scope="col">2023</th></tr></thead><tbody>{ftable}</tbody></table></div>
 </section>
 
-<p class="note src">Put together from airline and booking emails, so a few flights may be missing. Counted through {nice(AIR['through'])}. Miles are the shortest path between airports. Hours are scheduled gate to gate, and estimated from distance for a handful of flights.</p>"""
-wr(page('flights', 'Flights', 'flight', desc, body, json.dumps(ys, separators=(',', ':')), 'flights', ''), T, '2026/flights/index.html')
-wr(rd(HERE, 'flights.js'), T, 'assets/flights.js')
-print('flights: %d, %s mi, %.0f h, %d airports, %d countries, %d airlines; 2026: %s; new: %s' % (len(FL), fmt(fm), fh, len(ports), len(lands), len(lines), ys[-1], sorted(new)))
+<p class="note src">Put together from airline and booking emails, so a few flights may be missing. Counted through {nice(AIR['through'])}. Miles are the shortest path between airports. Hours are scheduled gate to gate, and estimated from distance for a handful of flights before 2026.</p>"""
+wr(page('flights', 'Flights', 'flight', desc, body, fjs, 'flights'), T, '2026/flights/index.html')
+wr(rd(HERE, 'room.js') + rd(HERE, 'flights.js'), T, 'assets/flights.js')
+print('flights: %d, %s mi, %.1f h, %d airports, %d countries, %d airlines, new: %s; all years %d' % (len(Y), fmt(fm), fh, len(ports), len(lands), len(lines), new, len(FL)))
 
 # ---------- Every page: tag each stylesheet and script with its contents, so a browser never mixes a new page with an old file ----------
 import glob, hashlib

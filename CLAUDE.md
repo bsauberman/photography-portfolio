@@ -153,7 +153,7 @@ the default is that they don't.
   `_tools/tracks_2026.json`, and only draws what's missing. It needs numpy, pillow, polyline, pyarrow and shapely. Then run `sports.py`. Dark mode is an SVG filter on the same image.
   **The tracks have Ben's home cut out: road runs and rides stop short of a hidden circle, and New Jersey outings have no map.
   The repo is public, so never commit a raw Strava track or where that circle is.** A new outing without a track just says "No route recorded".
-  `map.js` reserves room for the longest name so nothing moves while dragging the slider; test changes by dragging with a mouse, not only by setting the value.
+  `room.js` (added to route, skiing and flights) reserves room for the longest name so nothing moves while dragging the slider; test changes by dragging with a mouse, not only by setting the value.
   The © OpenStreetMap line on each map is a license condition; keep it.
 - The sport graphs are **52 weekly columns, stacked, one block per outing** (`weekly()` in `sports.py`). Ben didn't like the thin daily bars they
   replaced. The year page's Climbing row comes out of `publish.py` as thin bars and `sports.py` regroups it by week.
@@ -167,6 +167,7 @@ the default is that they don't.
   **No reviews**: Ben said just the rating.
 - Flights data: `_tools/flights.json`, every flight since June 2017 from the "My flights" dashboard Claude built out of his Gmail in Dec 2026. That source also has confirmation
   codes, fares, seats, notes and future flights. **None of those may be committed.** Add a trip only after Ben is home, then move `through`. The Dec 23 2026 to Jan 1 2027 Hawaii trip was canceled, and its six flights were removed from that dashboard too. Dates before 2026 are month only.
+  The page is about 2026 like the others (Ben asked); earlier years appear only in Year by year.
   `land` is the Natural Earth coastline, already projected; `sky()` in `sports.py` puts airports and routes in the same projection.
 - Music comes from `_src/lastfm.csv` (his Last.fm export, December 2015 on) through `_src/music.py`, which
   `publish.py` imports. Only totals ship: no username, no play log. To refresh it, replace the CSV. Any artist
