@@ -155,6 +155,11 @@ the default is that they don't.
   The repo is public, so never commit a raw Strava track or where that circle is.** A new outing without a track just says "No route recorded".
   `room()` in `log.js` reserves room for the longest name so nothing moves while dragging the slider; test changes by dragging with a mouse, not only by setting the value.
   The © OpenStreetMap line on each map is a license condition; keep it.
+- **Pin maps** ("Where I climbed" and so on, Ben's request) on Climbing, Skiing, Running, Hiking and Biking: `_tools/places.js`, Leaflet and Esri tiles like the photography map, one color per year (`--y2022`..`--y2026` in `sports.py`;
+  a new year needs one), following the page's year buttons. Crag positions are in `_tools/places.json`, from OpenBeta, sub-walls merged into their crag; a new crag stops the script until it has a line there. Don't trust OpenBeta's 40.0024, -105.4102, its default for
+  unplaced Boulder Canyon crags. Jungle Book is from Ben: just up-canyon of Cascade Crag. Estes Park, Red Rocks, Guanella Pass, Shelf Road, Phantom Canyon and Rifle (2023, 2024) are the middle of the area. Hikes with no route are placed there by hand too. Other pins come from the public tracks:
+  middle of a run or ride, far end of a hike, never the start. New Jersey gets no pin.
+- Titles are Climb log, Ski log, Bike log, Run log, Hike log (Ben: "not ing").
 - **One color per ski resort** (Ben's request; region groups felt arbitrary): `RESORTS` in `sports.py`, light and dark, on the skiing map, chart, key and Mountains list. A new resort needs a new pair.
 - The sport graphs are **52 weekly columns, stacked, one block per outing** (`weekly()` in `sports.py`). Ben didn't like the thin daily bars they
   replaced.

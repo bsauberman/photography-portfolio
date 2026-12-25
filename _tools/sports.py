@@ -529,7 +529,7 @@ def skiday(x):
     return '%d run%s  ·  %s vertical ft  ·  %.1f mph top speed' % (x['runs'], '' if x['runs'] == 1 else 's', fmt(x['vert']), x['mph'])
 js = dump([dict(d=x['date'], n=x['mountain'] or 'Ski day', t=skiday(x), **g) for x, g in zip(SKIED, mapped('ski', SKIED, shade))])
 desc = '%s runs over %s days at %s mountains in 2026, day by day.' % (runs, days, mtns)
-body = f'''{top('Snow log')}
+body = f'''{top('Ski log')}
 {views(skitot, cls=' tot')}
 <section id="day" aria-label="One ski day at a time">
   {DH}
@@ -716,7 +716,7 @@ def kinds(v):
         out += '<div><p><i style="background:var(%s)"></i>%s</p><b>%.0f<small> mi</small></b><dl>%s</dl></div>' % (BKIND[k][1], BKIND[k][0], m, ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % r for r in rows))
     return out
 desc = '%d miles of road, gravel and mountain biking over %d rides in 2026.' % (round(bmiles), len(RIDES))
-body = f'''{top('Ride log')}
+body = f'''{top('Bike log')}
 {views(ridetot, cls=' tot')}
 <section id="day" aria-label="One ride at a time">
   {DH}
@@ -1014,7 +1014,7 @@ wr(c + '\n/* calendar labels (_tools/sports.py) */\n.yf .tip{max-width:320px}\n'
 
 # ---------- Every graph says more when pointed at (Ben's general rule). hover.js shows it; this fills in what to say ----------
 wr(rd(HERE, 'hover.js'), T, 'assets/hover.js')
-c = rd(T, 'assets/tracker.css').split('\n/* hover label')[0].rstrip('\n')
+c = rd(T, 'assets/tracker.css').split('\n/* hover label')[0].split('\n/* map of places')[0].rstrip('\n')
 wr(c + """
 /* hover label (_tools/sports.py, _tools/hover.js) */
 .hv{position:fixed;z-index:50;left:0;top:0;width:max-content;max-width:min(320px,calc(100vw - 16px));padding:9px 13px 10px;background:var(--s-text);color:var(--s-bg);font:400 13px/1.5 var(--font-body);text-align:left;pointer-events:none}.hv[hidden]{display:none}.hv span{display:block}.hv span:first-child{opacity:.65;font-size:12px}
@@ -1112,6 +1112,94 @@ for f in ['index.html', '2026/index.html'] + ['2026/%s/index.html' % k for k in 
     s = re.sub(r'<script src="[^"]*hover\.js[^"]*"></script>\n', '', rd(T, f))
     s, n = re.subn(r'(<script src="([^"]*)theme\.js[^"]*"></script>\n)', r'\1<script src="\2hover.js"></script>\n', s); assert n == 1, f
     wr(s, T, f)
+
+# ---------- Where it happened: a map of pins on the sport pages, colored by year ----------
+PL = json.loads(rd(HERE, 'places.json')); TR = {**json.loads(rd(HERE, 'tracks_2026.json')), **json.loads(rd(HERE, 'tracks_past.json'))}
+def decode(t):                                          # Google's polyline format
+    out, i, at = [], 0, [0, 0]
+    while i < len(t):
+        for k in (0, 1):
+            n = sh = 0
+            while True:
+                b = ord(t[i]) - 63; i += 1; n |= (b & 31) << sh; sh += 5
+                if b < 32: break
+            at[k] += ~(n >> 1) if n & 1 else n >> 1
+        out.append((at[0] / 1e5, at[1] / 1e5))
+    return out
+def km(a, b): return math.hypot(a[0] - b[0], (a[1] - b[1]) * math.cos(math.radians(a[0]))) * 111.2
+def tracked(sport, L):                                  # each outing with the points of its route, which already leave out home
+    seen = {}
+    for x in L:
+        n = seen[x['date']] = seen.get(x['date'], 0) + 1; t = TR.get('%s-%s-%d' % (sport, x['date'], n))
+        yield x, [q for part in t for q in decode(part)] if t else None
+def merge(L, near):                                     # (point, name, year, x) -> one place for everything within `near` km
+    G = []
+    for q, n, y, x in L:
+        g = next((g for g in G if km(g[0], q) < near), None)
+        if g: g[1].append((n, y, x))
+        else: G.append((q, [(n, y, x)]))
+    return G
+def pins(L, near, what):                                # what(list of outings) is the line for one year
+    out = []
+    for q, l in merge(L, near):
+        names = [n for n, _, _ in l]; name = max(dict.fromkeys(names), key=names.count)
+        out.append([round(q[0], 5), round(q[1], 5), name, {y: what([x for _, z, x in l if z == y]) for y in sorted({y for _, y, _ in l})}])
+    return out
+mi = lambda w: lambda l: '%s, %.1f miles' % (many(len(l), w), sum(x['miles'] for x in l))
+WHERE_ = {}
+WHERE_['running'] = pins([(t[len(t) // 2], x['name'], x['date'][:4], x) for x, t in tracked('run', RAN) if t], .5, mi('run'))
+WHERE_['biking'] = pins([(t[len(t) // 2], x['name'], x['date'][:4], x) for x, t in tracked('ride', RODE) if t], .5, mi('ride'))
+hp = []
+for x, t in tracked('hike', HIKED):                     # the far end of the hike: the lake or the summit. Hikes with no route were placed by hand from their names
+    q = max(t, key=lambda q: km(q, t[0])) if t else PL['hikes'].get(x['date']) or PL['hikes'].get(x['date'] + ' ' + x['name'])
+    if q: hp.append((tuple(q), x['name'], x['date'][:4], x))
+    else: assert x['place'] == 'New Jersey', x['name']      # New Jersey stays at state level
+WHERE_['hiking'] = pins(hp, .4, mi('hike'))
+hills = {}
+for x, t in tracked('ski', SKIED):
+    if t and x['mountain']: hills.setdefault(x['mountain'], []).append((sum(q[0] for q in t) / len(t), sum(q[1] for q in t) / len(t)))
+missing = {x['mountain'] for x in SKIED if x['mountain']} - set(hills); assert not missing, missing
+WHERE_['skiing'] = []
+for m, q in hills.items():
+    a, b = sorted(z[0] for z in q)[len(q) // 2], sorted(z[1] for z in q)[len(q) // 2]; assert max(km((a, b), z) for z in q) < 8, m
+    L = [x for x in SKIED if x['mountain'] == m]
+    WHERE_['skiing'].append([round(a, 5), round(b, 5), m, {y: many(len({x['date'] for x in L if x['date'][:4] == y}), 'day') for y in sorted({x['date'][:4] for x in L})}])
+spot, at_ = {}, lambda a, c: next((k for k in (a + '|' + c, a + '|' + re.sub(r' \(.*', '', c)) if k in PL['crags']), None)
+for x in PITCHES:
+    k = at_(x['Area'], x['Crag']); assert k, x['Crag']      # a new crag needs a line in places.json
+    spot.setdefault(k, {}).setdefault(x['Year'], []).append(x)
+for x in FIRST:
+    k = at_(x['Area'], x['Crag']); assert k, x; d = spot.setdefault(k, {})
+    if x['Date'][:4] < '2025': d.setdefault(x['Date'][:4], []).append(x)
+for k, d in spot.items():
+    q = tuple(PL['crags'][k]); L = {y: many(len(l), 'pitch').replace('pitchs', 'pitches') + (lambda g: ', up to ' + max(g, key=hard) if g else '')([x['Grade'] for x in l if x['Completed'] == 'Y' and x['Grade'] != '-']) if 'Grade' in l[0] else many(len({x['Date'] for x in l}), 'day') + (' bouldering' if l[0]['Kind'] == 'boulder' else '') for y, l in d.items()}
+    a, c = k.split('|'); WHERE_['climbing'] = WHERE_.get('climbing', []) + [[*q, c if a == c else '%s, %s' % (c, a), L]]
+wr(rd(HERE, 'places.js'), T, 'assets/places.js')
+LEAF = ('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />', '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>')
+for k, verb in dict(climbing='climbed', skiing='skied', running='ran', hiking='hiked', biking='biked').items():
+    f = '2026/%s/index.html' % k; s = rd(T, f)
+    s = re.sub(r'<!--places-->.*?<!--/places-->\n?', '', s, flags=re.S)
+    box = '<div id="places" role="region" aria-label="Map of everywhere I %s"></div><div class="key" id="placesKey"></div><p class="note">A number means that many places close together. Select it to zoom in.</p>' % verb
+    if k == 'climbing': a = '  <section class="panel"><div class="sec-head"><h2>Areas</h2>'; new = '<!--places--><section class="panel"><div class="sec-head"><h2>Where I climbed</h2></div>%s</section><!--/places-->\n' % box
+    else: a = {'skiing': '<section>\n  <h2>Mountains</h2>', 'biking': '<section>\n  <h2>Mountain, gravel, road</h2>'}.get(k) or '<p class="note src">'; new = '<!--places--><section>\n  <h2>Where I %s</h2>\n  %s\n</section><!--/places-->\n' % (verb, box)
+    if k == 'running': a = '<section class="v" data-v="all"' if '<section class="v" data-v="all"' in s else a
+    if k == 'hiking': a = '<section class="v" data-v="2022"' if '<section class="v" data-v="2022"' in s else a
+    i = s.index(a); s = s[:i] + new + s[i:]
+    s = s.replace('</head>', '<!--places-->' + LEAF[0] + '<!--/places-->\n</head>', 1)
+    s = s.replace('</body>', '<!--places-->' + LEAF[1] + '<script>const PLACES=%s;</script><script src="../../../trackers/assets/places.js"></script><!--/places-->\n</body>' % dump(WHERE_[k]), 1)
+    wr(s.replace('<h1>Rock log</h1>', '<h1>Climb log</h1>'), T, f)
+print('places:', {k: len(v) for k, v in WHERE_.items()})
+c = rd(T, 'assets/tracker.css').split('\n/* map of places')[0].rstrip('\n')
+wr(c + """
+/* map of places (_tools/sports.py, _tools/places.js) */
+:root{--y2026:var(--pin1);--y2025:var(--pin3);--y2024:var(--pin4);--y2023:var(--pin2);--y2022:var(--climb)}
+#places{height:clamp(320px,44vw,520px);margin-top:24px;z-index:0;background:#e9e9e7;font-family:var(--font-body)}#places .leaflet-tile-pane{filter:none}:root[data-theme="dark"] #places{background:#161616}:root[data-theme="dark"] #places .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg)}
+#places .pin{box-sizing:border-box;width:15px;height:15px;border-radius:50%;border:2px solid var(--s-bg)}#places .pin.many{width:24px;height:24px;color:#fff;font:500 11px/20px var(--font-body);text-align:center;text-shadow:0 0 3px rgba(0,0,0,.55);cursor:pointer}
+#places .leaflet-control-zoom,#places .leaflet-bar{border:0}#places .leaflet-control-zoom a{background:var(--s-bg);color:var(--s-text);border:1px solid var(--s-line);border-radius:0;font-family:var(--font-body);font-weight:300}
+#places .leaflet-control-attribution{font-size:10px;background:var(--s-bg);color:var(--s-dim)}#places .leaflet-control-attribution a{color:inherit}
+#placesKey+.note{margin:14px 0 0;font-size:13px;color:var(--s-dim)}
+#placesKey{display:flex;gap:6px 22px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--s-dim)}#placesKey span{display:inline-flex;gap:8px;align-items:center}#placesKey i{width:9px;height:9px;border-radius:50%}
+""", T, 'assets/tracker.css')
 
 # ---------- Every page: tag each stylesheet and script with its contents, so a browser never mixes a new page with an old file ----------
 import glob, hashlib

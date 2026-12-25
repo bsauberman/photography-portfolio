@@ -57,3 +57,11 @@ body{margin:0}
 :root[data-theme="dark"]{--climb:#ba7ba4}
 /* hover label (_tools/sports.py, _tools/hover.js) */
 .hv{position:fixed;z-index:50;left:0;top:0;width:max-content;max-width:min(320px,calc(100vw - 16px));padding:9px 13px 10px;background:var(--s-text);color:var(--s-bg);font:400 13px/1.5 var(--font-body);text-align:left;pointer-events:none}.hv[hidden]{display:none}.hv span{display:block}.hv span:first-child{opacity:.65;font-size:12px}
+/* map of places (_tools/sports.py, _tools/places.js) */
+:root{--y2026:var(--pin1);--y2025:var(--pin3);--y2024:var(--pin4);--y2023:var(--pin2);--y2022:var(--climb)}
+#places{height:clamp(320px,44vw,520px);margin-top:24px;z-index:0;background:#e9e9e7;font-family:var(--font-body)}#places .leaflet-tile-pane{filter:none}:root[data-theme="dark"] #places{background:#161616}:root[data-theme="dark"] #places .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg)}
+#places .pin{box-sizing:border-box;width:15px;height:15px;border-radius:50%;border:2px solid var(--s-bg)}#places .pin.many{width:24px;height:24px;color:#fff;font:500 11px/20px var(--font-body);text-align:center;text-shadow:0 0 3px rgba(0,0,0,.55);cursor:pointer}
+#places .leaflet-control-zoom,#places .leaflet-bar{border:0}#places .leaflet-control-zoom a{background:var(--s-bg);color:var(--s-text);border:1px solid var(--s-line);border-radius:0;font-family:var(--font-body);font-weight:300}
+#places .leaflet-control-attribution{font-size:10px;background:var(--s-bg);color:var(--s-dim)}#places .leaflet-control-attribution a{color:inherit}
+#placesKey+.note{margin:14px 0 0;font-size:13px;color:var(--s-dim)}
+#placesKey{display:flex;gap:6px 22px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--s-dim)}#placesKey span{display:inline-flex;gap:8px;align-items:center}#placesKey i{width:9px;height:9px;border-radius:50%}
