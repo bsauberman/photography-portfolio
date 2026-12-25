@@ -159,6 +159,8 @@ the default is that they don't.
   replaced. The year page's Climbing row comes out of `publish.py` as thin bars and `sports.py` regroups it by week.
 - Lifting data has no file of its own: `sports.py` reads days, minutes and the day's other sports from the Activities `data.js`, so it updates with
   `publish.py`. Strava and Apple Health hold no exercises or weights. Ben doesn't want a page for Other.
+- **Keep the sport and Flights pages short** (Ben found them too busy, Dec 2026). Each has its totals, the map, the weekly chart, and one or two things only that
+  page has. Records, distance-and-climbing dots, monthly bars, weekdays, airlines and airports were cut on purpose; don't bring them back. Notes are one short line.
 - `sports.py` ends by adding `?v=<hash>` to every tracker stylesheet and script. Without it a browser pairs a new page with an old cached file, which broke the maps on Ben's
   Mac on Dec 24 2026. `live.sh` also sends `Cache-Control: no-cache`; `serve.sh` doesn't.
 - Skiing, Running, Hiking, Biking and Lifting share `_tools/log.css`; Running, Hiking and Biking share `_tools/route.js`; edit files in `_tools/`, not the copies in `trackers/assets/`.
