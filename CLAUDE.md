@@ -163,7 +163,7 @@ the default is that they don't.
 - Books data: `_tools/books_2026.json`, typed from what Ben pasted from Goodreads: title, author, stars, date finished (month only if that's all there is).
   **No reviews**: Ben said just the rating.
 - Flights data: `_tools/flights.json`, every flight since June 2017 from the "My flights" dashboard Claude built out of his Gmail in Dec 2026. That source also has confirmation
-  codes, fares, seats, notes and future flights. **None of those may be committed.** Add a trip only after Ben is home, then move `through`. The Dec 23 2026 to Jan 1 2027 Hawaii trip was canceled, so its six flights never get added, though the dashboard still lists them. Dates before 2026 are month only.
+  codes, fares, seats, notes and future flights. **None of those may be committed.** Add a trip only after Ben is home, then move `through`. The Dec 23 2026 to Jan 1 2027 Hawaii trip was canceled, and its six flights were removed from that dashboard too. Dates before 2026 are month only.
   `land` is the Natural Earth coastline, already projected; `sky()` in `sports.py` puts airports and routes in the same projection.
 - Music comes from `_src/lastfm.csv` (his Last.fm export, December 2015 on) through `_src/music.py`, which
   `publish.py` imports. Only totals ship: no username, no play log. To refresh it, replace the CSV. Any artist
