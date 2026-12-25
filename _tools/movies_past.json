@@ -1,0 +1,1078 @@
+[
+{
+"s": "life-of-pi",
+"t": "Life of Pi",
+"y": 2012,
+"a": 3.77,
+"m": 127,
+"dir": [
+"Ang Lee"
+],
+"d": "2022-05-29",
+"r": 5.0
+},
+{
+"s": "top-gun-maverick",
+"t": "Top Gun: Maverick",
+"y": 2022,
+"a": 3.98,
+"m": 131,
+"dir": [
+"Joseph Kosinski"
+],
+"d": "2022-07-05",
+"r": 4.0
+},
+{
+"s": "jackass-forever",
+"t": "Jackass Forever",
+"y": 2022,
+"a": 3.54,
+"m": 96,
+"dir": [
+"Jeff Tremaine"
+],
+"d": "2022-07-05",
+"r": 3.0
+},
+{
+"s": "free-solo",
+"t": "Free Solo",
+"y": 2018,
+"a": 4.07,
+"m": 100,
+"dir": [
+"Jimmy Chin",
+"Elizabeth Chai Vasarhelyi"
+],
+"d": "2022-07-10",
+"r": 5.0
+},
+{
+"s": "the-dawn-wall",
+"t": "The Dawn Wall",
+"y": 2017,
+"a": 4.08,
+"m": 101,
+"dir": [
+"Josh Lowell",
+"Peter Mortimer"
+],
+"d": "2022-07-10",
+"r": 5.0
+},
+{
+"s": "nope",
+"t": "Nope",
+"y": 2022,
+"a": 3.66,
+"m": 130,
+"dir": [
+"Jordan Peele"
+],
+"d": "2022-08-07",
+"r": 2.0
+},
+{
+"s": "the-alpinist",
+"t": "The Alpinist",
+"y": 2021,
+"a": 3.94,
+"m": 93,
+"dir": [
+"Peter Mortimer",
+"Nick Rosen"
+],
+"d": "2022-08-21",
+"r": 5.0
+},
+{
+"s": "the-northman",
+"t": "The Northman",
+"y": 2022,
+"a": 3.77,
+"m": 137,
+"dir": [
+"Robert Eggers"
+],
+"d": "2022-09-20",
+"r": 2.5
+},
+{
+"s": "midsommar",
+"t": "Midsommar",
+"y": 2019,
+"a": 3.73,
+"m": 147,
+"dir": [
+"Ari Aster"
+],
+"d": "2022-09-24",
+"r": 5.0
+},
+{
+"s": "the-interview-2014",
+"t": "The Interview",
+"y": 2014,
+"a": 3.13,
+"m": 112,
+"dir": [
+"Evan Goldberg",
+"Seth Rogen"
+],
+"d": "2022-11-02",
+"r": 3.0
+},
+{
+"s": "all-quiet-on-the-western-front-2022",
+"t": "All Quiet on the Western Front",
+"y": 2022,
+"a": 4.11,
+"m": 147,
+"dir": [
+"Edward Berger"
+],
+"d": "2022-11-02",
+"r": 5.0
+},
+{
+"s": "the-forgotten-battle",
+"t": "The Forgotten Battle",
+"y": 2020,
+"a": 3.34,
+"m": 126,
+"dir": [
+"Matthijs van Heijningen Jr."
+],
+"d": "2022-11-03",
+"r": 3.5
+},
+{
+"s": "avatar-the-way-of-water",
+"t": "Avatar: The Way of Water",
+"y": 2022,
+"a": 3.65,
+"m": 192,
+"dir": [
+"James Cameron"
+],
+"d": "2022-12-17",
+"r": 4.5
+},
+{
+"s": "glass-onion",
+"t": "Glass Onion",
+"y": 2022,
+"a": 3.38,
+"m": 140,
+"dir": [
+"Rian Johnson"
+],
+"d": "2022-12-27",
+"r": 3.5
+},
+{
+"s": "entergalactic",
+"t": "Entergalactic",
+"y": 2022,
+"a": 3.83,
+"m": 93,
+"dir": [
+"Fletcher Moules"
+],
+"d": "2023-03-10",
+"r": 3.0
+},
+{
+"s": "moonlight-2016",
+"t": "Moonlight",
+"y": 2016,
+"a": 4.19,
+"m": 112,
+"dir": [
+"Barry Jenkins"
+],
+"d": "2023-03-10",
+"r": 4.5
+},
+{
+"s": "1917",
+"t": "1917",
+"y": 2019,
+"a": 4.13,
+"m": 119,
+"dir": [
+"Sam Mendes"
+],
+"d": "2023-03-10",
+"r": 5.0
+},
+{
+"s": "the-lighthouse-2019",
+"t": "The Lighthouse",
+"y": 2019,
+"a": 4,
+"m": 109,
+"dir": [
+"Robert Eggers"
+],
+"d": "2023-03-10",
+"r": 1.5
+},
+{
+"s": "lion",
+"t": "Lion",
+"y": 2016,
+"a": 3.96,
+"m": 118,
+"dir": [
+"Garth Davis"
+],
+"d": "2023-03-21",
+"r": 4.5
+},
+{
+"s": "free-guy",
+"t": "Free Guy",
+"y": 2021,
+"a": 3.02,
+"m": 115,
+"dir": [
+"Shawn Levy"
+],
+"d": "2023-04-10",
+"r": 3.0
+},
+{
+"s": "zombieland",
+"t": "Zombieland",
+"y": 2009,
+"a": 3.52,
+"m": 88,
+"dir": [
+"Ruben Fleischer"
+],
+"d": "2023-04-25",
+"r": 3.5
+},
+{
+"s": "meru",
+"t": "Meru",
+"y": 2015,
+"a": 3.82,
+"m": 89,
+"dir": [
+"Jimmy Chin",
+"Elizabeth Chai Vasarhelyi"
+],
+"d": "2023-06-14",
+"r": 3.5
+},
+{
+"s": "inglourious-basterds",
+"t": "Inglourious Basterds",
+"y": 2009,
+"a": 4.37,
+"m": 153,
+"dir": [
+"Quentin Tarantino"
+],
+"d": "2023-08-08",
+"r": 3.5
+},
+{
+"s": "nomadland",
+"t": "Nomadland",
+"y": 2020,
+"a": 3.81,
+"m": 108,
+"dir": [
+"Chloé Zhao"
+],
+"d": "2023-08-30",
+"r": 3.0
+},
+{
+"s": "into-the-wild",
+"t": "Into the Wild",
+"y": 2007,
+"a": 3.85,
+"m": 148,
+"dir": [
+"Sean Penn"
+],
+"d": "2023-08-30",
+"r": 5.0
+},
+{
+"s": "127-hours",
+"t": "127 Hours",
+"y": 2010,
+"a": 3.48,
+"m": 94,
+"dir": [
+"Danny Boyle"
+],
+"d": "2023-08-30",
+"r": 4.0
+},
+{
+"s": "war-dogs-2016",
+"t": "War Dogs",
+"y": 2016,
+"a": 3.54,
+"m": 114,
+"dir": [
+"Todd Phillips"
+],
+"d": "2023-10-04",
+"r": 3.5
+},
+{
+"s": "gone-girl",
+"t": "Gone Girl",
+"y": 2014,
+"a": 4.07,
+"m": 149,
+"dir": [
+"David Fincher"
+],
+"d": "2023-10-09",
+"r": 4.0
+},
+{
+"s": "napoleon-2023",
+"t": "Napoleon",
+"y": 2023,
+"a": 2.9,
+"m": 158,
+"dir": [
+"Ridley Scott"
+],
+"d": "2023-11-27",
+"r": 3.0
+},
+{
+"s": "the-iron-claw-2023",
+"t": "The Iron Claw",
+"y": 2023,
+"a": 4.12,
+"m": 133,
+"dir": [
+"Sean Durkin"
+],
+"d": "2023-12-26",
+"r": 4.0
+},
+{
+"s": "oppenheimer-2023",
+"t": "Oppenheimer",
+"y": 2023,
+"a": 4.15,
+"m": 181,
+"dir": [
+"Christopher Nolan"
+],
+"d": "2024-01-01",
+"r": 4.0
+},
+{
+"s": "spirited-away",
+"t": "Spirited Away",
+"y": 2001,
+"a": 4.43,
+"m": 125,
+"dir": [
+"Hayao Miyazaki"
+],
+"d": "2024-01-02",
+"r": 4.0
+},
+{
+"s": "dumb-money",
+"t": "Dumb Money",
+"y": 2023,
+"a": 3.28,
+"m": 105,
+"dir": [
+"Craig Gillespie"
+],
+"d": "2024-01-29",
+"r": 3.0
+},
+{
+"s": "poor-things-2023",
+"t": "Poor Things",
+"y": 2023,
+"a": 3.91,
+"m": 141,
+"dir": [
+"Yorgos Lanthimos"
+],
+"d": "2024-03-14",
+"r": 4.0
+},
+{
+"s": "barbie",
+"t": "Barbie",
+"y": 2023,
+"a": 3.66,
+"m": 114,
+"dir": [
+"Greta Gerwig"
+],
+"d": "2024-03-14",
+"r": 3.5
+},
+{
+"s": "blackkklansman",
+"t": "BlacKkKlansman",
+"y": 2018,
+"a": 3.95,
+"m": 136,
+"dir": [
+"Spike Lee"
+],
+"d": "2024-03-19",
+"r": 3.0
+},
+{
+"s": "bottoms",
+"t": "Bottoms",
+"y": 2023,
+"a": 3.81,
+"m": 91,
+"dir": [
+"Emma Seligman"
+],
+"d": "2024-03-19",
+"r": 3.5
+},
+{
+"s": "dream-scenario",
+"t": "Dream Scenario",
+"y": 2023,
+"a": 3.41,
+"m": 102,
+"dir": [
+"Kristoffer Borgli"
+],
+"d": "2024-03-22",
+"r": 2.5
+},
+{
+"s": "the-hunger-games-the-ballad-of-songbirds-snakes",
+"t": "The Hunger Games: The Ballad of Songbirds & Snakes",
+"y": 2023,
+"a": 3.58,
+"m": 157,
+"dir": [
+"Francis Lawrence"
+],
+"d": "2024-03-28",
+"r": 1.5
+},
+{
+"s": "deadpool-wolverine",
+"t": "Deadpool & Wolverine",
+"y": 2024,
+"a": 3.46,
+"m": 128,
+"dir": [
+"Shawn Levy"
+],
+"d": "2024-08-23",
+"r": 2.0
+},
+{
+"s": "the-platform-2",
+"t": "The Platform 2",
+"y": 2024,
+"a": 2.19,
+"m": 101,
+"dir": [
+"Galder Gaztelu-Urrutia"
+],
+"d": "2024-10-16",
+"r": 2.5
+},
+{
+"s": "anora",
+"t": "Anora",
+"y": 2024,
+"a": 3.76,
+"m": 139,
+"dir": [
+"Sean Baker"
+],
+"d": "2024-11-13",
+"r": 4.5
+},
+{
+"s": "whiplash-2014",
+"t": "Whiplash",
+"y": 2014,
+"a": 4.42,
+"m": 107,
+"dir": [
+"Damien Chazelle"
+],
+"d": "2024-11-27",
+"r": 4.5
+},
+{
+"s": "8-mile",
+"t": "8 Mile",
+"y": 2002,
+"a": 3.65,
+"m": 111,
+"dir": [
+"Curtis Hanson"
+],
+"d": "2024-11-29",
+"r": 5.0
+},
+{
+"s": "room-2015",
+"t": "Room",
+"y": 2015,
+"a": 3.97,
+"m": 118,
+"dir": [
+"Lenny Abrahamson"
+],
+"d": "2024-11-29",
+"r": 4.0
+},
+{
+"s": "the-zone-of-interest",
+"t": "The Zone of Interest",
+"y": 2023,
+"a": 3.86,
+"m": 105,
+"dir": [
+"Jonathan Glazer"
+],
+"d": "2024-12-02",
+"r": 2.0
+},
+{
+"s": "a-real-pain",
+"t": "A Real Pain",
+"y": 2024,
+"a": 3.72,
+"m": 90,
+"dir": [
+"Jesse Eisenberg"
+],
+"d": "2024-12-05",
+"r": 3.5
+},
+{
+"s": "gladiator-2000",
+"t": "Gladiator",
+"y": 2000,
+"a": 4.21,
+"m": 155,
+"dir": [
+"Ridley Scott"
+],
+"d": "2024-12-07",
+"r": 3.0
+},
+{
+"s": "saltburn",
+"t": "Saltburn",
+"y": 2023,
+"a": 3.34,
+"m": 131,
+"dir": [
+"Emerald Fennell"
+],
+"d": "2024-12-13",
+"r": 4.0
+},
+{
+"s": "puss-in-boots-the-last-wish",
+"t": "Puss in Boots: The Last Wish",
+"y": 2022,
+"a": 4.13,
+"m": 103,
+"dir": [
+"Joel Crawford"
+],
+"d": "2024-12-20",
+"r": 4.5
+},
+{
+"s": "how-to-lose-a-guy-in-10-days",
+"t": "How to Lose a Guy in 10 Days",
+"y": 2003,
+"a": 3.83,
+"m": 116,
+"dir": [
+"Donald Petrie"
+],
+"d": "2024-12-20",
+"r": 2.0
+},
+{
+"s": "the-devils-climb",
+"t": "The Devil's Climb",
+"y": 2024,
+"a": 3.5,
+"m": 75,
+"dir": [
+"Renan Öztürk"
+],
+"d": "2024-12-22",
+"r": 3.0
+},
+{
+"s": "forrest-gump",
+"t": "Forrest Gump",
+"y": 1994,
+"a": 4.19,
+"m": 142,
+"dir": [
+"Robert Zemeckis"
+],
+"d": "2025-01-02",
+"r": 4.0
+},
+{
+"s": "the-wild-robot",
+"t": "The Wild Robot",
+"y": 2024,
+"a": 4.21,
+"m": 102,
+"dir": [
+"Chris Sanders"
+],
+"d": "2025-01-02",
+"r": 4.0
+},
+{
+"s": "a-complete-unknown",
+"t": "A Complete Unknown",
+"y": 2024,
+"a": 3.56,
+"m": 141,
+"dir": [
+"James Mangold"
+],
+"d": "2025-01-08",
+"r": 3.0
+},
+{
+"s": "safety-third",
+"t": "Safety Third",
+"y": 2017,
+"a": null,
+"m": 30,
+"dir": [
+"Taylor Keating",
+"Cedar Wright"
+],
+"d": "2025-01-14",
+"r": 3.5
+},
+{
+"s": "apocalypto",
+"t": "Apocalypto",
+"y": 2006,
+"a": 3.88,
+"m": 138,
+"dir": [
+"Mel Gibson"
+],
+"d": "2025-02-19",
+"r": 4.5
+},
+{
+"s": "mickey-17",
+"t": "Mickey 17",
+"y": 2025,
+"a": 3.56,
+"m": 137,
+"dir": [
+"Bong Joon Ho"
+],
+"d": "2025-03-07",
+"r": 3.5
+},
+{
+"s": "captain-phillips",
+"t": "Captain Phillips",
+"y": 2013,
+"a": 3.8,
+"m": 134,
+"dir": [
+"Paul Greengrass"
+],
+"d": "2025-03-08",
+"r": 5.0
+},
+{
+"s": "challengers",
+"t": "Challengers",
+"y": 2024,
+"a": 3.8,
+"m": 132,
+"dir": [
+"Luca Guadagnino"
+],
+"d": "2025-03-10",
+"r": 3.5
+},
+{
+"s": "we-live-in-time",
+"t": "We Live in Time",
+"y": 2024,
+"a": 3.68,
+"m": 108,
+"dir": [
+"John Crowley"
+],
+"d": "2025-03-31",
+"r": 4.0
+},
+{
+"s": "mike-and-dave-need-wedding-dates",
+"t": "Mike and Dave Need Wedding Dates",
+"y": 2016,
+"a": 2.58,
+"m": 98,
+"dir": [
+"Jake Szymanski"
+],
+"d": "2025-03-31",
+"r": 2.5
+},
+{
+"s": "beautiful-boy-2018",
+"t": "Beautiful Boy",
+"y": 2018,
+"a": 4.1,
+"m": 121,
+"dir": [
+"Felix van Groeningen"
+],
+"d": "2025-05-05",
+"r": 4.0
+},
+{
+"s": "oceans-eleven-2001",
+"t": "Ocean's Eleven",
+"y": 2001,
+"a": 3.95,
+"m": 116,
+"dir": [
+"Steven Soderbergh"
+],
+"d": "2025-05-18",
+"r": 2.5
+},
+{
+"s": "about-time",
+"t": "About Time",
+"y": 2013,
+"a": 4.09,
+"m": 123,
+"dir": [
+"Richard Curtis"
+],
+"d": "2025-05-18",
+"r": 4.0
+},
+{
+"s": "the-prestige",
+"t": "The Prestige",
+"y": 2006,
+"a": 4.31,
+"m": 131,
+"dir": [
+"Christopher Nolan"
+],
+"d": "2025-05-19",
+"r": 4.5
+},
+{
+"s": "memento",
+"t": "Memento",
+"y": 2000,
+"a": 4.18,
+"m": 113,
+"dir": [
+"Christopher Nolan"
+],
+"d": "2025-05-20",
+"r": 5.0
+},
+{
+"s": "sicario-2015",
+"t": "Sicario",
+"y": 2015,
+"a": 4.01,
+"m": 122,
+"dir": [
+"Denis Villeneuve"
+],
+"d": "2025-05-23",
+"r": 4.0
+},
+{
+"s": "friendship-2024",
+"t": "Friendship",
+"y": 2024,
+"a": 3.43,
+"m": 100,
+"dir": [
+"Andrew DeYoung"
+],
+"d": "2025-05-23",
+"r": 3.5
+},
+{
+"s": "dunkirk-2017",
+"t": "Dunkirk",
+"y": 2017,
+"a": 3.77,
+"m": 107,
+"dir": [
+"Christopher Nolan"
+],
+"d": "2025-05-25",
+"r": 4.0
+},
+{
+"s": "the-hunger-games",
+"t": "The Hunger Games",
+"y": 2012,
+"a": 3.87,
+"m": 142,
+"dir": [
+"Gary Ross"
+],
+"d": "2025-07-01",
+"r": 4.0
+},
+{
+"s": "f1",
+"t": "F1",
+"y": 2025,
+"a": 3.65,
+"m": 156,
+"dir": [
+"Joseph Kosinski"
+],
+"d": "2025-07-01",
+"r": 4.0
+},
+{
+"s": "the-hunger-games-catching-fire",
+"t": "The Hunger Games: Catching Fire",
+"y": 2013,
+"a": 4.03,
+"m": 146,
+"dir": [
+"Francis Lawrence"
+],
+"d": "2025-08-28",
+"r": 3.0
+},
+{
+"s": "the-truman-show",
+"t": "The Truman Show",
+"y": 1998,
+"a": 4.22,
+"m": 103,
+"dir": [
+"Peter Weir"
+],
+"d": "2025-08-29",
+"r": 4.0
+},
+{
+"s": "all-quiet-on-the-western-front-2022",
+"t": "All Quiet on the Western Front",
+"y": 2022,
+"a": 4.11,
+"m": 147,
+"dir": [
+"Edward Berger"
+],
+"d": "2025-09-21",
+"r": 5.0
+},
+{
+"s": "zootopia",
+"t": "Zootopia",
+"y": 2016,
+"a": 3.78,
+"m": 109,
+"dir": [
+"Byron Howard",
+"Rich Moore"
+],
+"d": "2025-10-05",
+"r": 4.0
+},
+{
+"s": "one-battle-after-another",
+"t": "One Battle After Another",
+"y": 2025,
+"a": 4.11,
+"m": 162,
+"dir": [
+"Paul Thomas Anderson"
+],
+"d": "2025-10-07",
+"r": 4.5
+},
+{
+"s": "roofman",
+"t": "Roofman",
+"y": 2025,
+"a": 3.46,
+"m": 126,
+"dir": [
+"Derek Cianfrance"
+],
+"d": "2025-11-06",
+"r": 3.0
+},
+{
+"s": "bugonia",
+"t": "Bugonia",
+"y": 2025,
+"a": 3.83,
+"m": 118,
+"dir": [
+"Yorgos Lanthimos"
+],
+"d": "2025-11-06",
+"r": 2.5
+},
+{
+"s": "die-my-love",
+"t": "Die My Love",
+"y": 2025,
+"a": 3.17,
+"m": 119,
+"dir": [
+"Lynne Ramsay"
+],
+"d": "2025-11-11",
+"r": 1.5
+},
+{
+"s": "gladiator-ii",
+"t": "Gladiator II",
+"y": 2024,
+"a": 3.25,
+"m": 148,
+"dir": [
+"Ridley Scott"
+],
+"d": "2025-12-02",
+"r": 2.5
+},
+{
+"s": "zootopia-2",
+"t": "Zootopia 2",
+"y": 2025,
+"a": 3.66,
+"m": 108,
+"dir": [
+"Jared Bush",
+"Byron Howard"
+],
+"d": "2025-12-10",
+"r": 4.5
+},
+{
+"s": "source-code",
+"t": "Source Code",
+"y": 2011,
+"a": 3.51,
+"m": 93,
+"dir": [
+"Duncan Jones"
+],
+"d": "2025-12-14",
+"r": 3.0
+},
+{
+"s": "wake-up-dead-man",
+"t": "Wake Up Dead Man",
+"y": 2025,
+"a": 3.78,
+"m": 145,
+"dir": [
+"Rian Johnson"
+],
+"d": "2025-12-16",
+"r": 2.0
+},
+{
+"s": "avatar-fire-and-ash",
+"t": "Avatar: Fire and Ash",
+"y": 2025,
+"a": 3.54,
+"m": 198,
+"dir": [
+"James Cameron"
+],
+"d": "2025-12-19",
+"r": 3.0
+},
+{
+"s": "hamnet",
+"t": "Hamnet",
+"y": 2025,
+"a": 4.2,
+"m": 125,
+"dir": [
+"Chloé Zhao"
+],
+"d": "2025-12-25",
+"r": 4.0
+},
+{
+"s": "marty-supreme",
+"t": "Marty Supreme",
+"y": 2025,
+"a": 4,
+"m": 150,
+"dir": [
+"Josh Safdie"
+],
+"d": "2025-12-27",
+"r": 5.0
+},
+{
+"s": "catch-me-if-you-can-2002",
+"t": "Catch Me If You Can",
+"y": 2002,
+"a": 4.06,
+"m": 141,
+"dir": [
+"Steven Spielberg"
+],
+"d": "2025-12-29",
+"r": 3.0
+},
+{
+"s": "whiplash-2014",
+"t": "Whiplash",
+"y": 2014,
+"a": 4.42,
+"m": 107,
+"dir": [
+"Damien Chazelle"
+],
+"d": "2025-12-30",
+"r": 4.5
+}
+]

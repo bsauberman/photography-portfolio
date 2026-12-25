@@ -167,9 +167,13 @@ the default is that they don't.
   `publish.py`. Earlier years come from `early.json`. Strava and Apple Health hold no exercises or weights. Ben doesn't want a page for Other.
 - **All plus a button per year** (Ben asked to go as far back as the data can be trusted), opening on 2026: Skiing 2023, Running 2017 to 2019 and 2023, Hiking 2022, Biking 2024,
   Lifting July 2021, Flights and Concerts 2017, Climbing 2023. All has one chart row per year. `use()`, `views()` and `chart()` in `sports.py` write every view into the page,
-  `_tools/log.js` switches and runs the slider, and hides the map in a year with no routes. `_tools/concerts.js` replaces the copy `publish.py` makes. Movies, Music and Books don't have it: the data only covers 2026
-  until Ben supplies a Letterboxd export, `lastfm.csv` and older Goodreads lists.
-- Climbing 2023 and 2024 have days, crags and gym minutes but **no pitches**, so `sports.py` adds the two buttons and hides every pitch section for them.
+  `_tools/log.js` switches and runs the slider, and hides the map in a year with no routes. `_tools/concerts.js` replaces the copy `publish.py` makes. Music has 2015 on, Movies 2022 on (Ben's files, Dec 25 2026). Books doesn't: he hasn't given an older Goodreads list.
+- **Music and Movies before 2026** (and All) are drawn by `_tools/music.js` and `movies.js`; 2026 stays as `publish.py` writes it, wrapped in `#y2026`. Totals: `_tools/music_years.json`, made by `python3 _tools/music_data.py lastfm.csv names.json`
+  (never commit the CSV; it's a play log), and `_tools/movies_past.json`, 89 films from the Letterboxd export plus runtime, director and average from each film's page. No reviews or tags. Their images are in `images/trackers/artists/` and `posters/`, since
+  `publish.py` rewrites `trackers/`. Artists with no photo that is surely theirs get a grey square (`NOPIC`). La Bola Negra (Dec 23 2026) isn't in yet: the 2026 page needs to know where he watched it.
+- **A ski day from a `.slopes` file** (a zip: `Metadata.xml`, `GPS.csv`): add it to `slopes.json` and `ski_2026.json` with `miles` (downhill only) and `moving` (Strava's moving seconds), its route to `tracks_2026.json`, run `maps.py`, then `sports.py`, which adds it to every total
+  if `publish.py`'s data ends before it. Vail, Dec 25 2026 came in this way. Don't commit the file itself. Lifts after `publish.py`'s data ends go in `lifts_after` in the same file (date, seconds).
+- Climbing 2023 and 2024 have days, crags and gym minutes but **no pitches** (checked against Ben's own list, Dec 25 2026: it's all he has), so `sports.py` adds the two buttons and hides every pitch section for them.
 - `_tools/early.json` is from before Strava, out of Ben's Apple Health export: Garmin runs (duplicates and split runs merged), 2022 Apple Watch hikes (named by hand from their routes), every lift's minutes
   July 2021 to 2025, and late-2022 ski days (season lines only). Dates, distance, minutes and climb only: **never add heart rate, calories, weight or times of day.** Left out: two short Acadia hikes in 2021, one 1-mile run in 2021, and
   2019 to 2023 rides, which could be e-bike. Lifts over 3 hours have no length, since the watch was left running.

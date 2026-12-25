@@ -76,6 +76,46 @@ for x in (h for h in HIKES if h.get('source') == 'Apple Watch'):
     assert n == m == 1
     rec['text'] = t
     wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', T, '2026/activities/data.js')
+# ---------- Activities page: add ski days that came straight from a Slopes file, after publish.py's data ends ----------
+for x in (x for x in DAYS if 'moving' in x):
+    day = next((c for c in D['calendar'] if c['date'] == x['date']), None)
+    if day and 'Skiing' in day['what'].split(' · '): continue     # already counted
+    assert day is None, 'that day has other sports: ' + x['date']
+    D['calendar'].append(dict(date=x['date'], year='2026', family='Skiing', what='Skiing')); D['calendar'].sort(key=lambda c: c['date'])
+    hill_ = next(r for r in D['resorts'] if r['resort'] == x['mountain']); fresh = not hill_['y2026']; hill_['y2026'] += 1; hill_['total'] += 1
+    for key, n in (('activities', 1), ('active_days', 1), ('ski_days', 1), ('ski_runs', x['runs']), ('ski_vert', x['vert']), ('ski_mi', x['miles']), ('ski_resorts', int(fresh))):
+        r = cmp_[key]; r['y2026'] = round(r['y2026'] + n, 1); r['pct'] = round((r['y2026'] / r['y2025'] - 1) * 100)
+    next(m for m in D['monthly'] if m['month'] == x['date'][5:7])['y2026'] += 1
+    next(p for p in D['places'] if p['region'] == 'Colorado')['days'] += 1      # a ski day elsewhere needs its own region
+    at = dt.date.fromisoformat(x['date']).timetuple().tm_yday - 1
+    for v in D['sport'].values(): v.extend([v[-1]] * (at + 1 - len(v)))
+    D['sport']['Skiing'] = [round(v + x['moving'] / 3600, 2) if i >= at else v for i, v in enumerate(D['sport']['Skiing'])]
+    for i in range(at + 1):
+        q = D['ridge'][i]; q['y2026'] = round(sum(v[i] for v in D['sport'].values()), 1); q['gain2026'] = q['gain2026'] or 0
+    D['ridge'][at]['gain2026'] = round(x['moving'] / 3600, 1)
+    h = D['headline'][0]; h.update(hours_2026=round(sum(v[-1] for v in D['sport'].values())), through=max(h['through'], x['date']))
+    rec = next(r for r in D['recaps'] if r['year'] == '2026')
+    t, n = re.subn(r'Total Activities: \d+', 'Total Activities: %d' % cmp_['activities']['y2026'], rec['text'])
+    t, m = re.subn(r'- \d+ Skiing Days\n\t\t- \d+ Runs\n\t\t- [\d.,]+ Miles\n\t\t- \d+k ft', '- %d Skiing Days\n\t\t- %d Runs\n\t\t- %s Miles\n\t\t- %dk ft' % (
+        cmp_['ski_days']['y2026'], cmp_['ski_runs']['y2026'], cmp_['ski_mi']['y2026'], round(cmp_['ski_vert']['y2026'] / 1000)), t)
+    assert n == m == 1; rec['text'] = t
+    wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', T, '2026/activities/data.js')
+# ---------- ...and lifts from Strava after it ends: date and seconds ----------
+for d_, sec in json.loads(rd(HERE, 'ski_2026.json')).get('lifts_after', []):
+    if any(c['date'] == d_ and 'Lifting' in c['what'].split(' · ') for c in D['calendar']): continue
+    assert not any(c['date'] == d_ for c in D['calendar']), 'that day has other sports: ' + d_
+    D['calendar'].append(dict(date=d_, year='2026', family='Lifting', what='Lifting')); D['calendar'].sort(key=lambda c: c['date'])
+    for key in ('activities', 'active_days', 'lift_days'):
+        r = cmp_[key]; r['y2026'] += 1; r['pct'] = round((r['y2026'] / r['y2025'] - 1) * 100)
+    next(m for m in D['monthly'] if m['month'] == d_[5:7])['y2026'] += 1
+    at = dt.date.fromisoformat(d_).timetuple().tm_yday - 1; assert at < len(D['sport']['Lifting'])
+    D['sport']['Lifting'] = [round(v + sec / 3600, 2) if i >= at else v for i, v in enumerate(D['sport']['Lifting'])]
+    for i in range(at, len(D['sport']['Lifting'])): D['ridge'][i]['y2026'] = round(sum(v[i] for v in D['sport'].values()), 1)
+    D['ridge'][at]['gain2026'] = round(sec / 3600, 1); D['headline'][0]['hours_2026'] = round(sum(v[-1] for v in D['sport'].values()))
+    rec = next(r for r in D['recaps'] if r['year'] == '2026')
+    rec['text'] = re.sub(r'Total Activities: \d+', 'Total Activities: %d' % cmp_['activities']['y2026'], rec['text'])
+    rec['text'] = re.sub(r'- \d+ (Lifting|Lift|Weight Training) Days', lambda m: '- %d %s Days' % (cmp_['lift_days']['y2026'], m[1]), rec['text'])
+    wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', T, '2026/activities/data.js')
 # ---------- Activities page: road and gravel as separate rows ----------
 if 'gravel_days' not in cmp_:
     for unit, dec in (('days', 0), ('mi', 1)):
@@ -958,7 +998,13 @@ for x in RODE: tell(x['date'], 'Biking', outing(x, {'road': 'bike ride', 'gravel
 for x in SKIED: tell(x['date'], 'Skiing', 'Skiing, mountain not recorded' if not x['mountain'] else 'Skied %s, no runs recorded' % x['mountain'] if not x['runs'] else
                      '%d ski run%s at %s, %s vertical ft' % (x['runs'], '' if x['runs'] == 1 else 's', x['mountain'], fmt(x['vert'])))
 for x in LIFTED: tell(x['date'], 'Lifting', 'Lifted' + (' for ' + long_(x['min']) if 'min' in x else ''))
-page_ = rd(T, '2026/climbing/index.html'); PITCHES, FIRST, GYM = (json.JSONDecoder().raw_decode(page_, page_.index('const %s = ' % k) + len(k) + 9)[0] for k in ('DATA', 'EARLY', 'INDOOR'))
+page_ = rd(T, '2026/climbing/index.html')
+if '"Wall":' not in page_:                              # the one early day whose wall Ben gave
+    for a, b in (('{"Date":"2024-09-06","Crag":"Tonnere Tower",', '{"Date":"2024-09-06","Crag":"Tonnere Tower","Wall":"Buried Treasure",'),
+                 ("""'<div class="t-w">' + esc(e.Crag) + '</div>'""", """'<div class="t-w">' + esc(e.Crag) + (e.Wall ? ', ' + esc(e.Wall) : '') + '</div>'""")):
+        assert page_.count(a) == 1, a; page_ = page_.replace(a, b)
+    wr(page_, T, '2026/climbing/index.html')
+PITCHES, FIRST, GYM = (json.JSONDecoder().raw_decode(page_, page_.index('const %s = ' % k) + len(k) + 9)[0] for k in ('DATA', 'EARLY', 'INDOOR'))
 crag = lambda n: {'Riviera': 'the Riviera', 'Palace': 'the Palace', 'Monastery': 'the Monastery', 'Bowling Alley': 'the Bowling Alley', 'Smoke Bluffs': 'the Smoke Bluffs', 'Nursing Home': 'the Nursing Home', 'Sport Park': 'the Sport Park', 'Cornerstone': 'the Cornerstone', 'Solar Dome': 'the Solar Dome'}.get(n, n.replace('The ', 'the '))
 join = lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1]
 hard = lambda g: (int(re.match(r'5\.(\d+)', g)[1]), {'a': 1, 'b': 2, 'c': 3, 'd': 4, '-': 1, '+': 3.5}.get(g[-1] if '/' not in g else g[-3], 2) + ('/' in g) / 2)
@@ -968,7 +1014,7 @@ for d, L in out_.items():
     g = [x['Grade'] for x in L if x['Completed'] == 'Y' and x['Grade'] != '-']
     tell(d, 'Climbing', '%d pitch%s at %s' % (len(L), '' if len(L) == 1 else 'es', join(list(dict.fromkeys(crag(re.sub(r' \(.*', '', x['Crag'])) for x in L)))) + (', up to ' + max(g, key=hard) if g else ''))
 for x in FIRST:
-    if x['Date'] not in out_: out_[x['Date']] = 1; tell(x['Date'], 'Climbing', '%s at %s' % ('Bouldered' if x['Kind'] == 'boulder' else 'Climbed', crag(re.sub(r' \(.*', '', x['Crag']))))
+    if x['Date'] not in out_: out_[x['Date']] = 1; tell(x['Date'], 'Climbing', '%s at %s' % ('Bouldered' if x['Kind'] == 'boulder' else 'Climbed', crag(re.sub(r' \(.*', '', x['Crag'])) + (', ' + x['Wall'] if x.get('Wall') else '')))
 late = {str(dt.date(2026, 1, 1) + dt.timedelta(i)): round((h - (D['sport']['Climbing'][i - 1] if i else 0)) * 60) for i, h in enumerate(D['sport']['Climbing'])}      # the gym log stops in October
 for c in D['calendar']:
     d, w = c['date'], c['what'].split(' · ')
@@ -1092,6 +1138,22 @@ FULL = dict(Mon='Monday', Tue='Tuesday', Wed='Wednesday', Thu='Thursday', Fri='F
 def heat(m): return '<b>%s</b>' % m[1] + re.sub(r' title="([^":]*): ([\d,]+)"', lambda q: H(FULL[m[1]] + 's, ' + q[1], q[2] + ' plays in 2026'), m[2])
 s = re.sub(r'<b>(Mon|Tue|Wed|Thu|Fri|Sat|Sun)</b>((?:<i [^>]*></i>)+)', heat, s)
 s = re.sub(r'<div class="y( on)?"(?: data-h="[^"]*")?>(<div class="col"><em>([\d.]+)k</em>.*?<b>(\d{4})</b><span>([^<]*)</span>)', lambda m: '<div class="y%s"%s>%s' % (m[1] or '', H(m[4] + {'2015': ', December only', '2026': ', through December 24'}.get(m[4], ''), 'About %s plays' % fmt(float(m[3]) * 1000), 'Most played: ' + html.unescape(m[5])), m[2]), s)
+# music: the years before 2026, and All (_tools/music.js draws them from the totals music_data.py made)
+MY = json.loads(rd(HERE, 'music_years.json')); art_ = lambda k: os.path.exists(os.path.join(T, '2026/music/artists', k + '.webp'))
+used = {k: 1 for y in MY.values() for k in [x[1] for x in y['top'] + y['over']] + [x[2] for x in y['songs']] + [x[1] for x in (y['new'] or [0, []])[1]]}
+NOPIC = {'red-september-sun', 'scars-on-45'}      # no photo that is surely theirs; a grey square instead
+has_ = {k: 1 if art_(k) else 2 for k in used if art_(k) or os.path.exists(os.path.join(ROOT, 'images/trackers/artists', k + '.webp'))}; assert not set(used) - set(has_) - NOPIC, ('no photo', set(used) - set(has_) - NOPIC)
+saw = {}
+for x in SH: k = re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFD', x['act'].lower()).encode('ascii', 'ignore').decode()).strip('-'); saw.setdefault(k, []).append(x['d'])
+if 'id="y2026"' not in s:
+    s = s.replace('<h1>Music</h1>', (use(*range(2015, 2027)), top('Music'))[1], 1).replace('<p class="lede">', '<p class="lede" id="lede">', 1)
+    i = s.index('<section>'); j = s.index('<section><h2>Eleven years of it</h2>'); k = s.index('<footer>')
+    s = s[:i] + '<div id="allyears" hidden>\n' + s[j:k].rstrip() + '\n</div>\n<div id="years"></div>\n<div id="y2026">\n' + s[i:j].rstrip() + '\n</div>\n' + s[k:]
+    s = re.sub(r'<p class="sub">256,\d+ plays since December 2015, with', '<p class="sub">Plays each year, with', s)
+s = re.sub(r'<script>const YEARS=.*?</script>\n<script[^>]*></script>\n', '', s, flags=re.S)
+s = s.replace('</body>', '<script>const YEARS=%s,SAW=%s,HAVE=%s;</script>\n<script src="../../../trackers/assets/music.js"></script>\n</body>' % tuple(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in (MY, {k: v for k, v in saw.items() if k in used}, has_)))
+wr(rd(HERE, 'music.js'), T, 'assets/music.js')
+c = rd(T, 'assets/music.css').split('\n/* switch */')[0].rstrip('\n'); wr(c + '\n/* switch */\n' + SWITCH_CSS + '[hidden]{display:none!important}.nopic{display:block;background:var(--s-line)}.wk .nopic{width:44px;height:44px}.sg .nopic{width:48px;height:48px}.wall .nopic,.new .nopic{aspect-ratio:1}@media(max-width:760px){.ax span{min-width:0;letter-spacing:.04em}.ax span:nth-child(even){overflow:hidden}}\n', T, 'assets/music.css')
 wr(s, T, '2026/music/index.html')
 # movies: every poster and spine says when, how it rated and how long, except the strip on top, which has its own caption
 s = rd(T, '2026/movies/index.html')
@@ -1101,6 +1163,28 @@ if 'const more=' not in s:
     s = s.replace('title="${E(f.t)}"', 'data-h="${E(more(f))}"').replace('title="${E(f.t)} (${f.y})"', 'data-h="${E(more(f))}"')
     s = s.replace(a, "const more=f=>[`${f.t} (${f.y})`,'Watched '+day(f.d,{weekday:'long',month:'long',day:'numeric'}),`${st(f.r)}, Letterboxd says ${f.a.toFixed(1)}`,(f.m<60?f.m+' min':Math.floor(f.m/60)+' h '+(f.m%60?f.m%60+' min':''))+(f.dir&&f.dir.length?', directed by '+f.dir.join(' and '):'')].join('|');\n" + a)
     wr(s, T, '2026/movies/index.html')
+# movies: the years before 2026, and All (_tools/movies.js)
+s = rd(T, '2026/movies/index.html'); F_ = json.JSONDecoder().raw_decode(s, s.index('const F=') + 8)[0]
+MP = json.loads(rd(HERE, 'movies_past.json')) + [{k: f.get(k) or [] if k == 'dir' else f[k] for k in ('s', 't', 'y', 'a', 'm', 'dir', 'd', 'r')} for f in F_]
+MP.sort(key=lambda f: f['d'])
+for f in MP:                                            # publish.py rewrites trackers/, so the earlier years' posters live in images/
+    if not os.path.exists(os.path.join(T, '2026/movies/posters', f['s'] + '.webp')): assert os.path.exists(os.path.join(ROOT, 'images/trackers/posters', f['s'] + '.webp')), f['s']; f['o'] = 1
+s = re.sub('double last year’s \\d+', 'double last year’s %d' % len({f['s'] for f in MP if f['d'][:4] == '2025'}), s)
+if 'id="y2026"' not in s:
+    use(*range(2022, 2027)); i = s.index('<header class="hero">'); j = s.index('<dialog id="dlg"')
+    s = s[:i] + '<div class="in sw">%s</div>\n<div id="yr"></div>\n<div id="y2026">\n' % re.search(r'<div class="years".*?</div>', top(''), re.S)[0] + s[i:j].rstrip() + '\n</div>\n' + s[j:]
+s = re.sub(r'<script>const PAST=.*?</script>\n<script[^>]*></script>\n', '', s, flags=re.S)
+s = s.replace('</body>', '<script>const PAST=%s;</script>\n<script src="../../../trackers/assets/movies.js"></script>\n</body>' % json.dumps(MP, ensure_ascii=False, separators=(',', ':')))
+wr(rd(HERE, 'movies.js'), T, 'assets/movies.js'); wr(s, T, '2026/movies/index.html')
+c = rd(T, 'assets/movies.css').split('\n/* switch */')[0].rstrip('\n')
+def twin(sel, new):                                     # the 2026 page's own rules for one piece, for the other years
+    flat = re.sub(r'@media[^{]*\{((?:[^{}]*\{[^{}]*\})*)\}', '', c); return ''.join(''.join(m).replace(sel, new) for m in re.findall(r'([^{}]*%s[^{}]*)(\{[^{}]*\})' % sel, flat))
+wr(c + '\n/* switch */\n' + SWITCH_CSS + twin('#slits', '.slits') + twin('#piles', '.piles') + """
+.sw{padding:22px max(5vw,16px) 0;max-width:calc(1240px + 10vw)}.sw .years{padding:0}[hidden]{display:none!important}
+.rows{display:grid;gap:26px;margin-top:30px!important}.rows h2{font-size:30px}.rows small{font:300 13px var(--font-body);color:var(--s-dim);margin-left:8px}.rows .slits{height:150px;margin-top:10px}.rows .slits button.on{flex:0 0 100px}
+.best{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px clamp(10px,2vw,24px)}.best button{text-align:left;align-self:start;font-size:14px;color:var(--s-dim)}.best img{width:100%;aspect-ratio:2/3;object-fit:cover}.best b{display:block;margin-top:10px;font-weight:400;line-height:1.3;color:var(--s-text)}
+@media(max-width:760px){.piles{grid-template-columns:repeat(4,minmax(0,1fr))!important;row-gap:32px}.best{grid-template-columns:repeat(3,minmax(0,1fr))}.rows .slits{height:120px}.rows .slits button.on{flex-basis:80px}}
+""", T, 'assets/movies.css')
 # climbing: areas
 s = rd(T, '2026/climbing/index.html')
 if 'const inArea' not in s:
@@ -1172,7 +1256,7 @@ for x in FIRST:
     k = at_(x['Area'], x['Crag']); assert k, x; d = spot.setdefault(k, {})
     if x['Date'][:4] < '2025': d.setdefault(x['Date'][:4], []).append(x)
 for k, d in spot.items():
-    q = tuple(PL['crags'][k]); L = {y: many(len(l), 'pitch').replace('pitchs', 'pitches') + (lambda g: ', up to ' + max(g, key=hard) if g else '')([x['Grade'] for x in l if x['Completed'] == 'Y' and x['Grade'] != '-']) if 'Grade' in l[0] else many(len({x['Date'] for x in l}), 'day') + (' bouldering' if l[0]['Kind'] == 'boulder' else '') for y, l in d.items()}
+    q = tuple(PL['crags'][k]); L = {y: many(len(l), 'pitch').replace('pitchs', 'pitches') + (lambda g: ', up to ' + max(g, key=hard) if g else '')([x['Grade'] for x in l if x['Completed'] == 'Y' and x['Grade'] != '-']) if 'Grade' in l[0] else many(len({x['Date'] for x in l}), 'day') + (' bouldering' if l[0]['Kind'] == 'boulder' else '') + ''.join(', ' + x['Wall'] for x in l if x.get('Wall')) for y, l in d.items()}
     a, c = k.split('|'); WHERE_['climbing'] = WHERE_.get('climbing', []) + [[*q, c if a == c else '%s, %s' % (c, a), L]]
 wr(rd(HERE, 'places.js'), T, 'assets/places.js')
 LEAF = ('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />', '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>')
