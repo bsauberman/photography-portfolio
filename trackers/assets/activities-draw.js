@@ -131,7 +131,8 @@ dash.draw('legend', (el) => {
     const i = document.createElement('i');
     i.style.background = YF.color(f);
     s.appendChild(i);
-    s.appendChild(document.createTextNode(f));
+    const c = dash.data('calendar').data, n = c.filter((r) => r.all.includes(f)).length;
+    s.appendChild(document.createTextNode(f + ' (' + n + ' of ' + (Date.UTC(2027, 0, 1) - Date.UTC(2023, 0, 1)) / 86400000 + ')'));
     return s;
   }));
 });
@@ -278,6 +279,17 @@ dash.draw('calendar', (el) => {
   const height = block * YF.years.length;
   const s = YF.svg(el, width, height);
   const tip = YF.tip(el);
+  const defs = s.append('defs'), made = new Map();
+  const paint = (all) => {                            // one color, or a diagonal stripe for each sport
+    if (all.length === 1) return YF.color(all[0]);
+    const key = all.join();
+    if (!made.has(key)) {
+      const g = defs.append('linearGradient').attr('id', 'mix' + made.size).attr('x1', 0).attr('y1', 0).attr('x2', 1).attr('y2', 1);
+      all.forEach((f, i) => [i, i + 1].forEach((k) => g.append('stop').attr('offset', k / all.length).style('stop-color', YF.color(f))));
+      made.set(key, 'url(#mix' + made.size + ')');
+    }
+    return made.get(key);
+  };
   YF.years.slice().reverse().forEach((year, yi) => {
     const top = yi * block + 18;
     const start = Date.UTC(Number(year), 0, 1);
@@ -298,10 +310,10 @@ dash.draw('calendar', (el) => {
     s.append('g').selectAll('rect').data(days).join('rect')
       .attr('x', (p) => left + p.week * cell).attr('y', (p) => top + p.dow * cell)
       .attr('width', cell - gap).attr('height', cell - gap).attr('rx', 1)
-      .style('fill', (p) => (byDate.has(p.iso) ? YF.color(byDate.get(p.iso).family) : 'var(--cell)'))
+      .style('fill', (p) => (byDate.has(p.iso) ? paint(byDate.get(p.iso).all) : 'var(--cell)'))
       .on('pointermove', (event, p) => {
         const r = byDate.get(p.iso);
-        tip.show(event, d3.utcFormat('%a %b %-d, %Y')(YF.parseDay(p.iso)), r ? [r.what] : ['Rest day']);
+        tip.show(event, d3.utcFormat('%a %b %-d, %Y')(YF.parseDay(p.iso)), r ? r.say : ['Rest day']);
       })
       .on('pointerleave', () => tip.hide());
   });

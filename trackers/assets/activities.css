@@ -198,3 +198,5 @@
 .yf .hrs i{display:block;height:14px}.yf .hrs b{font-weight:300;text-align:right}.yf .hrs a:hover span{text-decoration:underline;text-underline-offset:4px}
 .yf .src{margin-top:clamp(48px,6vw,80px);border-top:1px solid var(--rule);padding-top:20px;max-width:none}
 @media(max-width:720px){.yf .hrs>*{grid-template-columns:76px 1fr 34px;gap:12px}}
+/* calendar labels (_tools/sports.py) */
+.yf .tip{max-width:320px}

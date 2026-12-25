@@ -270,18 +270,25 @@ ckey = '<div class="key">' + ''.join('<span><i style="background:var(--k%d)"></i
 SPORTS = [('Climbing', '--pin5'), ('Hiking', '--pin2'), ('Running', '--pin1'), ('Skiing', '--pin3'), ('Biking', '--pin4'), ('Lifting', '--pin6'), ('Other', '--s-faint')]
 
 # Every day of the year, one cell each, Monday at the top (the Activities page's calendar, full width)
+def sports_(c):                                         # that day's sports, the one with the most time first
+    return list(dict.fromkeys([c['family']] + [w if w in dict(SPORTS) else 'Other' for w in c['what'].split(' · ')]))
+def split(c, pin):                                      # one color, or a diagonal stripe of each
+    L = ['var(%s)' % pin[k] for k in sports_(c)]
+    return L[0] if len(L) == 1 else 'linear-gradient(135deg,%s)' % ','.join('%s %.4g%% %.4g%%' % (x, 100 * i / len(L), 100 * (i + 1) / len(L)) for i, x in enumerate(L))
+def tally(L): return {k: sum(k in sports_(c) for c in L) for k, _ in SPORTS}
 def calendar():
     got = {c['date']: c for c in D['calendar'] if c['year'] == '2026'}; pin = dict(SPORTS); out = ''
     first = dt.date(2026, 1, 1)
     for n in range(365):
         d = first + dt.timedelta(n); c = got.get(str(d))
-        out += '<i%s%s></i>' % (' style="grid-row:%d%s"' % (first.weekday() + 1, ';--c:var(%s)' % pin[c['family']] if c else '') if n == 0 else
-                                ' style="--c:var(%s)"' % pin[c['family']] if c else '', ' data-w="%s"' % c['what'].replace(' · ', ', ') if c else '')
+        out += '<i%s%s></i>' % (' style="grid-row:%d%s"' % (first.weekday() + 1, ';--c:' + split(c, pin) if c else '') if n == 0 else
+                                ' style="--c:%s"' % split(c, pin) if c else '', ' data-w="%s"' % c['date'] if c else '')      # the date is swapped for what I did near the end
     return len(got), out
-CAL_JS = '''<script>(function(){var c=document.querySelector('.cal'),p=c.parentNode.querySelector('p'),was=p.textContent,k=[].slice.call(c.children);
-c.addEventListener('pointerover',function(e){var i=k.indexOf(e.target);if(i<0)return;var d=new Date(2026,0,1+i);
-p.textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+': '+(e.target.dataset.w||(i<LAST?'Rest day':'not added yet'))});
-c.addEventListener('pointerleave',function(){p.textContent=was})})()</script>'''
+CAL_JS = '''<script>(function(){var c=document.querySelector('.cal'),k=[].slice.call(c.children),t=document.createElement('div');t.className='tip';t.hidden=true;c.appendChild(t);
+c.addEventListener('pointerover',function(e){var i=k.indexOf(e.target);if(i<0){t.hidden=true;return}
+t.textContent='';[new Date(2026,0,1+i).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})].concat((e.target.dataset.w||(i<LAST?'Rest day':'Not added yet')).split('|')).forEach(function(l){t.appendChild(document.createElement('span')).textContent=l});
+t.hidden=false;var a=e.target,w=c.clientWidth;t.style.left=Math.max(0,Math.min(w-t.offsetWidth,a.offsetLeft+a.offsetWidth/2-t.offsetWidth/2))+'px';t.style.top=a.offsetTop-t.offsetHeight-8+'px'});
+c.addEventListener('pointerleave',function(){t.hidden=true})})()</script>'''
 
 YEAR_CSS = """
 /* Activities and Content groups (_tools/sports.py) */
@@ -293,6 +300,7 @@ YEAR_CSS = """
 .bk{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 36px}.bk div{display:flex;gap:18px;align-items:flex-end}.bk img{flex:none;width:clamp(84px,9.5vw,120px);height:auto;display:block}
 .bk b{display:block;font:300 clamp(21px,2.2vw,26px)/1.12 var(--font-display);color:var(--s-text);margin-bottom:4px}.bk span{font-size:13px;color:var(--s-dim)}.bk .st{display:block;margin-top:6px;font-size:14px;letter-spacing:.12em;color:var(--s-text)}.bk .st i{font-style:normal;color:var(--s-line)}
 @media(max-width:640px){.bk{grid-template-columns:1fr}}
+.cal{position:relative}.cal .tip{position:absolute;z-index:2;width:max-content;max-width:min(320px,100%);padding:9px 13px 10px;background:var(--s-text);color:var(--s-bg);font-size:13px;line-height:1.5;pointer-events:none}.cal .tip[hidden]{display:none}.cal .tip span{display:block}.cal .tip span:first-child{opacity:.65;font-size:12px}
 .cal i{aspect-ratio:1;background:var(--c,var(--s-soft))}.cal i:hover{background:var(--s-text)}
 """
 css = rd(T, 'assets/year.css').split('\n/* Activities and Content groups')[0].rstrip('\n')
@@ -313,9 +321,9 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = re.sub(r'<a class="row" href="[^"]*activities/">.*?</a>\n(?:<script>.*?</script>\n)?', '', s, flags=re.S)      # publish.py's all-sports graph, which Ben removed, and our calendar
     s = re.sub(r'<a class="row" href="[^"]*(?:skiing|running|hiking|biking|lifting|books|flights)/">.*?</a>\n', '', s, flags=re.S)
     n, cells = calendar()
-    cal = ('<a class="row" href="%sactivities/"><header><h3>Every day out</h3><p>%d days with at least one activity</p></header>'
-           '<div class="cal" role="img" aria-label="Every day of 2026, colored by the sport that took the most of it">%s</div><div class="key">%s</div></a>\n%s\n'
-           % (base, n, cells, ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, k) for k, c in SPORTS), CAL_JS.replace('LAST', str(yday(D['headline'][0]['through']) + 1))))
+    cal = ('<a class="row" href="%sactivities/"><header><h3>Calendar</h3><p>%d days with at least one activity</p></header>'
+           '<div class="cal" role="img" aria-label="Every day of 2026, colored by every sport I did that day">%s</div><div class="key">%s</div></a>\n%s\n'
+           % (base, n, cells, ''.join('<span><i style="background:var(%s)"></i>%s (%d of 365)</span>' % (c, k, tally([x for x in D['calendar'] if x['year'] == '2026'])[k]) for k, c in SPORTS), CAL_JS.replace('LAST', str(yday(D['headline'][0]['through']) + 1))))
     i = s.index('<a class="row" href="%sclimbing/">' % base); s = s[:i] + cal + s[i:]
     row = ('<a class="row" href="%sskiing/"><header><h3>Skiing</h3><p>%s runs over %s days at %s mountains</p></header>'
            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
@@ -862,6 +870,100 @@ if 'id="y-2023"' not in s:
     wr(s, T, '2026/climbing/index.html')
 c = rd(T, 'assets/climbing.css').split('\n/* years without pitches')[0].rstrip('\n')
 wr(c + '\n/* years without pitches (_tools/sports.py) */\n.nolog #latest,.nolog .panel:has(canvas),.nolog .panel:has(#areas),.nolog .panel:has(#favs){display:none}.toggle{flex-wrap:wrap}\n', T, 'assets/climbing.css')
+
+# ---------- What happened each day, for the calendars on the year page and the Activities page ----------
+OTHERS = json.loads(rd(HERE, 'others.json'))            # e-bike miles, and minutes of everything without its own page
+num = lambda n: ('%.1f' % n).removesuffix('.0')
+long_ = lambda m: '%d min' % m if m < 60 else '%d h' % (m / 60) if m % 60 == 0 else '%d h %d min' % divmod(m, 60)
+WHERE = {                                               # names the rules below would get wrong
+    'Treadmill': 'on the treadmill', 'Teller Farms': 'at Teller Farms', 'Druid Arch': 'to Druid Arch', 'Royal Arch': 'to Royal Arch', 'Mallory Cave': 'to Mallory Cave', 'Ouzel Lake': 'to Ouzel Lake',
+    'Yoho Lake': 'to Yoho Lake', 'Ptarmigan Lake': 'to Ptarmigan Lake', 'Twin Cones via Second Creek': 'up Twin Cones via Second Creek', 'Woods Quarry': 'to Woods Quarry', 'DeCaLiBron': 'on the DeCaLiBron loop',
+    'Lake Louise': 'at Lake Louise', 'Crater Lakes': 'to Crater Lakes', 'Sky Pond': 'to Sky Pond', 'Emerald Lake': 'at Emerald Lake', 'Caribou Lake via Arapaho Pass': 'to Caribou Lake via Arapaho Pass',
+    'Emerald Lake and Lake Haiyaha': 'to Emerald Lake and Lake Haiyaha', 'Mills, Haiyaha, Dream and Emerald Lakes': 'to Mills, Haiyaha, Dream and Emerald Lakes', 'Lake Haiyaha boulders': 'to the Lake Haiyaha boulders',
+    'Squamish boulders': 'to the Squamish boulders', 'Never Winter Wall': 'to Never Winter Wall', 'Rifle Falls': 'to Rifle Falls', 'Chorrillo del Salto': 'to Chorrillo del Salto', 'Perito Moreno Glacier': 'at Perito Moreno Glacier',
+    'Loma del Pliegue Tumbado': 'up Loma del Pliegue Tumbado', 'Ojstrica': 'up Ojstrica', 'Mireuksan': 'up Mireuksan', 'The Chief, all three peaks': 'up all three peaks of the Chief', 'First and Second Flatirons': 'up the First and Second Flatirons',
+    'Green Mountain West Ridge': 'up Green Mountain’s West Ridge', 'New Saddle via E.M. Greenman': 'to New Saddle via E.M. Greenman', 'Twin Lakes from Chicago Basin': 'to Twin Lakes from Chicago Basin', 'Lake Louise, Plain of Six Glaciers and Lake Agnes': 'to Plain of Six Glaciers and Lake Agnes',
+    'Marin coast and Tennessee Valley': 'on the Marin coast and Tennessee Valley', 'Professor Creek and Mary Jane Canyon': 'up Professor Creek and Mary Jane Canyon', 'Lauterbrunnen and Mürren': 'around Lauterbrunnen and Mürren',
+    'Skunk Canyon, Mesa and NCAR': 'on Skunk Canyon, Mesa and NCAR', 'Mesa and NCAR via Skunk Canyon': 'on Mesa and NCAR via Skunk Canyon', 'Boulder Canyon and Chapman': 'on Boulder Canyon and Chapman', 'Fowler via Doudy Draw': 'on Fowler via Doudy Draw',
+    'Boulder Reservoir and Independence Road': 'on Boulder Reservoir and Independence Road', 'River Trail to Hemlock Falls': 'on the River Trail to Hemlock Falls', 'Goat Trail to Sanitas Valley': 'on the Goat Trail to Sanitas Valley',
+    'LoBo Trail to Boulder Reservoir': 'on the LoBo Trail to Boulder Reservoir', 'Johnston Canyon to the Upper Falls': 'up Johnston Canyon to the Upper Falls', 'Bright Angel Trail to Havasupai Gardens': 'on the Bright Angel Trail to Havasupai Gardens',
+    'Squamish forest trails to Alice Lake': 'on forest trails to Alice Lake', 'Antelope Trail to Nelson Loop': 'on the Antelope Trail to Nelson Loop', 'Chasm Lake': 'to Chasm Lake', 'Chihuahua Lake': 'to Chihuahua Lake', 'Lake Dorothy': 'to Lake Dorothy', 'Lake Isabelle': 'to Lake Isabelle',
+    'Mesa Trail, point to point': 'on the Mesa Trail, point to point', 'Most of North Sky': 'on most of North Sky', 'Boulder brewery tour': 'on a Boulder brewery tour', 'Quick Boulder ride': 'in Boulder', 'A straight line': 'in a straight line',
+    'Avery Brewing fun run': 'at the Avery Brewing fun run', 'BolderBoulder 10K': 'at the BolderBoulder 10K', 'After the BolderBoulder': 'after the BolderBoulder', 'Test run': 'in Boulder', 'Lil run': 'in Boulder', 'Mags': 'on Mags', 'Breakfast Meats': 'on Breakfast Meats',
+    'Copper Mountain': 'at Copper Mountain', 'Cheyenne Mountain Zoo': 'at Cheyenne Mountain Zoo', '5 × 800 m': 'with 5 × 800 m', 'Warm-up for race day': 'to warm up for race day', 'Warm-up': 'to warm up', 'Cool-down': 'to cool down',
+    '1600 m time trial': ', a time trial', 'Mile time trial': ', a time trial', 'Mud Lake': 'at Mud Lake', 'Naejangsan ridge traverse': 'along the Naejangsan ridge', 'Longs Peak Trail': 'on the Longs Peak Trail', 'New Jersey loop': 'in New Jersey',
+    'North Boulder gravel roads': 'on North Boulder gravel roads', 'Boulder County trails': 'on Boulder County trails', 'Shanahan, Mesa, Big Bluestem': 'on Shanahan, Mesa and Big Bluestem'}
+def where(n, place):
+    if n in WHERE: return WHERE[n]
+    m = re.match(r'(.*), day (\d)$', n)
+    if m: return 'on day %s at the %s' % (m[2], m[1])
+    if re.match(r'(To|Back|Down|Into|Out|Up) ', n): return n[0].lower() + n[1:]
+    if re.search(r'\b(run|jog|ride|hike)$', n): return 'in ' + place.split(', ')[0]
+    if ' to ' in n: return 'from ' + n
+    if re.search(r'\b[Ll]oop$', n) and not re.search('Appleton', n): return 'on the ' + n
+    if re.match(r'(Bear|Quandary|Vasquez|South Arapaho) Peak|(Mount|Deer Mountain|Green Mountain)\b', n): return 'up ' + n
+    if re.search(r'Trail$|Road$', n): return 'on ' + ('' if n == 'Independence Road' else 'the ') + n.replace('The ', '')
+    if re.search(r' via | from |[Rr]oads$|Sky$|Ridge$|Lair$|Creek|Left ?[Hh]and$|Ditch|^Eagle|Chapman|Kiln|Bobolink|Doudy Draw$|Picture Rock$|Skunk|^Cobalt|West Mag', n): return 'on ' + (n[0].lower() + n[1:] if n == 'Dirt roads' else n)
+    if re.search(r'(Canyon|Gorge|Beach)$', n) or n in ('El Calafate', 'Gyeongju', 'Lafayette', 'Niwot', 'Boulder', 'North Boulder', 'New Jersey', 'Raton', 'Gunnae-myeon', 'Eldorado Springs'): return 'in ' + n
+    return 'at ' + n
+def outing(x, what): w = where(x['name'], x['place']); return '%s mile %s%s%s' % (num(x['miles']), what, '' if w[0] == ',' else ' ', w)
+said = {}
+def tell(d, sport, t): said.setdefault((d, sport), []).append(t)
+for x in RAN:
+    if x['trail'] is not None: tell(x['date'], 'Running', outing(x, 'trail run' if x['trail'] else 'run'))
+for x in HIKED: tell(x['date'], 'Hiking', outing(x, 'hike'))
+for x in RODE: tell(x['date'], 'Biking', outing(x, {'road': 'bike ride', 'gravel': 'gravel ride', 'mountain': 'mountain bike ride'}[x['kind']]))
+for x in SKIED: tell(x['date'], 'Skiing', 'Skiing, mountain not recorded' if not x['mountain'] else 'Skied %s, no runs recorded' % x['mountain'] if not x['runs'] else
+                     '%d ski run%s at %s, %s vertical ft' % (x['runs'], '' if x['runs'] == 1 else 's', x['mountain'], fmt(x['vert'])))
+for x in LIFTED: tell(x['date'], 'Lifting', 'Lifted' + (' for ' + long_(x['min']) if 'min' in x else ''))
+page_ = rd(T, '2026/climbing/index.html'); PITCHES, FIRST, GYM = (json.JSONDecoder().raw_decode(page_, page_.index('const %s = ' % k) + len(k) + 9)[0] for k in ('DATA', 'EARLY', 'INDOOR'))
+crag = lambda n: {'Riviera': 'the Riviera', 'Palace': 'the Palace', 'Monastery': 'the Monastery', 'Bowling Alley': 'the Bowling Alley', 'Smoke Bluffs': 'the Smoke Bluffs', 'Nursing Home': 'the Nursing Home', 'Sport Park': 'the Sport Park', 'Cornerstone': 'the Cornerstone', 'Solar Dome': 'the Solar Dome'}.get(n, n.replace('The ', 'the '))
+join = lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1]
+hard = lambda g: (int(re.match(r'5\.(\d+)', g)[1]), {'a': 1, 'b': 2, 'c': 3, 'd': 4, '-': 1, '+': 3.5}.get(g[-1] if '/' not in g else g[-3], 2) + ('/' in g) / 2)
+out_ = {}
+for x in PITCHES: out_.setdefault(x['Date'], []).append(x)
+for d, L in out_.items():
+    g = [x['Grade'] for x in L if x['Completed'] == 'Y' and x['Grade'] != '-']
+    tell(d, 'Climbing', '%d pitch%s at %s' % (len(L), '' if len(L) == 1 else 'es', join(list(dict.fromkeys(crag(re.sub(r' \(.*', '', x['Crag'])) for x in L)))) + (', up to ' + max(g, key=hard) if g else ''))
+for x in FIRST:
+    if x['Date'] not in out_: out_[x['Date']] = 1; tell(x['Date'], 'Climbing', '%s at %s' % ('Bouldered' if x['Kind'] == 'boulder' else 'Climbed', crag(re.sub(r' \(.*', '', x['Crag']))))
+late = {str(dt.date(2026, 1, 1) + dt.timedelta(i)): round((h - (D['sport']['Climbing'][i - 1] if i else 0)) * 60) for i, h in enumerate(D['sport']['Climbing'])}      # the gym log stops in October
+for c in D['calendar']:
+    d, w = c['date'], c['what'].split(' · ')
+    if 'Climbing' in w and d not in out_: m = GYM.get(d) or late.get(d); tell(d, 'Climbing', 'Climbed indoors' + (' for ' + long_(m) if m else ''))
+    for k, v in OTHERS.get(d, {}).items():
+        if k == 'E-bike': tell(d, 'Biking', '%s mile e-bike ride' % num(v) if v else 'E-bike ride')
+        else: tell(d, k, {'Other workout': 'Workout'}.get(k, k) + (', ' + long_(v) if v else ''))
+    c['all'] = sports_(c)
+    c['say'] = [t for k in w for t in said.get((d, k), [k])]
+wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', T, '2026/activities/data.js')
+for f in ('index.html', '2026/index.html'):
+    s = rd(T, f); by = {c['date']: c['say'] for c in D['calendar']}
+    wr(re.sub(r'data-w="(\d{4}-\d\d-\d\d)"', lambda m: 'data-w="%s"' % html.escape('|'.join(by[m[1]])), s), T, f)
+s = rd(T, '2026/activities/index.html').replace('<h2 class="sec-h">Every day out</h2>', '<h2 class="sec-h">Calendar</h2>'); assert '>Calendar<' in s
+s = s.replace('colored by the sport that took the most of it. Point', 'colored by every sport I did that day. Point'); assert 'every sport I did' in s; wr(s, T, '2026/activities/index.html')
+s = rd(T, 'assets/activities-draw.js')
+if 'const paint' not in s:
+    for a, b in (("r ? [r.what] : ['Rest day']", "r ? r.say : ['Rest day']"),
+                 ("YF.color(byDate.get(p.iso).family) : 'var(--cell)'", "paint(byDate.get(p.iso).all) : 'var(--cell)'"),
+                 ("  const tip = YF.tip(el);\n  YF.years.slice().reverse()", """  const tip = YF.tip(el);
+  const defs = s.append('defs'), made = new Map();
+  const paint = (all) => {                            // one color, or a diagonal stripe for each sport
+    if (all.length === 1) return YF.color(all[0]);
+    const key = all.join();
+    if (!made.has(key)) {
+      const g = defs.append('linearGradient').attr('id', 'mix' + made.size).attr('x1', 0).attr('y1', 0).attr('x2', 1).attr('y2', 1);
+      all.forEach((f, i) => [i, i + 1].forEach((k) => g.append('stop').attr('offset', k / all.length).style('stop-color', YF.color(f))));
+      made.set(key, 'url(#mix' + made.size + ')');
+    }
+    return made.get(key);
+  };
+  YF.years.slice().reverse()"""),
+                 ("s.appendChild(document.createTextNode(f));", "const c = dash.data('calendar').data, n = c.filter((r) => r.all.includes(f)).length;\n    s.appendChild(document.createTextNode(f + ' (' + n + ' of ' + (Date.UTC(2027, 0, 1) - Date.UTC(2023, 0, 1)) / 86400000 + ')'));")):
+        assert s.count(a) == 1, a; s = s.replace(a, b)
+    wr(s, T, 'assets/activities-draw.js')
+c = rd(T, 'assets/activities.css').split('\n/* calendar labels')[0].rstrip('\n')
+wr(c + '\n/* calendar labels (_tools/sports.py) */\n.yf .tip{max-width:320px}\n', T, 'assets/activities.css')
 
 # ---------- Every page: tag each stylesheet and script with its contents, so a browser never mixes a new page with an old file ----------
 import glob, hashlib
