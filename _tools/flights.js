@@ -9,10 +9,16 @@
     on=on===y?0:y;map.classList.toggle('one',!!on);
     map.querySelectorAll('path[data-in],circle').forEach(function(p){p.classList.toggle('in',p.dataset.in.split(' ').indexOf(String(on))>=0)});
     years.forEach(function(b){b.setAttribute('aria-pressed',+b.dataset.y===on);b.classList.toggle('off',!!on&&+b.dataset.y!==on)});
+    tell();
+  }
+  function tell(){
     var d=DAYS.filter(function(x){return x[0]===on})[0],n=function(v){return Math.round(v).toLocaleString('en-US')};
     say.textContent=d?d[0]+': '+d[1]+(d[1]===1?' flight, ':' flights, ')+n(d[2])+' miles, '+n(d[3])+' hours':all;
   }
   years.forEach(function(b){b.onclick=function(){pick(+b.dataset.y)}});
-  map.addEventListener('pointerover',function(e){if(e.target.dataset.n)say.textContent=e.target.dataset.n});
-  map.addEventListener('pointerout',function(e){if(e.target.dataset.n){var y=on;on=0;if(y)pick(y);else say.textContent=all}});
+  // the lines are thin, so each gets a wide invisible one to point at, under the airports
+  var first=map.querySelector('circle');
+  map.querySelectorAll('path[data-in]').forEach(function(p){var h=p.cloneNode();h.removeAttribute('style');h.setAttribute('class','hit');h.line=p;map.insertBefore(h,first)});
+  map.addEventListener('pointerover',function(e){if(e.target.dataset.n){say.textContent=e.target.dataset.n;if(e.target.line)e.target.line.classList.add('hot')}});
+  map.addEventListener('pointerout',function(e){if(e.target.dataset.n){tell();if(e.target.line)e.target.line.classList.remove('hot')}});
 })();

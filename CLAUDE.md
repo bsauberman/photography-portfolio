@@ -153,11 +153,14 @@ the default is that they don't.
   `_tools/tracks_2026.json`, and only draws what's missing. It needs numpy, pillow, polyline, pyarrow and shapely. Then run `sports.py`. Dark mode is an SVG filter on the same image.
   **The tracks have Ben's home cut out: road runs and rides stop short of a hidden circle, and New Jersey outings have no map.
   The repo is public, so never commit a raw Strava track or where that circle is.** A new outing without a track just says "No route recorded".
+  `map.js` reserves room for the longest name so nothing moves while dragging the slider; test changes by dragging with a mouse, not only by setting the value.
   The © OpenStreetMap line on each map is a license condition; keep it.
 - The sport graphs are **52 weekly columns, stacked, one block per outing** (`weekly()` in `sports.py`). Ben didn't like the thin daily bars they
   replaced. The year page's Climbing row comes out of `publish.py` as thin bars and `sports.py` regroups it by week.
 - Lifting data has no file of its own: `sports.py` reads days, minutes and the day's other sports from the Activities `data.js`, so it updates with
   `publish.py`. Strava and Apple Health hold no exercises or weights. Ben doesn't want a page for Other.
+- `sports.py` ends by adding `?v=<hash>` to every tracker stylesheet and script. Without it a browser pairs a new page with an old cached file, which broke the maps on Ben's
+  Mac on Dec 24 2026. `live.sh` also sends `Cache-Control: no-cache`; `serve.sh` doesn't.
 - Skiing, Running, Hiking, Biking and Lifting share `_tools/log.css`; Running, Hiking and Biking share `_tools/route.js`; edit files in `_tools/`, not the copies in `trackers/assets/`.
 - Look: Ben picked "matches the site" (look C) for the first four. A and B live on in the drafts.
 - Books data: `_tools/books_2026.json`, typed from what Ben pasted from Goodreads: title, author, stars, date finished (month only if that's all there is).

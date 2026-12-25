@@ -20,4 +20,14 @@ git merge -q --ff-only "origin/$BRANCH" || exit 1
 PULL=$!
 trap 'kill $PULL 2>/dev/null' EXIT
 echo "http://localhost:$PORT  (ctrl-C to stop)"
-python3 -m http.server "$PORT"
+# like python3 -m http.server, but tells the browser to check for a newer copy every time
+python3 - "$PORT" <<'PY'
+import sys, http.server as h
+class NoCache(h.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header('Cache-Control', 'no-cache'); super().end_headers()
+    def log_message(self, *a): pass
+try: h.ThreadingHTTPServer(('', int(sys.argv[1])), NoCache).serve_forever()
+except KeyboardInterrupt: pass
+except OSError: sys.exit('Port %s is already in use. Another preview is still running: close it, then run live.sh again.' % sys.argv[1])
+PY

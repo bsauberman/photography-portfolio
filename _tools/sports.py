@@ -372,9 +372,7 @@ fmt = lambda n: format(int(n + .5), ',')
 # Maps come from _tools/maps.py. An outing's map is named sport-date-n, n counting the outings of that sport that day.
 MAPS = json.loads(rd(HERE, 'maps_2026.json'))
 MAP = ('<div id="map"><img><svg viewBox="0 0 1080 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><p></p>'
-       '<small><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></small></div>'
-       '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="night" color-interpolation-filters="sRGB"><feComponentTransfer>'
-       + ''.join('<feFunc%s type="gamma" amplitude=".34" exponent="4"/>' % c for c in 'RGB') + '</feComponentTransfer></filter></svg>')
+       '<small><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></small></div>')
 CREDIT = ' Maps are drawn from OpenStreetMap roads and trails, by way of Overture Maps, and from <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>. '
 def mapped(sport, log, color):                       # per outing: what map.js needs, plus lowest and highest feet
     seen, out = {}, []
@@ -960,3 +958,13 @@ body = f"""<h1>Flight log</h1>
 wr(page('flights', 'Flights', 'flight', desc, body, json.dumps(ys, separators=(',', ':')), 'flights', ''), T, '2026/flights/index.html')
 wr(rd(HERE, 'flights.js'), T, 'assets/flights.js')
 print('flights: %d, %s mi, %.0f h, %d airports, %d countries, %d airlines; 2026: %s; new: %s' % (len(FL), fmt(fm), fh, len(ports), len(lands), len(lines), ys[-1], sorted(new)))
+
+# ---------- Every page: tag each stylesheet and script with its contents, so a browser never mixes a new page with an old file ----------
+import glob, hashlib
+for f in glob.glob(os.path.join(T, '**', 'index.html'), recursive=True):
+    def tag(m):
+        own = os.path.normpath(os.path.join(os.path.dirname(f), m[2]))
+        if not os.path.exists(own): own = os.path.join(T, 'assets', os.path.basename(m[2]))
+        return '%s"%s?v=%s"' % (m[1], m[2], hashlib.md5(open(own, 'rb').read()).hexdigest()[:8])
+    s = open(f, encoding='utf-8').read()
+    wr(re.sub(r'(href=|src=)"((?!https?:)[^"?]+\.(?:css|js))(?:\?v=\w+)?"', tag, s), f)
