@@ -263,8 +263,8 @@ YEAR_CSS = """
 .row{padding:22px 0 40px}.row header{margin-bottom:22px}
 .row h3{font:300 clamp(28px,3.4vw,40px)/1 var(--font-display)}.row:hover h3{font-style:italic}
 .cal{display:grid;grid-template-columns:repeat(53,1fr);grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:clamp(1px,.25vw,3px)}
-.bk{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 36px;border-top:1px solid var(--s-line);padding-top:20px}.bk b{display:block;font:300 clamp(22px,2.4vw,28px)/1.15 var(--font-display)}
-.bk span{font-size:13px;color:var(--s-dim)}.bk .st{display:block;margin-top:8px;font-size:14px;letter-spacing:.12em;color:var(--s-text)}.bk .st i{font-style:normal;color:var(--s-line)}
+.bk{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 36px}.bk div{display:flex;gap:18px;align-items:flex-end}.bk img{flex:none;width:clamp(84px,9.5vw,120px);height:auto;display:block}
+.bk b{display:block;font:300 clamp(21px,2.2vw,26px)/1.12 var(--font-display);color:var(--s-text);margin-bottom:4px}.bk span{font-size:13px;color:var(--s-dim)}.bk .st{display:block;margin-top:6px;font-size:14px;letter-spacing:.12em;color:var(--s-text)}.bk .st i{font-style:normal;color:var(--s-line)}
 @media(max-width:640px){.bk{grid-template-columns:1fr}}
 .cal i{aspect-ratio:1;background:var(--c,var(--s-soft))}.cal i:hover{background:var(--s-text)}
 """
@@ -311,7 +311,7 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = s[:i] + row + s[i:]
     F26 = [x for x in FL if x['year'] == 2026]; weekly(F26, 'miles')
     end = ('<a class="row" href="%sbooks/"><header><h3>Books</h3><p>%d books</p></header><div class="bk">%s</div></a>\n'
-           % (base, len(BOOKS), ''.join('<div><b>%s</b><span>%s</span>%s</div>' % (html.escape(x['title']), html.escape(x['author']), stars(x['stars'])) for x in BOOKS)))
+           % (base, len(BOOKS), ''.join('<div><img src="%s%s" alt="" width="480" height="725" loading="lazy"><p><b>%s</b><span>%s</span>%s</p></div>' % (up, x['cover'], html.escape(x['title']), html.escape(x['author']), stars(x['stars'])) for x in BOOKS)))
     end += ('<a class="row" href="%sflights/"><header><h3>Flights</h3><p>%d flights, %s miles</p></header>'
             '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg><div class="key">%s</div></a>\n'
             % (base, len(F26), format(sum(x['miles'] for x in F26), ','), svgrow(F26, lambda x: fkind(x)[1]), ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in FKIND.values())))
@@ -852,8 +852,8 @@ body = f"""<h1>Book log</h1>
   <div><p>Average rating</p><b>{avg:.1f}</b><span>Out of 5 stars</span></div>
   <div><p>Five stars</p><b>{sum(x['stars'] == 5 for x in BOOKS)}</b><span>{html.escape(', '.join(x['title'] for x in BOOKS if x['stars'] == 5))}</span></div>
 </div>
-{''.join('<section class="book"><p class="lab">%s</p><div><h2>%s</h2><p>%s</p></div>%s</section>' % (when(x['date']), html.escape(x['title']), html.escape(x['author']), stars(x['stars'])) for x in sorted(BOOKS, key=lambda x: x['date'], reverse=True))}
-<p class="note src">Dates and ratings come from my Goodreads.</p>"""
+{''.join('<section class="book"><img src="../../../%s" alt="Cover of %s" width="480" height="725"><div><p class="lab">%s</p><h2>%s</h2><p>%s</p>%s</div></section>' % (x['cover'], html.escape(x['title']), when(x['date']), html.escape(x['title']), html.escape(x['author']), stars(x['stars'])) for x in sorted(BOOKS, key=lambda x: x['date'], reverse=True))}
+<p class="note src">Dates and ratings come from my Goodreads. Covers come from Google Books.</p>"""
 wr(page('books', 'Books', 'book', desc, body), T, '2026/books/index.html')
 print('books: %d' % len(BOOKS))
 

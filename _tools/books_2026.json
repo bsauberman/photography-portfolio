@@ -1,5 +1,5 @@
 [
-  {"title": "Ishmael", "author": "Daniel Quinn", "stars": 4, "date": "2026-09-28"},
-  {"title": "A Thousand Splendid Suns", "author": "Khaled Hosseini", "stars": 5, "date": "2026-11-02"},
-  {"title": "The Three-Body Problem", "author": "Cixin Liu", "stars": 4, "date": "2026-12"}
+  {"title": "Ishmael", "cover": "images/trackers/books/ishmael.webp", "author": "Daniel Quinn", "stars": 4, "date": "2026-09-28"},
+  {"title": "A Thousand Splendid Suns", "cover": "images/trackers/books/a-thousand-splendid-suns.webp", "author": "Khaled Hosseini", "stars": 5, "date": "2026-11-02"},
+  {"title": "The Three-Body Problem", "cover": "images/trackers/books/three-body-problem.webp", "author": "Cixin Liu", "stars": 4, "date": "2026-12"}
 ]

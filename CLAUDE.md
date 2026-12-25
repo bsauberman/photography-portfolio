@@ -163,8 +163,9 @@ the default is that they don't.
   Mac on Dec 24 2026. `live.sh` also sends `Cache-Control: no-cache`; `serve.sh` doesn't.
 - Skiing, Running, Hiking, Biking and Lifting share `_tools/log.css`; Running, Hiking and Biking share `_tools/route.js`; edit files in `_tools/`, not the copies in `trackers/assets/`.
 - Look: Ben picked "matches the site" (look C) for the first four. A and B live on in the drafts.
-- Books data: `_tools/books_2026.json`, typed from what Ben pasted from Goodreads: title, author, stars, date finished (month only if that's all there is).
-  **No reviews**: Ben said just the rating.
+- Books data: `_tools/books_2026.json`, typed from what Ben pasted from Goodreads: title, author, cover, stars, date finished (month only if that's all there is).
+  **No reviews**: Ben said just the rating. Covers are 480x725 WebP in `images/trackers/books/`, from
+  `books.google.com/books/content?id=<volume id>&printsec=frontcover&img=1&zoom=1&fife=w800`; look at each one, since some editions return a blank or a different book.
 - Flights data: `_tools/flights.json`, every flight since June 2017 from the "My flights" dashboard Claude built out of his Gmail in Dec 2026. That source also has confirmation
   codes, fares, seats, notes and future flights. **None of those may be committed.** Add a trip only after Ben is home, then move `through`. The Dec 23 2026 to Jan 1 2027 Hawaii trip was canceled, and its six flights were removed from that dashboard too. Dates before 2026 are month only.
   The page is about 2026 like the others (Ben asked); earlier years appear only in Year by year.

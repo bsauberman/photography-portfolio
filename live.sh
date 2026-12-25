@@ -27,6 +27,7 @@ class NoCache(h.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header('Cache-Control', 'no-cache'); super().end_headers()
     def log_message(self, *a): pass
+h.ThreadingHTTPServer.request_queue_size = 128      # the default 5 drops images on busy pages
 try: h.ThreadingHTTPServer(('', int(sys.argv[1])), NoCache).serve_forever()
 except KeyboardInterrupt: pass
 except OSError: sys.exit('Port %s is already in use. Another preview is still running: close it, then run live.sh again.' % sys.argv[1])
