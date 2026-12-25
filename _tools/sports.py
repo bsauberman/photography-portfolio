@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adds the Skiing, Running, Hiking, Biking and Lifting pages and the Activities / Content grouping to trackers/.
+"""Adds the Skiing, Running, Hiking, Biking, Lifting, Books and Flights pages and the Activities / Content grouping to trackers/.
 
 Run from anywhere, after trackers-drafts/_src/publish.py (which deletes and rewrites trackers/):
     python3 _tools/sports.py
@@ -108,7 +108,7 @@ wr(p, T, '2026/activities/index.html')
 
 # ---------- Shared bar: two groups ----------
 GROUPS = [[('activities', 'Activities'), ('climbing', 'Climbing'), ('skiing', 'Skiing'), ('running', 'Running'), ('hiking', 'Hiking'), ('biking', 'Biking'), ('lifting', 'Lifting')],
-          [('#content', 'Content'), ('concerts', 'Concerts'), ('movies', 'Movies'), ('music', 'Music')]]
+          [('#content', 'Content'), ('concerts', 'Concerts'), ('movies', 'Movies'), ('music', 'Music'), ('books', 'Books'), ('flights', 'Flights')]]
 def bar(up, cur=None):
     out = ''
     for g in GROUPS:
@@ -129,7 +129,7 @@ BAR_CSS = """
 .tb__r{gap:34px}.tb__g{display:flex;gap:20px}
 .tb__g a:first-child{color:var(--s-text)}
 .tb__g+.tb__g{padding-left:34px;background:linear-gradient(var(--s-line),var(--s-line)) left center/1px 16px no-repeat}
-@media(max-width:1260px){
+@media(max-width:1420px){
   .tb{position:static;height:auto;flex-wrap:wrap;gap:0 18px;padding-top:16px;padding-bottom:6px}
   .tb__r{width:100%;flex-wrap:wrap;gap:0 34px;overflow:visible;margin-top:8px}
   .tb__r a{padding:10px 0 8px;letter-spacing:.09em}
@@ -142,6 +142,15 @@ BAR_CSS = """
 """
 css = rd(T, 'assets/tracker.css').split('\n/* Activities and Content groups')[0].rstrip('\n')
 wr(css + '\n' + BAR_CSS, T, 'assets/tracker.css')
+
+# ---------- Books and flights data ----------
+BOOKS = json.loads(rd(HERE, 'books_2026.json'))
+AIR = json.loads(rd(HERE, 'flights.json'))
+FL = [dict(date=d, year=int(d[:4]), a=a, b=b, line=l, miles=m, hours=h) for d, a, b, l, m, h in AIR['flights']]
+country = lambda k: AIR['airports'][k][1]
+stars = lambda n: '<span class="st" role="img" aria-label="%d out of 5 stars">%s<i>%s</i></span>' % (n, '★' * n, '★' * (5 - n))
+FKIND = {True: ('Within the United States', '--pin3'), False: ('International', '--pin1')}
+fkind = lambda x: FKIND[country(x['a']) == country(x['b']) == 'United States']
 
 # ---------- Year page ----------
 AREA = {'Eldora': 0, 'Keystone': 1, 'Arapahoe Basin': 1, 'Copper': 1, 'Breckenridge': 1,
@@ -265,6 +274,9 @@ YEAR_CSS = """
 .row{padding:22px 0 40px}.row header{margin-bottom:22px}
 .row h3{font:300 clamp(28px,3.4vw,40px)/1 var(--font-display)}.row:hover h3{font-style:italic}
 .cal{display:grid;grid-template-columns:repeat(53,1fr);grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:clamp(1px,.25vw,3px)}
+.bk{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 36px;border-top:1px solid var(--s-line);padding-top:20px}.bk b{display:block;font:300 clamp(22px,2.4vw,28px)/1.15 var(--font-display)}
+.bk span{font-size:13px;color:var(--s-dim)}.bk .st{display:block;margin-top:8px;font-size:14px;letter-spacing:.12em;color:var(--s-text)}.bk .st i{font-style:normal;color:var(--s-line)}
+@media(max-width:640px){.bk{grid-template-columns:1fr}}
 .cal i{aspect-ratio:1;background:var(--c,var(--s-soft))}.cal i:hover{background:var(--s-text)}
 """
 css = rd(T, 'assets/year.css').split('\n/* Activities and Content groups')[0].rstrip('\n')
@@ -273,9 +285,9 @@ wr(css + '\n' + YEAR_CSS, T, 'assets/year.css')
 for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = regroup(rd(T, f), up, None)
     base = re.search(r'<a class="row" href="([^"]*)climbing/">', s)[1]
-    s = re.sub(r'A year of [^"]*?, on one page', 'A year of climbing, skiing, running, hiking, biking, lifting, concerts, movies and music, on one page', s)
-    s = re.sub(r'content="Activities, climbing,[^"]*? across 2026"', 'content="Activities, climbing, skiing, running, hiking, biking, lifting, concerts, movies and music across 2026"', s)
-    s = re.sub(r'\w+ trackers, January to December\.', 'Ten trackers, January to December.', s)
+    s = re.sub(r'A year of [^"]*?, on one page', 'A year of climbing, skiing, running, hiking, biking, lifting, concerts, movies, music, books and flights, on one page', s)
+    s = re.sub(r'content="Activities, climbing,[^"]*? across 2026"', 'content="Activities, climbing, skiing, running, hiking, biking, lifting, concerts, movies, music, books and flights across 2026"', s)
+    s = re.sub(r'\w+ trackers, January to December\.', 'Twelve trackers, January to December.', s)
     if 'class="cat"' not in s:
         mo = re.search(r'<div class="mo".*?</div>\n', s, re.S)[0]
         s = s.replace(mo, '<h2 class="cat" id="activities">Activities</h2>\n' + mo, 1)
@@ -288,7 +300,7 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     new = re.sub(r'<path d="M[^"]*Z" fill="[^"]*"/>(?:\s*<path d="M[^"]*Z" fill="[^"]*"/>)*', stack(), new, count=1)
     for name, _ in SPORTS: new = re.sub(r'%s \d+ h<' % name, '%s %d h<' % (name, round(D['sport'][name][-1])), new)
     s = s.replace(act, new)
-    s = re.sub(r'<a class="row" href="[^"]*(?:skiing|running|hiking|biking|lifting)/">.*?</a>\n', '', s, flags=re.S)
+    s = re.sub(r'<a class="row" href="[^"]*(?:skiing|running|hiking|biking|lifting|books|flights)/">.*?</a>\n', '', s, flags=re.S)
     s = re.sub(r'<a class="row" href="[^"]*activities/#calendar-sec">.*?</a>\n<script>.*?</script>\n', '', s, flags=re.S)
     n, cells = calendar()
     cal = ('<a class="row" href="%sactivities/#calendar-sec"><header><h3>Every day out</h3><p>%d days with at least one activity</p></header>'
@@ -313,23 +325,32 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     climb = re.search(r'<a class="row" href="[^"]*climbing/">.*?</a>', s, re.S)[0]
     s = s.replace(climb, re.sub(r'(?:<rect x="[^"]*" y="[^"]*" width="5"[^>]*/>)+', thicken, climb))
     i = s.index('<h2 class="cat" id="content">')
-    wr(s[:i] + row + s[i:], T, f)
+    s = s[:i] + row + s[i:]
+    F26 = [x for x in FL if x['year'] == 2026]; weekly(F26, 'miles')
+    end = ('<a class="row" href="%sbooks/"><header><h3>Books</h3><p>%d books</p></header><div class="bk">%s</div></a>\n'
+           % (base, len(BOOKS), ''.join('<div><b>%s</b><span>%s</span>%s</div>' % (html.escape(x['title']), html.escape(x['author']), stars(x['stars'])) for x in BOOKS)))
+    end += ('<a class="row" href="%sflights/"><header><h3>Flights</h3><p>%d flights, %s miles</p></header>'
+            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg><div class="key">%s</div></a>\n'
+            % (base, len(F26), format(sum(x['miles'] for x in F26), ','), svgrow(F26, lambda x: fkind(x)[1]), ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in FKIND.values())))
+    i = s.index('</main>')
+    wr(s[:i] + end + s[i:], T, f)
 
 # ---------- Skiing page ----------
-def page(slug, name, what, desc, body, data, js):
+def page(slug, name, what, desc, body, data=None, js=None, when=', 2026'):
+    code = '' if js is None else '<script>const DAYS=%s;</script>\n<script src="../../../trackers/assets/%s.js"></script>\n' % (data, js)
     return f'''<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ben Sauberman — {name}, 2026</title>
+  <title>Ben Sauberman — {name}{when}</title>
   <meta name="description" content="{desc}" />
-  <meta property="og:title" content="{name}, 2026 — Ben’s Trackers" />
+  <meta property="og:title" content="{name}{when} — Ben’s Trackers" />
   <meta property="og:description" content="{desc}" />
   <meta property="og:image" content="https://bensauberman.com/images/og-trackers-{slug}.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="800" />
-  <meta property="og:image:alt" content="Totals from my 2026 {what} log" />
+  <meta property="og:image:alt" content="Totals from my {'2026 ' if when else ''}{what} log" />
   <meta property="og:url" content="https://bensauberman.com/trackers/2026/{slug}" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -343,9 +364,7 @@ def page(slug, name, what, desc, body, data, js):
 {body}
 </main>
 <script src="../../../trackers/assets/theme.js"></script>
-<script>const DAYS={data};</script>
-<script src="../../../trackers/assets/{js}.js"></script>
-</body>
+{code}</body>
 </html>
 '''
 
@@ -839,3 +858,105 @@ body = f"""<h1>Lift log</h1>
 ljs = json.dumps([dict(d=x['date'], m=x['min'], w=x['also']) for x in LIFTS], ensure_ascii=False, separators=(',', ':'))
 wr(page('lifting', 'Lifting', 'lifting', desc, body, ljs, 'lifting'), T, '2026/lifting/index.html')
 print('lifting: %d days, %.1f h' % (len(LIFTS), lh))
+
+# ---------- Books page ----------
+avg = sum(x['stars'] for x in BOOKS) / len(BOOKS)
+when = lambda d: nice(d) if len(d) == 10 else '{0:%B}'.format(dt.date(int(d[:4]), int(d[5:7]), 1))
+WORDS = 'No One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve'.split()
+word = lambda n: WORDS[n] if n < len(WORDS) else str(n)
+desc = '%s books I read in 2026, with my rating for each.' % word(len(BOOKS))
+body = f"""<h1>Book log</h1>
+<div class="tot three">
+  <div><p>Books</p><b>{len(BOOKS)}</b><span>Finished in 2026</span></div>
+  <div><p>Average rating</p><b>{avg:.1f}</b><span>Out of 5 stars</span></div>
+  <div><p>Five stars</p><b>{sum(x['stars'] == 5 for x in BOOKS)}</b><span>{html.escape(', '.join(x['title'] for x in BOOKS if x['stars'] == 5))}</span></div>
+</div>
+{''.join('<section class="book"><p class="lab">%s</p><div><h2>%s</h2><p>%s</p></div>%s</section>' % (when(x['date']), html.escape(x['title']), html.escape(x['author']), stars(x['stars'])) for x in sorted(BOOKS, key=lambda x: x['date'], reverse=True))}
+<p class="note src">Dates and ratings come from my Goodreads.</p>"""
+wr(page('books', 'Books', 'book', desc, body), T, '2026/books/index.html')
+print('books: %d' % len(BOOKS))
+
+# ---------- Flights page (every year, not only 2026) ----------
+import math
+def sky(lat, lon):                                   # Natural Earth projection centered on 70 W, same numbers as the land path
+    l, p = math.radians((lon + 70 + 180) % 360 - 180), math.radians(lat); q = p * p; r = q * q; k = 540 / (math.pi * .8707)
+    return 540 + k * l * (.8707 - .131979 * q + r * (-.013791 + r * (.003971 * q - .001529 * r))), 290 - k * p * (1.007226 + q * (.015085 + r * (-.044475 + .028874 * q - .005916 * r)))
+def arc(a, b):                                       # great circle between two airports
+    v = [(math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la)) for la, lo in ((math.radians(AIR['airports'][k][2]), math.radians(AIR['airports'][k][3])) for k in (a, b))]
+    w = math.acos(min(1, sum(i * j for i, j in zip(*v)))); n = max(2, int(w * 40)); out, was = '', None
+    for t in range(n + 1):
+        x, y, z = ((math.sin((1 - t / n) * w) * i + math.sin(t / n * w) * j) / math.sin(w) for i, j in zip(*v))
+        X, Y = sky(math.degrees(math.asin(z)), math.degrees(math.atan2(y, x)))
+        out += '%s%.1f %.1f' % ('M' if was is None or abs(X - was) > 500 else 'L', X, Y); was = X
+    return out
+def tally(vals):
+    c = {}
+    for v in vals: c[v] = c.get(v, 0) + 1
+    return sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))
+city = lambda k: AIR['airports'][k][0]
+pairs = tally(tuple(sorted((x['a'], x['b']))) for x in FL); ports = tally(k for x in FL for k in (x['a'], x['b'])); lines = tally(x['line'] for x in FL)
+fm, fh = sum(x['miles'] for x in FL), sum(x['hours'] for x in FL)
+lands = {country(k) for k, _ in ports}
+inyears = lambda test: ' '.join(sorted({str(x['year']) for x in FL if test(x)}))
+arcs = ''.join('<path data-in="%s" data-n="%s to %s, flown %s" d="%s" style="--w:%.1f"/>' % (
+    inyears(lambda x: {x['a'], x['b']} == set(k)), city(k[0]), city(k[1]), 'once' if n == 1 else '%d times' % n, arc(*k), min(3.4, .8 + math.log2(n) * .5)) for k, n in reversed(pairs))
+dots = ''.join('<circle data-in="%s" data-n="%s, %d takeoffs and landings" cx="%.1f" cy="%.1f" style="--r:%.1f"/>' % (
+    inyears(lambda x: k in (x['a'], x['b'])), city(k), n, *sky(*AIR['airports'][k][2:]), min(6, 1.8 + math.sqrt(n) * .5)) for k, n in ports)
+ys = []
+for y in range(FL[0]['year'], FL[-1]['year'] + 1):
+    L = [x for x in FL if x['year'] == y]; ys.append([y, len(L), sum(x['miles'] for x in L), round(sum(x['hours'] for x in L), 1)])
+ytop = max(y[1] for y in ys); ybig = max(ys, key=lambda y: y[1])
+ycols = ''.join('<button type="button" data-y="%d" aria-pressed="false" aria-label="%d, %d flights"><b>%d</b><i style="height:%.1f%%"></i></button>' % (y, y, n, n, n / ytop * 100) for y, n, _, _ in ys)
+def bars_(L, name): return ''.join('<div class="mt one"><span>%s</span><div><i style="width:%.2f%%"></i></div><b>%d</b></div>' % (html.escape(name(k)), n / L[0][1] * 100, n) for k, n in L[:8])
+far, near = max(FL, key=lambda x: x['miles']), min(FL, key=lambda x: x['miles'])
+fday = max(tally(x['date'] for x in FL if x['year'] == 2026), key=lambda kv: kv[1])
+new = lands - {country(k) for x in FL if x['year'] < 2026 for k in (x['a'], x['b'])}
+fbest = ''.join('<div><p>%s</p><b>%s<small>%s</small></b><span>%s<br>%s</span></div>' % q for q in [
+    ('Longest', fmt(far['miles']), ' mi', '%s to %s' % (city(far['a']), city(far['b'])), '%.0f hours, %s' % (far['hours'], far['date'][:4])),
+    ('Shortest', fmt(near['miles']), ' mi', '%s to %s' % (city(near['a']), city(near['b'])), near['date'][:4]),
+    ('Busiest year', ybig[1], ' flights', '%s miles' % fmt(ybig[2]), ybig[0]),
+    ('New in 2026', len(new), ' countries', ', '.join(sorted(new)[:2]), ', '.join(sorted(new)[2:]) or '&nbsp;')])
+views = [('World', '0 0 1080 500'), ('North America', '330 60 360 166.7'), ('Europe', '640 54 240 111.1')]
+desc = '%d flights and %s miles since 2017, on one map.' % (len(FL), fmt(fm))
+body = f"""<h1>Flight log</h1>
+<div class="tot">
+  <div><p>Flights</p><b>{len(FL)}</b><span>Since June 2017</span></div>
+  <div><p>Miles</p><b>{fmt(fm)}</b><span>{fm / 24901:.1f} times around the Earth</span></div>
+  <div><p>Hours</p><b>{fmt(fh)}</b><span>{fh / 24:.0f} full days, gate to gate</span></div>
+  <div><p>Airports</p><b>{len(ports)}</b><span>{len(lands)} countries, {len(lines)} airlines</span></div>
+</div>
+
+<section id="day">
+  <div class="dh"><p id="say" aria-live="polite">Every flight since 2017</p><div class="tabs">{''.join('<button type="button" data-view="%s" aria-pressed="%s">%s</button>' % (v, 'true' if i == 0 else 'false', n) for i, (n, v) in enumerate(views))}</div></div>
+  <svg id="sky" viewBox="0 0 1080 500" role="img" aria-label="Map of every route I have flown"><path class="land" d="{AIR['land']}"/>{arcs}{dots}</svg>
+  <div class="cols yrs" style="grid-template-columns:repeat({len(ys)},1fr)">{ycols}</div>
+  <div class="mo" aria-hidden="true" style="grid-template-columns:repeat({len(ys)},1fr)">{''.join('<span>%d</span>' % y[0] for y in ys)}</div>
+  <p class="note">Flights per year. Select a year to see only its routes, and again to bring them all back. Thicker lines are routes I’ve flown more often.</p>
+</section>
+
+<section>
+  <h2>Records</h2>
+  <div class="best">{fbest}</div>
+</section>
+
+<section>
+  <h2>Airlines</h2>
+  {bars_(lines, str)}
+</section>
+
+<section>
+  <h2>Airports</h2>
+  {bars_(ports, city)}
+  <p class="note">Takeoffs plus landings.</p>
+</section>
+
+<section>
+  <h2>Routes</h2>
+  {bars_(pairs, lambda k: '%s – %s' % (city(k[0]), city(k[1])))}
+  <p class="note">Both directions together.</p>
+</section>
+
+<p class="note src">Put together from airline and booking emails, so a few flights may be missing. Counted through {nice(AIR['through'])}. Miles are the shortest path between airports. Hours are scheduled gate to gate, and estimated from distance for a handful of flights.</p>"""
+wr(page('flights', 'Flights', 'flight', desc, body, json.dumps(ys, separators=(',', ':')), 'flights', ''), T, '2026/flights/index.html')
+wr(rd(HERE, 'flights.js'), T, 'assets/flights.js')
+print('flights: %d, %s mi, %.0f h, %d airports, %d countries, %d airlines; 2026: %s; new: %s' % (len(FL), fmt(fm), fh, len(ports), len(lands), len(lines), ys[-1], sorted(new)))
