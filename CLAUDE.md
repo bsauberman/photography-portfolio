@@ -190,8 +190,11 @@ the default is that they don't.
   sport, climbing by ascent, concerts by genre.
 - The Activities page's headline and four-year chart count **hours, all sports** (Ben's call: feet felt arbitrary and left out skiing).
   Climbing hours come from Apple Health, then Strava after that export ends; they are whole sessions, while runs,
-  hikes and rides are moving time. Feet climbed has its own section lower on the Activities page. June 9 2025 (climbing)
+  hikes and rides are moving time.  June 9 2025 (climbing)
   has no recorded time anywhere; `publish.py` stops if any other day lacks one. The hours are worked out in `_src/bake.js`.
+- **The Activities page is short on purpose** (Ben approved the cut, Dec 2026; he wants to keep the page as the overview): hours by year, 2026 hours by sport (each links to its page), every day out,
+  days out each month, where 2026 happened. `sports.py` removes the rest of what `publish.py` writes: the sport-by-sport table, feet climbed, On the rock, On the snow, biggest days, nights out,
+  the copyable yearly Summary and the counting notes. The numbers are still in `data.js`, which the other pages are checked against. Hours by sport exist only for 2026.
 - **`/trackers/` is the latest year's page itself**, not an index of years (Ben asked for that). It has
   the same content as `/trackers/2026/`. A new year is a new folder; once there are two, add links
   between years to the bar. `publish.py` has 2026 written into it.

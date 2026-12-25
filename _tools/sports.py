@@ -94,16 +94,31 @@ TOTAL = '%d hours over %d activities' % (D['headline'][0]['hours_2026'], cmp_['a
 
 p = rd(T, '2026/activities/index.html')
 p = re.sub(r'\d+ hours over \d+ activities', TOTAL, p)
-p = sub1(p, 'Running, hiking and biking come live from Strava for every year.', 'Running, hiking and biking come live from Strava for every year, plus one 2026 hike from my Apple Watch.')
-p = sub1(p, '2026 leaves them out for the December days that only Strava recorded.',
-         'Four December 2026 days are worked out from Strava instead.')
-p = sub1(p, 'new days come from Strava instead, without ski runs or vertical.',
-         'new days come from Strava instead. Ski runs and vertical for those days are worked out from its altitude recording.')
-if 'row-gravel_days' not in p:
-    rows = re.findall(r' *<div class="row" id="row-road_(?:days|mi)">.*\n', p)
-    assert len(rows) == 2
-    p = p.replace(''.join(rows), ''.join(q.replace('road_', 'gravel_').replace('Road and gravel', 'Gravel') for q in rows) + ''.join(q.replace('Road and gravel', 'Road') for q in rows))
-p = sub1(p, 'whatever type Strava gave them.', 'whatever type Strava gave them. Rides with “gravel” in the name or Strava’s gravel type count as gravel, and the rest as road.')
+# Ben asked for a short page: hours by year and by sport, every day out, days out each month, where the year happened.
+# Everything else publish.py writes here now has its own page, or was cut.
+if 'id="ledger"' in p:
+    for k in ('ledger', 'feet-sec', 'climbing-sec', 'skiing-sec', 'bests-sec', 'recap-sec'):
+        p, n = re.subn(r'\n<section class="sec" id="%s".*?\n</section>\n' % k, '\n', p, flags=re.S); assert n == 1, k
+    where = re.search(r'<h2 class="sec-h">Where 2026 happened</h2>.*?(?=\n    </div>\n)', p, re.S)[0]
+    p, n = re.subn(r'<section class="sec" id="trips-sec">.*?\n</section>', lambda m: '<section class="sec" id="places">\n  ' + where + '\n</section>', p, flags=re.S); assert n == 1
+    p, n = re.subn(r'<details id="notes">.*?</details>', '<p class="grp-note src">Hours are moving time for runs, hikes and rides, and whole sessions for climbing and lifting. Biking includes e-bikes here. One climbing day in June 2025 has no recorded time. '
+                   'Sources are Strava, Slopes, Apple Health and my climbing log.</p>', p, flags=re.S); assert n == 1
+    p, n = re.subn(r'  <p class="grp-note">Runs, hikes and rides count moving time only.*?</p>\n', '', p); assert n == 1
+    p = p.replace('<section class="sec" id="calendar-sec"', '<!--hours--><!--/hours-->\n<section class="sec" id="calendar-sec"', 1)
+hours = sorted(((v[-1], k) for k, v in D['sport'].items() if k != 'Other'), reverse=True) + [(D['sport']['Other'][-1], 'Other')]
+assert abs(sum(h for h, _ in hours) - D['headline'][0]['hours_2026']) < 1, hours
+HC = dict(Climbing='--pin5', Hiking='--pin2', Running='--pin1', Skiing='--pin3', Biking='--pin4', Lifting='--pin6', Other='--s-faint')
+p, n = re.subn(r'<!--hours-->.*?<!--/hours-->', lambda m: '<!--hours--><section class="sec" id="hours">\n  <h2 class="sec-h">2026 hours by sport</h2>\n  <div class="hrs">\n%s  </div>\n</section>\n<!--/hours-->' % ''.join(
+    '    <{0}><span>{1}</span><div><i style="width:{2:.2f}%;background:var({3})"></i></div><b>{4:.0f}</b></{5}>\n'.format(
+        'a href="../%s/"' % k.lower() if k != 'Other' else 'div', k, h / hours[0][0] * 100, HC[k], h, 'a' if k != 'Other' else 'div') for h, k in hours), p, flags=re.S); assert n == 1
+css = rd(T, 'assets/activities.css').split('\n/* Hours by sport')[0].rstrip('\n')
+wr(css + '''
+/* Hours by sport (_tools/sports.py) */
+.yf .hrs{margin-top:28px}.yf .hrs>*{display:grid;grid-template-columns:140px 1fr 44px;gap:16px;align-items:center;padding:9px 0;font-size:15px;color:inherit;text-decoration:none}
+.yf .hrs i{display:block;height:14px}.yf .hrs b{font-weight:300;text-align:right}.yf .hrs a:hover span{text-decoration:underline;text-underline-offset:4px}
+.yf .src{margin-top:clamp(48px,6vw,80px);border-top:1px solid var(--rule);padding-top:20px;max-width:none}
+@media(max-width:720px){.yf .hrs>*{grid-template-columns:76px 1fr 34px;gap:12px}}
+''', T, 'assets/activities.css')
 wr(p, T, '2026/activities/index.html')
 
 # ---------- Shared bar: two groups ----------
