@@ -350,6 +350,29 @@ def page(slug, name, what, desc, body, data, js):
 '''
 
 fmt = lambda n: format(int(n + .5), ',')
+# Maps come from _tools/maps.py. An outing's map is named sport-date-n, n counting the outings of that sport that day.
+MAPS = json.loads(rd(HERE, 'maps_2026.json'))
+MAP = ('<div id="map"><img><svg viewBox="0 0 1080 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><p></p>'
+       '<small><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></small></div>'
+       '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="night" color-interpolation-filters="sRGB"><feComponentTransfer>'
+       + ''.join('<feFunc%s type="gamma" amplitude=".34" exponent="4"/>' % c for c in 'RGB') + '</feComponentTransfer></filter></svg>')
+CREDIT = ' Maps are drawn from OpenStreetMap roads and trails, by way of Overture Maps, and from <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>. '
+def mapped(sport, log, color):                       # per outing: what map.js needs, plus lowest and highest feet
+    seen, out = {}, []
+    for x in log:
+        n = seen[x['date']] = seen.get(x['date'], 0) + 1
+        k = '%s-%s-%d' % (sport, x['date'], n); m = MAPS.get(k); r = {}
+        if m:
+            assert os.path.exists(os.path.join(ROOT, 'images/trackers/maps', k + '.webp')), k
+            r = dict(k=k, g=m['d'], c1=color(x)); r.update(dict(u=m['up']) if m.get('up') else {})
+        elif x.get('place') == 'Indoors': r = dict(w='Indoors, so no map')
+        elif x.get('place') == 'New Jersey': r = dict(w='No map for New Jersey')
+        e = sum(x['ft'], []) if sport == 'ski' else x['elev']
+        if e: r['e'] = [min(e), max(e)]
+        out.append(r)
+    unused = [k for k in MAPS if k.startswith(sport) and k not in {r.get('k') for r in out}]
+    assert not unused, unused
+    return out
 nice = lambda d: '{0:%B} {0.day}'.format(dt.date.fromisoformat(d))
 fast, cold, most = max(DAYS, key=lambda d: d['mph']), min(DAYS, key=lambda d: d['feels']), max(DAYS, key=lambda d: d['runs'])
 big = next(b for b in D['best'] if b['what'] == 'Biggest ski day')
@@ -386,7 +409,7 @@ best = ''.join('<div><p>%s</p><b>%s<small>%s</small></b><span>%s<br>%s</span></d
 bars = buttons(DAYS, lambda d: AREAS[AREA[d['mountain']]][1], lambda d: '%s, %s, %d runs' % (d['mountain'], nice(d['date']), d['runs']))
 months = ''.join('<span>%s</span>' % m for m in 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split())
 smonths = ''.join('<span style="left:%.2f%%">%s</span>' % (o / SPAN * 100, m) for o, m in ((0, 'Oct'), (31, 'Nov'), (61, 'Dec'), (92, 'Jan'), (123, 'Feb'), (151, 'Mar'), (182, 'Apr'), (212, 'May'), (243, 'Jun')))
-js = json.dumps([dict(d=x['date'], m=x['mountain'], r=x['runs'], s=x['seconds'], v=x['mph'], ft=x['ft']) for x in DAYS], separators=(',', ':'))
+js = json.dumps([dict(d=x['date'], m=x['mountain'], r=x['runs'], s=x['seconds'], v=x['mph'], **g) for x, g in zip(DAYS, mapped('ski', DAYS, lambda d: AREAS[AREA[d['mountain']]][1]))], separators=(',', ':'))
 counted = sum(d['runs'] for d in DAYS)
 desc = '%s runs over %s days at %s mountains in 2026, day by day.' % (runs, days, mtns)
 
@@ -400,7 +423,7 @@ body = f'''<h1>Snow log</h1>
 
 <section id="day" aria-label="One ski day at a time">
   <div class="dh"><div aria-live="polite"><p class="lab" id="dDate"></p><h2 id="dName"></h2></div><p id="dSum"></p></div>
-  <svg id="prof" viewBox="0 0 1080 260" preserveAspectRatio="none" role="img" aria-label="Elevation through the day"></svg>
+  {MAP}
   <div class="ax"><span id="dHi"></span><span><i></i>Run<i class="lift"></i>Lift</span></div>
   <div class="nav"><button type="button" id="prev" aria-label="Previous ski day">‹</button><input type="range" id="range" min="0" max="{len(DAYS) - 1}" value="{len(DAYS) - 1}" aria-label="Ski day"><button type="button" id="next" aria-label="Next ski day">›</button><span id="pos"></span></div>
 </section>
@@ -437,10 +460,10 @@ body = f'''<h1>Snow log</h1>
   <p class="note">* 2023 counts only from March 5, when I started using Slopes.</p>
 </section>
 
-<p class="note src">Totals come from Slopes, plus four December days worked out from Strava. The daily profiles, run counts and speeds come from Strava’s GPS, so the days add up to {counted} runs instead of {runs}.</p>'''
+<p class="note src">Totals come from Slopes, plus four December days worked out from Strava. The daily maps, run counts and speeds come from Strava’s GPS, so the days add up to {counted} runs instead of {runs}.{CREDIT}</p>'''
 wr(page('skiing', 'Skiing', 'ski', desc, body, js, 'skiing'), T, '2026/skiing/index.html')
 wr(rd(HERE, 'log.css'), T, 'assets/log.css')
-wr(rd(HERE, 'skiing.js'), T, 'assets/skiing.js')
+wr(rd(HERE, 'map.js') + rd(HERE, 'skiing.js'), T, 'assets/skiing.js')
 wr(rd(HERE, 'lifting.js'), T, 'assets/lifting.js')
 print('skiing: %s runs, %s ft, %s mi, %s days; daily bars add up to %s runs' % (runs, fmt(vert), miles, days, counted))
 
@@ -487,7 +510,7 @@ body = f'''<h1>Run log</h1>
 
 <section id="day" aria-label="One run at a time">
   <div class="dh"><div aria-live="polite"><p class="lab" id="dDate"></p><h2 id="dName"></h2></div><p id="dSum"></p></div>
-  <svg id="prof" viewBox="0 0 1080 260" preserveAspectRatio="none" role="img" aria-label="Elevation along the run"></svg>
+  {MAP}
   <div class="ax"><span id="dHi"></span><span id="dPl"></span></div>
   <div class="nav"><button type="button" id="prev" aria-label="Previous run">‹</button><input type="range" id="range" min="0" max="{len(RUNS) - 1}" value="{len(RUNS) - 1}" aria-label="Run"><button type="button" id="next" aria-label="Next run">›</button><span id="pos"></span></div>
 </section>
@@ -530,10 +553,10 @@ body = f'''<h1>Run log</h1>
   <p class="note">2023 starts in April, when I started using Strava.</p>
 </section>
 
-<p class="note src">Everything here comes from Strava. Paces use moving time.</p>'''
-rjs = json.dumps([dict(d=x['date'], n=x['name'], p=x['place'], m=x['miles'], f=round(x['ft']), t=pace(x) + ' /mi', e=x['elev']) for x in RUNS], ensure_ascii=False, separators=(',', ':'))
+<p class="note src">Everything here comes from Strava. Paces use moving time.{CREDIT}Runs that start or end near home are cut short on the map.</p>'''
+rjs = json.dumps([dict(d=x['date'], n=x['name'], p=x['place'], m=x['miles'], f=round(x['ft']), t=pace(x) + ' /mi', **g) for x, g in zip(RUNS, mapped('run', RUNS, lambda x: KIND[x['trail']][1]))], ensure_ascii=False, separators=(',', ':'))
 wr(page('running', 'Running', 'running', desc, body, rjs, 'route'), T, '2026/running/index.html')
-wr(rd(HERE, 'route.js'), T, 'assets/route.js')
+wr(rd(HERE, 'map.js') + rd(HERE, 'route.js'), T, 'assets/route.js')
 print('running: %d runs, %.1f mi, %s ft, %.1f h' % (len(RUNS), rmiles, fmt(rft), hrs))
 
 # ---------- Hiking page ----------
@@ -604,7 +627,7 @@ body = f'''<h1>Hike log</h1>
 
 <section id="day" aria-label="One hike at a time">
   <div class="dh"><div aria-live="polite"><p class="lab" id="dDate"></p><h2 id="dName"></h2></div><p id="dSum"></p></div>
-  <svg id="prof" viewBox="0 0 1080 260" preserveAspectRatio="none" role="img" aria-label="Elevation along the hike"></svg>
+  {MAP}
   <div class="ax"><span id="dHi"></span><span id="dPl"></span></div>
   <div class="nav"><button type="button" id="prev" aria-label="Previous hike">‹</button><input type="range" id="range" min="0" max="{len(HIKES) - 1}" value="{len(HIKES) - 1}" aria-label="Hike"><button type="button" id="next" aria-label="Next hike">›</button><span id="pos"></span></div>
   <p class="ph"><a id="dPh" href="../../../">See the photos</a></p>
@@ -654,11 +677,11 @@ body = f'''<h1>Hike log</h1>
   <p class="note">2023 starts in April, when I started using Strava.</p>
 </section>
 
-<p class="note src">Hikes come from Strava, except Chihuahua Lake, which comes from my Apple Watch. Nights out come from my own trip list. Steepest only counts hikes of 3 miles or more.</p>'''
+<p class="note src">Hikes come from Strava, except Chihuahua Lake, which comes from my Apple Watch. Nights out come from my own trip list. Steepest only counts hikes of 3 miles or more.{CREDIT}</p>'''
 def dur(s):
     h, m = divmod(round(s / 60), 60)
     return ('%d h %d min' % (h, m) if h else '%d min' % m) + ' moving'
-hjs = json.dumps([dict(d=x['date'], n=x['name'], p=x['place'], c=x['photos'], m=x['miles'], f=round(x['ft']), t=dur(x['seconds']), e=x['elev']) for x in HIKES], ensure_ascii=False, separators=(',', ':'))
+hjs = json.dumps([dict(d=x['date'], n=x['name'], p=x['place'], c=x['photos'], m=x['miles'], f=round(x['ft']), t=dur(x['seconds']), **g) for x, g in zip(HIKES, mapped('hike', HIKES, lambda x: HKIND[bool(x['trip'])][1]))], ensure_ascii=False, separators=(',', ':'))
 wr(page('hiking', 'Hiking', 'hiking', desc, body, hjs, 'route'), T, '2026/hiking/index.html')
 print('hiking: %d hikes, %.1f mi, %s ft, %.1f h, %d nights' % (len(HIKES), hmiles, fmt(hft), hrs, nights))
 
@@ -698,7 +721,7 @@ body = f'''<h1>Ride log</h1>
 
 <section id="day" aria-label="One ride at a time">
   <div class="dh"><div aria-live="polite"><p class="lab" id="dDate"></p><h2 id="dName"></h2></div><p id="dSum"></p></div>
-  <svg id="prof" viewBox="0 0 1080 260" preserveAspectRatio="none" role="img" aria-label="Elevation along the ride"></svg>
+  {MAP}
   <div class="ax"><span id="dHi"></span><span id="dPl"></span></div>
   <div class="nav"><button type="button" id="prev" aria-label="Previous ride">‹</button><input type="range" id="range" min="0" max="{len(RIDES) - 1}" value="{len(RIDES) - 1}" aria-label="Ride"><button type="button" id="next" aria-label="Next ride">›</button><span id="pos"></span></div>
   <p class="ph"><a id="dPh" href="../../../">See the photos</a></p>
@@ -734,8 +757,8 @@ body = f'''<h1>Ride log</h1>
   <p class="note">2023 starts in April, when I started using Strava.</p>
 </section>
 
-<p class="note src">Rides come from Strava. Straight jumps up at Trestle and Copper are chairlifts. My {eb} e-bike days and {fmt(em)} e-bike miles in 2026 are only in the year-by-year table.</p>'''
-bjs = json.dumps([dict(d=x['date'], n=x['name'], p=x['place'], c=x['photos'], m=x['miles'], f=round(x['ft']), t='%.1f mph' % (x['miles'] / x['seconds'] * 3600) + '  ·  ' + BKIND[x['kind']][0], e=x['elev']) for x in RIDES], ensure_ascii=False, separators=(',', ':'))
+<p class="note src">Rides come from Strava. My {eb} e-bike days and {fmt(em)} e-bike miles in 2026 are only in the year-by-year table.{CREDIT}Rides that start or end near home are cut short on the map.</p>'''
+bjs = json.dumps([dict(d=x['date'], n=x['name'], p=x['place'], c=x['photos'], m=x['miles'], f=round(x['ft']), t='%.1f mph' % (x['miles'] / x['seconds'] * 3600) + '  ·  ' + BKIND[x['kind']][0], **g) for x, g in zip(RIDES, mapped('ride', RIDES, lambda x: BKIND[x['kind']][1]))], ensure_ascii=False, separators=(',', ':'))
 wr(page('biking', 'Biking', 'biking', desc, body, bjs, 'route'), T, '2026/biking/index.html')
 print('biking: %d rides, %.1f mi, %s ft, %.1f h' % (len(RIDES), bmiles, fmt(bft), hrs))
 

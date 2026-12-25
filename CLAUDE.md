@@ -148,6 +148,12 @@ the default is that they don't.
   Strava's type or "gravel" in the name; the rest is road, except Route 41 from El Chaltén,
   set to gravel by hand because the road is mostly unpaved. After changing a `kind`, rerun `publish.py` first so the Activities rows are split again. E-bike rides appear only in the year-by-year table. `sports.py` also splits
   "Road and gravel" into two rows on the Activities page, and stops if the parts don't add up to the old totals.
+- **Maps** on Skiing, Running, Hiking and Biking (Ben asked for them in place of elevation profiles): `_tools/map.js` draws the route over a grey image from
+  `images/trackers/maps/` (195 files, 8.8MB, `<sport>-<date>-<n>.webp`). `python3 _tools/maps.py` makes the images and `_tools/maps_2026.json` from
+  `_tools/tracks_2026.json`, and only draws what's missing. It needs numpy, pillow, polyline, pyarrow and shapely. Then run `sports.py`. Dark mode is an SVG filter on the same image.
+  **The tracks have Ben's home cut out: road runs and rides stop short of a hidden circle, and New Jersey outings have no map.
+  The repo is public, so never commit a raw Strava track or where that circle is.** A new outing without a track just says "No route recorded".
+  The © OpenStreetMap line on each map is a license condition; keep it.
 - The sport graphs are **52 weekly columns, stacked, one block per outing** (`weekly()` in `sports.py`). Ben didn't like the thin daily bars they
   replaced. The year page's Climbing row comes out of `publish.py` as thin bars and `sports.py` regroups it by week.
 - Lifting data has no file of its own: `sports.py` reads days, minutes and the day's other sports from the Activities `data.js`, so it updates with
