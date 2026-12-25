@@ -110,7 +110,7 @@ if 'id="ledger"' in p:
     p = p.replace('<section class="sec" id="calendar-sec"', '<!--hours--><!--/hours-->\n<section class="sec" id="calendar-sec"', 1)
 hours = sorted(((v[-1], k) for k, v in D['sport'].items() if k != 'Other'), reverse=True) + [(D['sport']['Other'][-1], 'Other')]
 assert abs(sum(h for h, _ in hours) - D['headline'][0]['hours_2026']) < 1, hours
-HC = dict(Climbing='--pin5', Hiking='--pin2', Running='--pin1', Skiing='--pin3', Biking='--pin4', Lifting='--pin6', Other='--s-faint')
+HC = dict(Climbing='--climb', Hiking='--pin2', Running='--pin1', Skiing='--pin3', Biking='--pin4', Lifting='--pin6', Other='--s-faint')
 p, n = re.subn(r'<!--hours-->.*?<!--/hours-->', lambda m: '<!--hours--><section class="sec" id="hours">\n  <h2 class="sec-h">2026 hours by sport</h2>\n  <div class="hrs">\n%s  </div>\n</section>\n<!--/hours-->' % ''.join(
     '    <{0}><span>{1}</span><div><i style="width:{2:.2f}%;background:var({3})"></i></div><b>{4:.0f}</b></{5}>\n'.format(
         'a href="../%s/"' % k.lower() if k != 'Other' else 'div', k, h / hours[0][0] * 100, HC[k], h, 'a' if k != 'Other' else 'div') for h, k in hours), p, flags=re.S); assert n == 1
@@ -153,6 +153,7 @@ resorts = lambda v: [(r['resort'], r[k], str(r[k])) for k in ['total' if v == 'a
 RESORT_CSS = ''.join(sel + '{' + ';'.join('--r%d:%s' % (i, c[n]) for i, c in enumerate(RESORTS.values())) + '}\n' for n, sel in enumerate((':root', ':root[data-theme="dark"]')))
 # Climbing grades, easy to hard
 RESORT_CSS += ':root{--k0:#e3c88f;--k1:#d0962f;--k2:#bb5a33;--k3:#8e2730;--k4:#3d141c}\n:root[data-theme="dark"]{--k0:#f3e2b8;--k1:#e0b04a;--k2:#dd7a4f;--k3:#b8434c;--k4:#7a3550}\n'
+RESORT_CSS += ':root{--climb:#84466c}\n:root[data-theme="dark"]{--climb:#ba7ba4}\n'      # climbing's own color; the teal was too close to skiing's blue (Ben)
 BAR_CSS = """
 /* Activities and Content groups (_tools/sports.py) */
 .tb__r{gap:34px}.tb__g{display:flex;gap:20px}
@@ -240,7 +241,7 @@ brects = svgrow(RIDES, lambda x: BKIND[x['kind']][1])
 bkey = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in BKIND.values()) + '</div>'
 
 # Lifting: one session a day, minutes from the running total of hours in the Activities data
-LKIND = {'only': ('Only lifting', '--pin6'), 'climb': ('Also climbed', '--pin5'), 'other': ('Another sport', '--pin4')}
+LKIND = {'only': ('Only lifting', '--pin6'), 'climb': ('Also climbed', '--climb'), 'other': ('Another sport', '--pin4')}
 LIFTS, was = [], 0
 what = {c['date']: c['what'].split(' · ') for c in D['calendar'] if c['year'] == '2026'}
 for i, h in enumerate(D['sport']['Lifting']):
@@ -266,7 +267,7 @@ assert len(CLIMBS) == cmp_['climb_pitches']['y2026'], len(CLIMBS)
 for x in CLIMBS: x['date'], x['one'], x['band'] = x['Date'], 1, band(x['Grade'])
 
 # Hours by sport, stacked, one point every three days (same drawing as publish.py)
-SPORTS = [('Climbing', '--pin5'), ('Hiking', '--pin2'), ('Running', '--pin1'), ('Skiing', '--pin3'), ('Biking', '--pin4'), ('Lifting', '--pin6'), ('Other', '--s-faint')]
+SPORTS = [('Climbing', '--climb'), ('Hiking', '--pin2'), ('Running', '--pin1'), ('Skiing', '--pin3'), ('Biking', '--pin4'), ('Lifting', '--pin6'), ('Other', '--s-faint')]
 
 # Every day of the year, one cell each, Monday at the top (the Activities page's calendar, full width)
 def sports_(c):                                         # that day's sports, the one with the most time first
@@ -1005,7 +1006,7 @@ if 'const paint' not in s:
                  ("s.appendChild(document.createTextNode(f));", "const c = dash.data('calendar').data, n = c.filter((r) => r.all.includes(f)).length;\n    s.appendChild(document.createTextNode(f + ' (' + n + ' of ' + (Date.UTC(2027, 0, 1) - Date.UTC(2023, 0, 1)) / 86400000 + ')'));")):
         assert s.count(a) == 1, a; s = s.replace(a, b)
     wr(s, T, 'assets/activities-draw.js')
-c = rd(T, 'assets/activities.css').split('\n/* calendar labels')[0].rstrip('\n')
+c = rd(T, 'assets/activities.css').split('\n/* calendar labels')[0].rstrip('\n').replace('--c-climbing:var(--pin5)', '--c-climbing:var(--climb)')
 wr(c + '\n/* calendar labels (_tools/sports.py) */\n.yf .tip{max-width:320px}\n', T, 'assets/activities.css')
 
 # ---------- Every graph says more when pointed at (Ben's general rule). hover.js shows it; this fills in what to say ----------

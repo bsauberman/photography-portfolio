@@ -192,6 +192,7 @@ the default is that they don't.
 - Artist photos are from Spotify (Ben asked for Last.fm or Spotify). Last.fm blocks automated visits with a bot
   check, so leave it alone. Route used: the CSV's MusicBrainz ID -> MusicBrainz API -> Spotify artist link ->
   `open.spotify.com/oembed`. Match by ID or by a song, never by name alone: MusicBrainz's first "Augustine" is a jazz pianist.
+- Climbing is plum, `--climb` in `sports.py`: Ben found the old teal (`--pin5`) too close to skiing, which he wants kept blue.
 - **Calendars** (year page and Activities): hovering a day lists what happened ("5.3 mile trail run from Bluestem to Mesa"), a day with several sports shows a diagonal stripe of each color, longest first, and the
   key says how many days each sport had ("Climbing (120 of 365)"). All Ben's requests. The sentences are built at the end of `sports.py`; `WHERE` holds the names its rules would word badly, so read the wording of a new outing.
   E-bike miles and minutes of the other sports are in `_tools/others.json`. The heading is "Calendar"; he found "Every day out" AI-sounding.

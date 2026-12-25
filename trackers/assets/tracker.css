@@ -53,5 +53,7 @@ body{margin:0}
 :root[data-theme="dark"]{--r0:#7fb0d0;--r1:#e0b750;--r2:#dd7a4f;--r3:#8fb25a;--r4:#b8759f;--r5:#3f8a80;--r6:#94694b;--r7:#e6b0b4;--r8:#b8434c;--r9:#7fd6d3;--r10:#5c70b5;--r11:#cfdd93;--r12:#b3aae0;--r13:#f3e2b8;--r14:#b9a184;--r15:#9a9a9a}
 :root{--k0:#e3c88f;--k1:#d0962f;--k2:#bb5a33;--k3:#8e2730;--k4:#3d141c}
 :root[data-theme="dark"]{--k0:#f3e2b8;--k1:#e0b04a;--k2:#dd7a4f;--k3:#b8434c;--k4:#7a3550}
+:root{--climb:#84466c}
+:root[data-theme="dark"]{--climb:#ba7ba4}
 /* hover label (_tools/sports.py, _tools/hover.js) */
 .hv{position:fixed;z-index:50;left:0;top:0;width:max-content;max-width:min(320px,calc(100vw - 16px));padding:9px 13px 10px;background:var(--s-text);color:var(--s-bg);font:400 13px/1.5 var(--font-body);text-align:left;pointer-events:none}.hv[hidden]{display:none}.hv span{display:block}.hv span:first-child{opacity:.65;font-size:12px}

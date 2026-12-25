@@ -186,7 +186,7 @@
 .yf{--ridge:#2f4a3f}:root[data-theme="dark"] .yf{--ridge:#55786a}
 .yf .ridge path[style*="--ink"]{fill:var(--ridge)!important}
 /* Activities, matches the site: monochrome, with the map-pin earth tones only where sports must be told apart. */
-.yf,:root[data-theme="dark"] .yf{--c-running:var(--pin1);--c-hiking:var(--pin2);--c-skiing:var(--pin3);--c-biking:var(--pin4);--c-climbing:var(--pin5);--c-lifting:var(--pin6);--c-other:var(--s-faint);
+.yf,:root[data-theme="dark"] .yf{--c-running:var(--pin1);--c-hiking:var(--pin2);--c-skiing:var(--pin3);--c-biking:var(--pin4);--c-climbing:var(--climb);--c-lifting:var(--pin6);--c-other:var(--s-faint);
  --topo:var(--s-faint);--y2025:#6e6e6e;--y2024:#949494;--y2023:#b8b8b8}
 :root[data-theme="dark"] .yf{--y2025:#a8a8a8;--y2024:#7c7c7c;--y2023:#5a5a5a}
 .yf .up,.yf .down{color:var(--s-dim)}.yf .grp .blaze{display:none}
