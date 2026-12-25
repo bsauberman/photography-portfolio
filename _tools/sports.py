@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Adds the Skiing, Running and Hiking pages and the Activities / Content grouping to trackers/.
+"""Adds the Skiing, Running, Hiking and Biking pages and the Activities / Content grouping to trackers/.
 
 Run from anywhere, after trackers-drafts/_src/publish.py (which deletes and rewrites trackers/):
     python3 _tools/sports.py
-Safe to run twice. Data: _tools/ski_2026.json, running_2026.json and hiking_2026.json (made from Strava recordings) plus the published
+Safe to run twice. Data: _tools/ski_2026.json, running_2026.json, hiking_2026.json and biking_2026.json (made from Strava recordings) plus the published
 trackers/2026/activities/data.js (Slopes totals, ski dates and mountains since 2023).
 """
 import datetime as dt, html, json, os, re
@@ -24,6 +24,8 @@ SKI = json.loads(rd(HERE, 'ski_2026.json'))
 DAYS, ADD = SKI['days'], SKI['strava_added']
 RUNS = json.loads(rd(HERE, 'running_2026.json'))
 HIKES = json.loads(rd(HERE, 'hiking_2026.json'))
+BIKE = json.loads(rd(HERE, 'biking_2026.json'))
+RIDES = BIKE['rides']
 
 # ---------- Activities page: add the four December days Slopes doesn't have yet ----------
 src = rd(T, '2026/activities/data.js')
@@ -71,6 +73,23 @@ for x in (h for h in HIKES if h.get('source') == 'Apple Watch'):
     assert n == m == 1
     rec['text'] = t
     wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', T, '2026/activities/data.js')
+# ---------- Activities page: road and gravel as separate rows ----------
+if 'gravel_days' not in cmp_:
+    for unit, dec in (('days', 0), ('mi', 1)):
+        both = cmp_['road_' + unit]
+        g = dict(both, key='gravel_' + unit)
+        for y in (2023, 2024, 2025, 2026):
+            if y == 2026:
+                L = [x for x in RIDES if x['kind'] == 'gravel']; R = [x for x in RIDES if x['kind'] == 'road']
+                gv, rv = ((len({x['date'] for x in q}) if unit == 'days' else sum(x['miles'] for x in q)) for q in (L, R))
+            else:
+                gv, rv = (BIKE['past'].get(str(y), {}).get(k, {}).get('days' if unit == 'days' else 'miles', 0) for k in ('gravel', 'road'))
+            if unit == 'mi': assert abs(gv + rv - both['y%d' % y]) < .11, (y, gv, rv, both)
+            else: assert max(gv, rv) <= both['y%d' % y] <= gv + rv, (y, gv, rv, both)
+            g['y%d' % y], both['y%d' % y] = (round(gv, 1), round(rv, 1)) if dec else (gv, rv)
+        for q in (g, both): q['pct'] = round((q['y2026'] / q['y2025'] - 1) * 100)
+        cmp_[g['key']] = g; D['compare'].insert(D['compare'].index(both), g)
+    wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', T, '2026/activities/data.js')
 TOTAL = '%d hours over %d activities' % (D['headline'][0]['hours_2026'], cmp_['activities']['y2026'])
 
 p = rd(T, '2026/activities/index.html')
@@ -80,10 +99,15 @@ p = sub1(p, '2026 leaves them out for the December days that only Strava recorde
          'Four December 2026 days are worked out from Strava instead.')
 p = sub1(p, 'new days come from Strava instead, without ski runs or vertical.',
          'new days come from Strava instead. Ski runs and vertical for those days are worked out from its altitude recording.')
+if 'row-gravel_days' not in p:
+    rows = re.findall(r' *<div class="row" id="row-road_(?:days|mi)">.*\n', p)
+    assert len(rows) == 2
+    p = p.replace(''.join(rows), ''.join(q.replace('road_', 'gravel_').replace('Road and gravel', 'Gravel') for q in rows) + ''.join(q.replace('Road and gravel', 'Road') for q in rows))
+p = sub1(p, 'whatever type Strava gave them.', 'whatever type Strava gave them. Rides with “gravel” in the name or Strava’s gravel type count as gravel, and the rest as road.')
 wr(p, T, '2026/activities/index.html')
 
 # ---------- Shared bar: two groups ----------
-GROUPS = [[('activities', 'Activities'), ('climbing', 'Climbing'), ('skiing', 'Skiing'), ('running', 'Running'), ('hiking', 'Hiking')],
+GROUPS = [[('activities', 'Activities'), ('climbing', 'Climbing'), ('skiing', 'Skiing'), ('running', 'Running'), ('hiking', 'Hiking'), ('biking', 'Biking')],
           [('#content', 'Content'), ('concerts', 'Concerts'), ('movies', 'Movies'), ('music', 'Music')]]
 def bar(up, cur=None):
     out = ''
@@ -105,13 +129,14 @@ BAR_CSS = """
 .tb__r{gap:34px}.tb__g{display:flex;gap:20px}
 .tb__g a:first-child{color:var(--s-text)}
 .tb__g+.tb__g{padding-left:34px;background:linear-gradient(var(--s-line),var(--s-line)) left center/1px 16px no-repeat}
-@media(max-width:1100px){
+@media(max-width:1180px){
   .tb{position:static;height:auto;flex-wrap:wrap;gap:0 18px;padding-top:16px;padding-bottom:6px}
   .tb__r{width:100%;flex-wrap:wrap;gap:0 34px;overflow:visible;margin-top:8px}
   .tb__r a{padding:10px 0 8px;letter-spacing:.09em}
   .tb #theme{position:absolute;top:10px;right:clamp(16px,4vw,64px)}
 }
 @media(max-width:600px){.tb__g{width:100%;gap:18px}.tb__g+.tb__g{padding-left:0;background:none}}
+@media(max-width:430px){.tb__g{gap:0 11px;flex-wrap:wrap}.tb__r a{letter-spacing:.03em}}
 """
 css = rd(T, 'assets/tracker.css').split('\n/* Activities and Content groups')[0].rstrip('\n')
 wr(css + '\n' + BAR_CSS, T, 'assets/tracker.css')
@@ -121,28 +146,37 @@ AREA = {'Eldora': 0, 'Keystone': 1, 'Arapahoe Basin': 1, 'Copper': 1, 'Breckenri
         'Vail': 2, 'Winter Park': 2, 'Steamboat': 2, 'Banff Sunshine': 3, 'Lake Louise': 3}
 AREAS = [('Eldora', '--pin3'), ('Summit County', '--pin1'), ('Elsewhere in Colorado', '--pin4'), ('Banff', '--pin2')]
 yday = lambda d: dt.date.fromisoformat(d).timetuple().tm_yday - 1
-top = max(d['runs'] for d in DAYS)
-rects = ''.join('<rect x="%.1f" y="%.1f" width="5" height="%.1f" fill="var(%s)"/>' % (
-    yday(d['date']) / 365 * 1200, 110 - d['runs'] / top * 110, d['runs'] / top * 110, AREAS[AREA[d['mountain']]][1]) for d in DAYS)
+week = lambda d: min(yday(d) // 7, 51)               # 52 columns; Dec 31 joins the last one
+def weekly(items, size):
+    """Stacks each week's outings. Sets base and part as a share of the biggest week."""
+    tot = {}
+    for x in items: tot[week(x['date'])] = tot.get(week(x['date']), 0) + x[size]
+    top, at = max(tot.values()), {}
+    for x in items:
+        w = week(x['date']); x['base'] = at.get(w, 0) / top; x['part'] = x[size] / top; at[w] = at.get(w, 0) + x[size]
+def blocks(L):                                       # year page: (week, base, part, color)
+    return ''.join('<rect x="%.1f" y="%.1f" width="20.1" height="%.1f" fill="var(%s)"/>' % (w * 1200 / 52, 110 - (b + n) * 110, max(n * 110 - 1, .8), c) for w, b, n, c in L)
+def buttons(items, color, label):                    # sport page
+    return ''.join('<button type="button" data-i="%d" style="left:%.3f%%;bottom:%.2f%%;height:%.2f%%;--c:var(%s)" title="%s" aria-label="%s"></button>' % (
+        i, week(x['date']) / 52 * 100, x['base'] * 100, x['part'] * 100, color(x), html.escape(label(x)), html.escape(label(x))) for i, x in enumerate(items))
+def svgrow(items, color): return blocks([(week(x['date']), x['base'], x['part'], color(x)) for x in items])
+weekly(DAYS, 'runs')
+rects = svgrow(DAYS, lambda d: AREAS[AREA[d['mountain']]][1])
 key = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in AREAS) + '</div>'
 runs, vert, miles, days, mtns = (cmp_[k]['y2026'] for k in ('ski_runs', 'ski_vert', 'ski_mi', 'ski_days', 'ski_resorts'))
 assert days == len(DAYS) and mtns == len({d['mountain'] for d in DAYS})
 
-# Running: stack runs that share a day
+# Running
 KIND = {True: ('Trail', '--pin1'), False: ('Road, track and treadmill', '--pin3')}
 rmiles, rft, rdays = sum(x['miles'] for x in RUNS), sum(x['ft'] for x in RUNS), len({x['date'] for x in RUNS})
 for t, pre in ((True, 'trail'), (False, 'roadrun')):
     L = [x for x in RUNS if x['trail'] == t]
     assert len({x['date'] for x in L}) == cmp_[pre + '_days']['y2026'] and abs(sum(x['miles'] for x in L) - cmp_[pre + '_mi']['y2026']) < .06, pre
-daymi = {}
-for x in RUNS:
-    x['base'] = daymi.get(x['date'], 0); daymi[x['date']] = x['base'] + x['miles']
-rtop = max(daymi.values())
-rrects = ''.join('<rect x="%.1f" y="%.1f" width="5" height="%.1f" fill="var(%s)"/>' % (
-    yday(x['date']) / 365 * 1200, 110 - (x['base'] + x['miles']) / rtop * 110, x['miles'] / rtop * 110, KIND[x['trail']][1]) for x in RUNS)
+weekly(RUNS, 'miles')
+rrects = svgrow(RUNS, lambda x: KIND[x['trail']][1])
 rkey = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in KIND.values()) + '</div>'
 
-# Hiking: bar height is feet climbed; stack hikes that share a day
+# Hiking: block height is feet climbed
 HKIND = {False: ('Day hike', '--pin2'), True: ('Overnight trip', '--pin4')}
 hmiles, hft, hdays = sum(x['miles'] for x in HIKES), sum(x['ft'] for x in HIKES), len({x['date'] for x in HIKES})
 assert hdays == cmp_['hike_days']['y2026'] and abs(hmiles - cmp_['hike_mi']['y2026']) < .06 and abs(hft - cmp_['hike_ft']['y2026']) < 1
@@ -152,13 +186,32 @@ for t in TRIPS:
     t['days'] = [x for x in HIKES if x['trip'] == t['trip']]
     assert t['days'] and t['days'][0]['date'] == t['start'], t['trip']
 assert nights == cmp_['nights']['y2026'] and {x['trip'] for x in HIKES} - {None} == {t['trip'] for t in TRIPS}
-dayft = {}
-for x in HIKES:
-    x['base'] = dayft.get(x['date'], 0); dayft[x['date']] = x['base'] + x['ft']
-htop = max(dayft.values())
-hrects = ''.join('<rect x="%.1f" y="%.1f" width="5" height="%.1f" fill="var(%s)"/>' % (
-    yday(x['date']) / 365 * 1200, 110 - (x['base'] + x['ft']) / htop * 110, x['ft'] / htop * 110, HKIND[bool(x['trip'])][1]) for x in HIKES)
+weekly(HIKES, 'ft')
+hrects = svgrow(HIKES, lambda x: HKIND[bool(x['trip'])][1])
 hkey = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in HKIND.values()) + '</div>'
+
+# Biking: e-bike rides are left out (Ben asked for road, gravel and mountain)
+BKIND = {'mountain': ('Mountain', '--pin2'), 'gravel': ('Gravel', '--pin4'), 'road': ('Road', '--pin3')}
+for k, pre in (('mountain', 'mtb'), ('gravel', 'gravel'), ('road', 'road')):
+    L = [x for x in RIDES if x['kind'] == k]
+    assert len({x['date'] for x in L}) == cmp_[pre + '_days']['y2026'] and abs(sum(x['miles'] for x in L) - cmp_[pre + '_mi']['y2026']) < .06, k
+bmiles, bdays = sum(x['miles'] for x in RIDES), len({x['date'] for x in RIDES})
+weekly(RIDES, 'miles')
+brects = svgrow(RIDES, lambda x: BKIND[x['kind']][1])
+bkey = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in BKIND.values()) + '</div>'
+
+# The climbing row comes from publish.py as thin daily bars; redraw it by week
+def thicken(m):
+    got = {}
+    for x, h, c in re.findall(r'<rect x="([\d.]+)" y="[\d.]+" width="5" height="([\d.]+)" fill="var\((--pin\d)\)"/>', m[0]):
+        w = min(round(float(x) / 1200 * 365) // 7, 51); d = got.setdefault(w, {}); d[c] = d.get(c, 0) + float(h)
+    top, L = max(sum(d.values()) for d in got.values()), []
+    for w, d in got.items():
+        b = 0
+        for c in ('--pin2', '--pin3', '--pin1'):     # onsight, redpoint, fell or took
+            if c in d: L.append((w, b / top, d[c] / top, c)); b += d[c]
+        assert set(d) <= {'--pin1', '--pin2', '--pin3'}
+    return blocks(L)
 
 # Hours by sport, stacked, one point every three days (same drawing as publish.py)
 SPORTS = [('Climbing', '--pin5'), ('Hiking', '--pin2'), ('Running', '--pin1'), ('Skiing', '--pin3'), ('Biking', '--pin4'), ('Lifting', '--pin6'), ('Other', '--s-faint')]
@@ -187,9 +240,9 @@ wr(css + '\n' + YEAR_CSS, T, 'assets/year.css')
 for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = regroup(rd(T, f), up, None)
     base = re.search(r'<a class="row" href="([^"]*)climbing/">', s)[1]
-    s = re.sub(r'A year of [^"]*?, on one page', 'A year of climbing, skiing, running, hiking, concerts, movies and music, on one page', s)
-    s = re.sub(r'content="Activities, climbing,[^"]*? across 2026"', 'content="Activities, climbing, skiing, running, hiking, concerts, movies and music across 2026"', s)
-    s = re.sub(r'\w+ trackers, January to December\.', 'Eight trackers, January to December.', s)
+    s = re.sub(r'A year of [^"]*?, on one page', 'A year of climbing, skiing, running, hiking, biking, concerts, movies and music, on one page', s)
+    s = re.sub(r'content="Activities, climbing,[^"]*? across 2026"', 'content="Activities, climbing, skiing, running, hiking, biking, concerts, movies and music across 2026"', s)
+    s = re.sub(r'\w+ trackers, January to December\.', 'Nine trackers, January to December.', s)
     if 'class="cat"' not in s:
         mo = re.search(r'<div class="mo".*?</div>\n', s, re.S)[0]
         s = s.replace(mo, '<h2 class="cat" id="activities">Activities</h2>\n' + mo, 1)
@@ -202,7 +255,7 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     new = re.sub(r'<path d="M[^"]*Z" fill="[^"]*"/>(?:\s*<path d="M[^"]*Z" fill="[^"]*"/>)*', stack(), new, count=1)
     for name, _ in SPORTS: new = re.sub(r'%s \d+ h<' % name, '%s %d h<' % (name, round(D['sport'][name][-1])), new)
     s = s.replace(act, new)
-    s = re.sub(r'<a class="row" href="[^"]*(?:skiing|running|hiking)/">.*?</a>\n', '', s, flags=re.S)
+    s = re.sub(r'<a class="row" href="[^"]*(?:skiing|running|hiking|biking)/">.*?</a>\n', '', s, flags=re.S)
     row = ('<a class="row" href="%sskiing/"><header><h3>Skiing</h3><p>%s runs over %s days at %s mountains</p></header>'
            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
            % (base, runs, days, mtns, rects, key))
@@ -212,6 +265,11 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     row += ('<a class="row" href="%shiking/"><header><h3>Hiking</h3><p>%s ft climbed, %d hikes over %d days, %d nights out</p></header>'
             '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
             % (base, format(round(hft), ','), len(HIKES), hdays, nights, hrects, hkey))
+    row += ('<a class="row" href="%sbiking/"><header><h3>Biking</h3><p>%d miles, %d rides over %d days</p></header>'
+            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
+            % (base, round(bmiles), len(RIDES), bdays, brects, bkey))
+    climb = re.search(r'<a class="row" href="[^"]*climbing/">.*?</a>', s, re.S)[0]
+    s = s.replace(climb, re.sub(r'(?:<rect x="[^"]*" y="[^"]*" width="5"[^>]*/>)+', thicken, climb))
     i = s.index('<h2 class="cat" id="content">')
     wr(s[:i] + row + s[i:], T, f)
 
@@ -283,8 +341,7 @@ best = ''.join('<div><p>%s</p><b>%s<small>%s</small></b><span>%s<br>%s</span></d
     ('Most vertical', fmt(big['value']), ' ft', big['name'], nice(big['date'])),
     ('Fastest', '%.1f' % fast['mph'], ' mph', fast['mountain'], nice(fast['date'])),
     ('Coldest', '−%d' % round(-cold['feels']), '°F', cold['mountain'] + ', with wind', nice(cold['date']))])
-bars = ''.join('<button type="button" data-i="%d" style="left:%.2f%%;height:%.1f%%;--c:var(%s)" aria-label="%s, %s, %d runs"></button>' % (
-    i, yday(d['date']) / 365 * 100, d['runs'] / top * 100, AREAS[AREA[d['mountain']]][1], d['mountain'], nice(d['date']), d['runs']) for i, d in enumerate(DAYS))
+bars = buttons(DAYS, lambda d: AREAS[AREA[d['mountain']]][1], lambda d: '%s, %s, %d runs' % (d['mountain'], nice(d['date']), d['runs']))
 months = ''.join('<span>%s</span>' % m for m in 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split())
 smonths = ''.join('<span style="left:%.2f%%">%s</span>' % (o / SPAN * 100, m) for o, m in ((0, 'Oct'), (31, 'Nov'), (61, 'Dec'), (92, 'Jan'), (123, 'Feb'), (151, 'Mar'), (182, 'Apr'), (212, 'May'), (243, 'Jun')))
 js = json.dumps([dict(d=x['date'], m=x['mountain'], r=x['runs'], s=x['seconds'], v=x['mph'], ft=x['ft']) for x in DAYS], separators=(',', ':'))
@@ -311,7 +368,7 @@ body = f'''<h1>Snow log</h1>
   <div class="bars">{bars}</div>
   <div class="mo" aria-hidden="true">{months}</div>
   {key}
-  <p class="note">Bar height is runs that day. Select a bar to see the day above.</p>
+  <p class="note">Each column is a week and each block is a day. The taller the block, the more runs. Select one to see it above.</p>
 </section>
 
 <section>
@@ -356,8 +413,7 @@ best = ''.join('<div><p>%s</p><b>%s<small>%s</small></b><span>%s</span></div>' %
     ('Most climbing', fmt(steep['ft']), ' ft', where(steep)),
     ('Fastest mile', pace(mile), ' /mi', where(mile)),
     ('Fastest trail run', pace(quick), ' /mi', where(quick))])
-bars = ''.join('<button type="button" data-i="%d" style="left:%.2f%%;bottom:%.1f%%;height:%.1f%%;--c:var(%s)" aria-label="%s, %s, %.1f miles"></button>' % (
-    i, yday(x['date']) / 365 * 100, x['base'] / rtop * 100, x['miles'] / rtop * 100, KIND[x['trail']][1], html.escape(x['name']), nice(x['date']), x['miles']) for i, x in enumerate(RUNS))
+bars = buttons(RUNS, lambda x: KIND[x['trail']][1], lambda x: '%s, %s, %.1f miles' % (x['name'], nice(x['date']), x['miles']))
 MX, MY = 21, 4500
 dots = ''.join('<i data-i="%d" style="left:%.2f%%;bottom:%.2f%%;--c:var(%s)" title="%s, %s: %.1f mi, %s ft"></i>' % (
     i, x['miles'] / MX * 100, x['ft'] / MY * 100, KIND[x['trail']][1], html.escape(x['name']), nice(x['date']), x['miles'], fmt(x['ft'])) for i, x in enumerate(RUNS))
@@ -398,7 +454,7 @@ body = f'''<h1>Run log</h1>
   <div class="bars">{bars}</div>
   <div class="mo" aria-hidden="true">{months}</div>
   {rkey}
-  <p class="note">Bar height is miles. Select a bar to see the run above.</p>
+  <p class="note">Each column is a week and each block is a run. The taller the block, the more miles. Select one to see it above.</p>
 </section>
 
 <section>
@@ -448,8 +504,7 @@ best = ''.join('<div><p>%s</p><b>%s<small>%s</small></b><span>%s</span></div>' %
     ('Most climbing', fmt(steep['ft']), ' ft', where(steep)),
     ('Longest', '%.1f' % longest['miles'], ' mi', where(longest)),
     ('Steepest', fmt(grade['ft'] / grade['miles']), ' ft/mi', where(grade))])
-bars = ''.join('<button type="button" data-i="%d" style="left:%.2f%%;bottom:%.1f%%;height:%.1f%%;--c:var(%s)" aria-label="%s, %s, %s feet climbed"></button>' % (
-    i, yday(x['date']) / 365 * 100, x['base'] / htop * 100, x['ft'] / htop * 100, HKIND[bool(x['trip'])][1], html.escape(x['name']), nice(x['date']), fmt(x['ft'])) for i, x in enumerate(HIKES))
+bars = buttons(HIKES, lambda x: HKIND[bool(x['trip'])][1], lambda x: '%s, %s, %s feet climbed' % (x['name'], nice(x['date']), fmt(x['ft'])))
 
 # Overnight trips, every day joined end to end, all at one scale
 long_, tall = max(sum(x['miles'] for x in t['days']) for t in TRIPS), 0
@@ -517,7 +572,7 @@ body = f'''<h1>Hike log</h1>
   <div class="bars">{bars}</div>
   <div class="mo" aria-hidden="true">{months}</div>
   {hkey}
-  <p class="note">Bar height is feet climbed. Select a bar to see the hike above.</p>
+  <p class="note">Each column is a week and each block is a hike. The taller the block, the more climbing. Select one to see it above.</p>
 </section>
 
 <section>
@@ -563,3 +618,80 @@ def dur(s):
 hjs = json.dumps([dict(d=x['date'], n=x['name'], p=x['place'], c=x['photos'], m=x['miles'], f=round(x['ft']), t=dur(x['seconds']), e=x['elev']) for x in HIKES], ensure_ascii=False, separators=(',', ':'))
 wr(page('hiking', 'Hiking', 'hiking', desc, body, hjs, 'route'), T, '2026/hiking/index.html')
 print('hiking: %d hikes, %.1f mi, %s ft, %.1f h, %d nights' % (len(HIKES), hmiles, fmt(hft), hrs, nights))
+
+# ---------- Biking page ----------
+hrs, bft = sum(x['seconds'] for x in RIDES) / 3600, sum(x['ft'] for x in RIDES)
+for x in RIDES: x['hi'] = max(x['elev'])
+longest, steep, high, fast = (max(RIDES, key=lambda x: x[k]) for k in ('miles', 'ft', 'hi', 'mph'))
+best = ''.join('<div><p>%s</p><b>%s<small>%s</small></b><span>%s</span></div>' % x for x in [
+    ('Longest', '%.1f' % longest['miles'], ' mi', where(longest)),
+    ('Most climbing', fmt(steep['ft']), ' ft', where(steep)),
+    ('Highest', fmt(high['hi']), ' ft', where(high)),
+    ('Top speed', '%.1f' % fast['mph'], ' mph', where(fast))])
+bars = buttons(RIDES, lambda x: BKIND[x['kind']][1], lambda x: '%s, %s, %.1f miles' % (x['name'], nice(x['date']), x['miles']))
+def kindcol(k):
+    L = [x for x in RIDES if x['kind'] == k]; m, h = sum(x['miles'] for x in L), sum(x['seconds'] for x in L) / 3600
+    far = max(L, key=lambda x: x['miles'])
+    rows = [('Rides', len(L)), ('Feet climbed', fmt(sum(x['ft'] for x in L))), ('Hours', '%.1f' % h), ('Average speed', '%.1f mph' % (m / h)), ('Longest', '%.1f mi' % far['miles'])]
+    return '<div><p><i style="background:var(%s)"></i>%s</p><b>%.0f<small> mi</small></b><dl>%s</dl></div>' % (BKIND[k][1], BKIND[k][0], m, ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % r for r in rows))
+kinds = ''.join(map(kindcol, BKIND))
+MX, MY = 26, 1600
+dots = ''.join('<i data-i="%d" style="left:%.2f%%;bottom:%.2f%%;--c:var(%s)" title="%s, %s: %.1f mi, %s ft"></i>' % (
+    i, x['miles'] / MX * 100, x['ft'] / MY * 100, BKIND[x['kind']][1], html.escape(x['name']), nice(x['date']), x['miles'], fmt(x['ft'])) for i, x in enumerate(RIDES))
+grid = ''.join('<span class="gy" style="bottom:%.2f%%">%s</span>' % (y / MY * 100, fmt(y) + (' ft' if y == 1500 else '')) for y in (500, 1000, 1500)) \
+     + ''.join('<span class="gx" style="left:%.2f%%">%d%s</span>' % (m / MX * 100, m, ' mi' if m == 25 else '') for m in (0, 5, 10, 15, 20, 25))
+table = ''.join(yr(n + ' ' + w, pre + u, *f) for n, pre in (('Mountain', 'mtb'), ('Gravel', 'gravel'), ('Road', 'road'), ('E-bike', 'ebike')) for w, u, f in (('days', '_days', ()), ('miles', '_mi', (one,))))
+regions = {x['place'].split(', ')[-1] for x in RIDES}
+assert regions == {'Colorado', 'Utah', 'Argentina'}
+desc = '%d miles of road, gravel and mountain biking over %d rides in 2026.' % (round(bmiles), len(RIDES))
+eb, em = cmp_['ebike_days']['y2026'], cmp_['ebike_mi']['y2026']
+body = f'''<h1>Ride log</h1>
+<div class="tot">
+  <div><p>Miles</p><b>{fmt(bmiles)}</b><span>Road, gravel and mountain</span></div>
+  <div><p>Rides</p><b>{len(RIDES)}</b><span>{bdays} days, 2 states, 2 countries</span></div>
+  <div><p>Feet climbed</p><b>{fmt(bft)}</b><span>Chairlifts not counted</span></div>
+  <div><p>Hours</p><b>{fmt(hrs)}</b><span>{bmiles / hrs:.1f} mph on average</span></div>
+</div>
+
+<section id="day" aria-label="One ride at a time">
+  <div class="dh"><div aria-live="polite"><p class="lab" id="dDate"></p><h2 id="dName"></h2></div><p id="dSum"></p></div>
+  <svg id="prof" viewBox="0 0 1080 260" preserveAspectRatio="none" role="img" aria-label="Elevation along the ride"></svg>
+  <div class="ax"><span id="dHi"></span><span id="dPl"></span></div>
+  <div class="nav"><button type="button" id="prev" aria-label="Previous ride">‹</button><input type="range" id="range" min="0" max="{len(RIDES) - 1}" value="{len(RIDES) - 1}" aria-label="Ride"><button type="button" id="next" aria-label="Next ride">›</button><span id="pos"></span></div>
+  <p class="ph"><a id="dPh" href="../../../">See the photos</a></p>
+</section>
+
+<section>
+  <h2>Mountain, gravel, road</h2>
+  <div class="kinds">{kinds}</div>
+</section>
+
+<section>
+  <h2>Every ride</h2>
+  <div class="bars">{bars}</div>
+  <div class="mo" aria-hidden="true">{months}</div>
+  {bkey}
+  <p class="note">Each column is a week and each block is a ride. The taller the block, the more miles. Select one to see it above.</p>
+</section>
+
+<section>
+  <h2>Biggest rides</h2>
+  <div class="best">{best}</div>
+</section>
+
+<section>
+  <h2>Distance and climbing</h2>
+  <div class="sc" role="img" aria-label="Every ride by miles and feet climbed.">{grid}{dots}</div>
+  {bkey}
+</section>
+
+<section>
+  <h2>Year by year</h2>
+  <div class="tw"><table><thead><tr><td></td><th scope="col">2026</th><th scope="col">2025</th><th scope="col">2024</th><th scope="col">2023</th></tr></thead><tbody>{table}</tbody></table></div>
+  <p class="note">2023 starts in April, when I started using Strava.</p>
+</section>
+
+<p class="note src">Rides come from Strava. Straight jumps up at Trestle and Copper are chairlifts. My {eb} e-bike days and {fmt(em)} e-bike miles in 2026 are only in the year-by-year table.</p>'''
+bjs = json.dumps([dict(d=x['date'], n=x['name'], p=x['place'], c=x['photos'], m=x['miles'], f=round(x['ft']), t='%.1f mph' % (x['miles'] / x['seconds'] * 3600) + '  ·  ' + BKIND[x['kind']][0], e=x['elev']) for x in RIDES], ensure_ascii=False, separators=(',', ':'))
+wr(page('biking', 'Biking', 'biking', desc, body, bjs, 'route'), T, '2026/biking/index.html')
+print('biking: %d rides, %.1f mi, %s ft, %.1f h' % (len(RIDES), bmiles, fmt(bft), hrs))
