@@ -146,31 +146,37 @@ the default is that they don't.
 - Biking data: `_tools/biking_2026.json`, one entry per 2026 ride from Strava, cleaned by hand like running, plus `past` with 2023-2025 road and
   gravel totals. Ben asked for three categories: road, gravel, mountain. Mountain is Strava's type or "MTB"/"mountain bike" in the name; gravel is
   Strava's type or "gravel" in the name; the rest is road, except Route 41 from El Chaltén,
-  set to gravel by hand because the road is mostly unpaved. After changing a `kind`, rerun `publish.py` first so the Activities rows are split again. E-bike rides appear only in the year-by-year table. `sports.py` also splits
+  set to gravel by hand because the road is mostly unpaved. After changing a `kind`, rerun `publish.py` first so the Activities rows are split again. E-bike rides aren't on the Biking page. `sports.py` also splits
   "Road and gravel" into two rows on the Activities page, and stops if the parts don't add up to the old totals.
 - **Maps** on Skiing, Running, Hiking and Biking (Ben asked for them in place of elevation profiles): `_tools/map.js` draws the route over a grey image from
-  `images/trackers/maps/` (195 files, 8.8MB, `<sport>-<date>-<n>.webp`). `python3 _tools/maps.py` makes the images and `_tools/maps_2026.json` from
-  `_tools/tracks_2026.json`, and only draws what's missing. It needs numpy, pillow, polyline, pyarrow and shapely. Then run `sports.py`. Dark mode is an SVG filter on the same image.
+  `images/trackers/maps/` (484 files, 21MB, `<sport>-<date>-<n>.webp`). `python3 _tools/maps.py` makes the images and `_tools/maps_*.json` from
+  `_tools/tracks_*.json`, and only draws what's missing. It needs numpy, pillow, polyline, pyarrow and shapely. Then run `sports.py`. Dark mode is an SVG filter on the same image.
   **The tracks have Ben's home cut out: road runs and rides stop short of a hidden circle, and New Jersey outings have no map.
   The repo is public, so never commit a raw Strava track or where that circle is.** A new outing without a track just says "No route recorded".
-  `room.js` (added to route, skiing and flights) reserves room for the longest name so nothing moves while dragging the slider; test changes by dragging with a mouse, not only by setting the value.
+  `room()` in `log.js` reserves room for the longest name so nothing moves while dragging the slider; test changes by dragging with a mouse, not only by setting the value.
   The © OpenStreetMap line on each map is a license condition; keep it.
 - The sport graphs are **52 weekly columns, stacked, one block per outing** (`weekly()` in `sports.py`). Ben didn't like the thin daily bars they
   replaced. The year page's Climbing row comes out of `publish.py` as thin bars and `sports.py` regroups it by week.
 - Lifting data has no file of its own: `sports.py` reads days, minutes and the day's other sports from the Activities `data.js`, so it updates with
-  `publish.py`. Strava and Apple Health hold no exercises or weights. Ben doesn't want a page for Other.
+  `publish.py`. Years before 2026 have days but no minutes, because the published data doesn't include them (his Mac's Apple Health export does). Strava and Apple Health hold no exercises or weights. Ben doesn't want a page for Other.
+- **All / 2025 / 2026 switch**, opening on 2026 (Ben's request, copied from Climbing): Skiing, Running, Hiking, Biking, Lifting, Flights and Concerts. All goes back to 2023, or 2017 for
+  Flights and Concerts, with one chart row per year; those rows replaced the year-by-year tables. `views()` and `chart()` in `sports.py` write every view into the page, `_tools/log.js` switches and runs the slider.
+  Movies, Music and Books don't have it: the published data only covers their 2026 lists. `_tools/concerts.js` replaces the copy `publish.py` makes.
+- `_tools/past.json` is 2023 to 2025 from Strava (ski, run, hike, ride), with `tracks_past.json` and `maps_past.json` beside the 2026 files. Names cleaned like 2026; plain "Afternoon Run" titles became "Boulder run".
+  `sports.py` stops if any year differs from the Activities page. Elevations are from terrain data. Nine December 2025 ski days had no vertical on Strava, so it's worked out from terrain too. 25 ski days never reached Strava and aren't drawn.
+  Ben lived elsewhere before 2025: that address and a repeated start in Delaware have their own hidden circles in the tracks.
 - **Keep the sport and Flights pages short** (Ben found them too busy, Dec 2026). Each has its totals, the map, the weekly chart, and one or two things only that
-  page has. Records, distance-and-climbing dots, monthly bars, weekdays, airlines and airports were cut on purpose; don't bring them back. Notes are one short line.
+  page has. Records, year-by-year tables, distance-and-climbing dots, monthly bars, weekdays, airlines and airports were cut on purpose; don't bring them back. Notes are one short line.
 - `sports.py` ends by adding `?v=<hash>` to every tracker stylesheet and script. Without it a browser pairs a new page with an old cached file, which broke the maps on Ben's
   Mac on Dec 24 2026. `live.sh` also sends `Cache-Control: no-cache`; `serve.sh` doesn't.
-- Skiing, Running, Hiking, Biking and Lifting share `_tools/log.css`; Running, Hiking and Biking share `_tools/route.js`; edit files in `_tools/`, not the copies in `trackers/assets/`.
+- The sport pages, Books and Flights share `_tools/log.css`; all with a slider share `_tools/log.js`, and the four with maps share `_tools/sport.js`; edit files in `_tools/`, not the copies in `trackers/assets/`.
 - Look: Ben picked "matches the site" (look C) for the first four. A and B live on in the drafts.
 - Books data: `_tools/books_2026.json`, typed from what Ben pasted from Goodreads: title, author, cover, stars, date finished (month only if that's all there is).
   **No reviews**: Ben said just the rating. Covers are 480x725 WebP in `images/trackers/books/`, from
   `books.google.com/books/content?id=<volume id>&printsec=frontcover&img=1&zoom=1&fife=w800`; look at each one, since some editions return a blank or a different book.
 - Flights data: `_tools/flights.json`, every flight since June 2017 from the "My flights" dashboard Claude built out of his Gmail in Dec 2026. That source also has confirmation
   codes, fares, seats, notes and future flights. **None of those may be committed.** Add a trip only after Ben is home, then move `through`. The Dec 23 2026 to Jan 1 2027 Hawaii trip was canceled, and its six flights were removed from that dashboard too. Dates before 2026 are month only.
-  The page is about 2026 like the others (Ben asked); earlier years appear only in Year by year.
+  The page opens on 2026 like the others (Ben asked). Views with earlier years chart by month, since those dates are month only.
   `land` is the Natural Earth coastline, already projected; `sky()` in `sports.py` puts airports and routes in the same projection.
 - Music comes from `_src/lastfm.csv` (his Last.fm export, December 2015 on) through `_src/music.py`, which
   `publish.py` imports. Only totals ship: no username, no play log. To refresh it, replace the CSV. Any artist
@@ -698,7 +704,7 @@ month headers). Say clearly when that's what happened.
 ## Constraints and gotchas
 
 ### GitHub Pages
-**1GB published-site limit, hard.** Currently **~710MB tracked (~71%)** as of Dec 2026. Every new collection
+**1GB published-site limit, hard.** Currently **~735MB tracked (~72%)** as of Dec 2026. Every new collection
 adds roughly 10–25MB. The xl tier was only approved after correcting an earlier overestimate
 of repo size — don't add a tier without checking the budget.
 

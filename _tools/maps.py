@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Draws the map behind each run, hike, ride and ski day on the sport pages.
 
-Input:  _tools/tracks_2026.json, encoded polylines by outing. Home is already cut out of it: never add raw Strava tracks.
-Output: images/trackers/maps/<outing>.webp and _tools/maps_2026.json (the route in the image's own coordinates).
+Input:  _tools/tracks_2026.json and tracks_past.json (2023 to 2025), encoded polylines by outing. Home is already cut out of it: never add raw Strava tracks.
+Output: images/trackers/maps/<outing>.webp and _tools/maps_2026.json, maps_past.json (the route in the image's own coordinates).
 Needs:  python3 -m pip install --user numpy pillow polyline pyarrow shapely, plus network.
 Run:    python3 _tools/maps.py            only outings without an image
         python3 _tools/maps.py --all      redraw everything
@@ -168,14 +168,17 @@ def draw(key, parts, segs, water):
     return {'d': down, 'up': up}
 
 if __name__ == '__main__':
-    T = {k: [polyline.decode(s) for s in v] for k, v in json.load(open(os.path.join(HERE, 'tracks_2026.json'))).items()}
-    os.makedirs(OUT, exist_ok=True); mj = os.path.join(HERE, 'maps_2026.json')
-    M = json.load(open(mj)) if os.path.exists(mj) else {}
+    sets = {n: json.load(open(os.path.join(HERE, 'tracks_%s.json' % n))) for n in ('2026', 'past')}      # past is 2023 to 2025
+    T = {k: [polyline.decode(s) for s in v] for d in sets.values() for k, v in d.items()}
+    os.makedirs(OUT, exist_ok=True); M = {}
+    for n in sets:
+        mj = os.path.join(HERE, 'maps_%s.json' % n)
+        if os.path.exists(mj): M.update(json.load(open(mj)))
     only = [a for a in sys.argv[1:] if not a.startswith('-')]
     todo = [k for k in T if (k in only if only else '--all' in sys.argv or k not in M or not os.path.exists(os.path.join(OUT, k + '.webp')))]
     if not todo: sys.exit('nothing to draw')
     segs, water = overture([box(frame(T[k])) for k in todo]); print(len(todo), 'maps;', len(segs), 'roads and trails,', len(water), 'waters', flush=True)
     with ThreadPoolExecutor(4) as ex:
         for k, r in zip(todo, ex.map(lambda k: draw(k, T[k], segs, water), todo)): M[k] = r
-    json.dump({k: M[k] for k in T if k in M}, open(mj, 'w'), indent=0)
+    for n, d in sets.items(): json.dump({k: M[k] for k in d if k in M}, open(os.path.join(HERE, 'maps_%s.json' % n), 'w'), indent=0)
     print('%.1f MB of images' % (sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)) / 1e6))

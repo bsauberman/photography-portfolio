@@ -1,18 +1,45 @@
-// Lift log: select a block, or step through with the slider, to read one session.
-(function(){
-  var $=function(i){return document.getElementById(i)},marks=document.querySelectorAll('.bars [data-i]'),i=DAYS.length-1;
-  function show(n){
-    i=Math.max(0,Math.min(DAYS.length-1,n));var x=DAYS[i];
-    $('dDate').textContent=new Date(x.d+'T12:00').toLocaleDateString('en-US',{weekday:'long'});
-    $('dName').textContent=new Date(x.d+'T12:00').toLocaleDateString('en-US',{month:'long',day:'numeric'});
-    $('dSum').textContent=x.m+' minutes  ·  '+x.w;
-    $('pos').textContent=(i+1)+' / '+DAYS.length;$('range').value=i;
-    $('range').setAttribute('aria-valuetext',$('dName').textContent+', '+x.m+' minutes');
-    $('prev').disabled=i===0;$('next').disabled=i===DAYS.length-1;
-    marks.forEach(function(b){b.classList.toggle('on',+b.dataset.i===i)});
+// Shared by the pages with a slider: the All / 2025 / 2026 switch, and one entry at a time.
+// DAYS is every entry, oldest first: d date (or just the month), n name, t details. draw(entry, neighbors) does the rest of the page.
+function logPage(draw){
+  var $=function(i){return document.getElementById(i)},marks=document.querySelectorAll('.bars [data-i]'),years=document.querySelectorAll('[data-year]'),list=[],at=0,lit=[];
+  var calm=matchMedia('(prefers-reduced-motion:reduce)').matches,by={};
+  marks.forEach(function(b){(by[b.dataset.i]=by[b.dataset.i]||[]).push(b);b.onclick=function(){show(list.indexOf(+b.dataset.i));
+    if(!$('day').contains(b))$('day').scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})}});
+  function when(x,all){
+    var o=x.d.length>7?{weekday:'long',month:'long',day:'numeric'}:{month:'long'};if(all||x.d<'2026')o.year='numeric';
+    return new Date((x.d+'-01').slice(0,10)+'T12:00').toLocaleDateString('en-US',o);
   }
-  $('prev').onclick=function(){show(i-1)};$('next').onclick=function(){show(i+1)};
+  function show(n){
+    at=Math.max(0,Math.min(list.length-1,n));var x=DAYS[list[at]],r=$('range');
+    $('dDate').textContent=when(x,year==='all');$('dName').textContent=x.n;$('dSum').textContent=x.t;
+    draw(x,[DAYS[list[at-1]],DAYS[list[at+1]]]);
+    $('pos').textContent=(at+1)+' / '+list.length;r.value=at;r.setAttribute('aria-valuetext',x.n+', '+$('dDate').textContent);
+    $('prev').disabled=at===0;$('next').disabled=at===list.length-1;
+    lit.forEach(function(b){b.classList.remove('on')});lit=by[list[at]]||[];lit.forEach(function(b){b.classList.add('on')});
+  }
+  var year;
+  function pick(y){
+    year=y;list=[];DAYS.forEach(function(x,i){if(y==='all'||x.d.slice(0,4)===y)list.push(i)});
+    document.querySelectorAll('[data-v]').forEach(function(e){e.hidden=e.dataset.v!==y});
+    years.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.year===y)});
+    $('range').max=list.length-1;logPage.year=y;room();show(list.length-1);
+  }
+  // Keep room for the longest name, so the map and slider hold still while sliding.
+  function room(){
+    var d=$('day').querySelector('.dh'),c=d.cloneNode(true),h=c.querySelector('h2'),u=c.querySelector('#dSum'),a=0,b=0,seen={};
+    d.style.removeProperty('--nh');d.style.removeProperty('--sh');
+    c.style.cssText='position:absolute;visibility:hidden;left:0;right:0';c.setAttribute('aria-hidden','true');d.parentNode.style.position='relative';d.parentNode.appendChild(c);
+    c.querySelector('#dDate').textContent='Wednesday, September 28, 2026';
+    var L=list.map(function(i){return DAYS[i]}),long=function(k){return L.slice().sort(function(p,q){return q[k].length-p[k].length}).slice(0,40)};
+    long('n').forEach(function(x){h.textContent=x.n;a=Math.max(a,Math.ceil(h.parentNode.getBoundingClientRect().height))});
+    long('t').forEach(function(x){u.textContent=x.t;b=Math.max(b,Math.ceil(u.getBoundingClientRect().height))});
+    d.style.setProperty('--nh',a+'px');d.style.setProperty('--sh',b+'px');c.remove();
+  }
+  $('prev').onclick=function(){show(at-1)};$('next').onclick=function(){show(at+1)};
   $('range').oninput=function(){show(+this.value)};
-  marks.forEach(function(b){b.onclick=function(){show(+b.dataset.i)}});
-  show(i);
-})();
+  years.forEach(function(b){b.onclick=function(){if(b.dataset.year!==year)pick(b.dataset.year)}});
+  pick('2026');
+  addEventListener('resize',room);if(document.fonts)document.fonts.ready.then(room);
+  return {show:function(i){show(list.indexOf(i))},now:function(){return list[at]},list:function(){return list}};
+}
+logPage(function(x){document.getElementById('dDate').textContent=new Date(x.d+'T12:00').toLocaleDateString('en-US',{weekday:'long'})+(x.d<'2026'||logPage.year==='all'?', '+x.d.slice(0,4):'')});
