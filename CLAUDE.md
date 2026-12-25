@@ -203,7 +203,7 @@ the default is that they don't.
 - The year page opens Activities with "Calendar", the 2026 strip of the Activities page's calendar at full width, linking to the top of that page. `sports.py` adds it and
   removes the all-sports hours graph `publish.py` writes there (both Ben's requests).
 - Year-page graphs are colored (Ben's request) with each tracker page's own colors from `--pin1..8`: activities by
-  sport, concerts by genre. On the Climbing page, "Pitches by week" is by grade (Ben asked, in place of onsight, redpoint or fall).
+  sport, flights by destination. On the Climbing page, "Pitches by week" is by grade (Ben asked, in place of onsight, redpoint or fall).
 - The Activities page's headline and four-year chart count **hours, all sports** (Ben's call: feet felt arbitrary and left out skiing).
   Climbing hours come from Apple Health, then Strava after that export ends; they are whole sessions, while runs,
   hikes and rides are moving time.  June 9 2025 (climbing)
@@ -214,6 +214,8 @@ the default is that they don't.
 - **`/trackers/` is the latest year's page itself**, not an index of years (Ben asked for that). It has
   the same content as `/trackers/2026/`. A new year is a new folder; once there are two, add links
   between years to the bar. `publish.py` has 2026 written into it.
+- **The year page's Concerts row is artist photos in order, grouped by month** (Ben: dots on a timeline looked silly with so few shows). `gigs()` in `sports.py`. Photos come from the Music page, or from `images/trackers/artists/` for artists that page doesn't have,
+  named like `chris-stapleton.webp`; a 2026 show with no photo stops the script. In a cloud session, `i.scdn.co/image/<id>` serves the image the oembed link names. Only the Music and Flights rows line up with the months, so only they carry the month labels.
 - The year page's poster strip copies the one that opens the Movies page: even slices in watch order,
   one poster open (The Odyssey first), slide across to open another. Ben rejected two date-placed versions, one
   with gaps and one with uneven widths. It doesn't line up with the month labels, so the caption says

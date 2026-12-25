@@ -322,7 +322,10 @@ YEAR_CSS = """
 @media(max-width:640px){.bk{grid-template-columns:1fr}}
 .subs{display:grid;grid-template-columns:repeat(3,1fr);gap:36px clamp(28px,4vw,56px);padding:4px 0 20px}.sub{display:block;color:inherit;text-decoration:none}
 .sub header{display:flex;justify-content:space-between;align-items:baseline}.sub h3{font:300 24px/1.1 var(--font-display)}.sub h3 i{display:inline-block;width:9px;height:9px;margin-right:10px;vertical-align:.12em;background:var(--c)}.sub:hover h3 span{font-style:italic}.sub:focus-visible{outline:1px solid var(--s-text);outline-offset:6px}
-.sub p{font-size:13px;color:var(--s-dim)}.sub>p{margin-top:4px}.sub .ax{position:relative;margin-top:16px;padding-left:34px}.sub svg{display:block;width:100%;height:76px;overflow:visible}.sub .ax b{position:absolute;left:0;top:0;font-weight:400;font-size:11px;line-height:1;color:var(--s-dim);transform:translateY(-50%)}.sub .ax b:nth-of-type(2){top:38px}.sub .ax b:nth-of-type(3){top:76px}.sub .ax div{display:grid;grid-template-columns:repeat(12,1fr);margin-top:6px;font-size:11px;line-height:1.3;color:var(--s-dim)}.subs+.nt{font-size:13px;color:var(--s-dim);padding-bottom:12px}.row.main{padding-bottom:26px}
+.sub p{font-size:13px;color:var(--s-dim)}.sub>p{margin-top:4px}.sub .ax{position:relative;margin-top:16px;padding-left:34px}.sub svg{display:block;width:100%;height:76px;overflow:visible}.sub .ax b{position:absolute;left:0;top:0;font-weight:400;font-size:11px;line-height:1;color:var(--s-dim);transform:translateY(-50%)}.sub .ax b:nth-of-type(2){top:38px}.sub .ax b:nth-of-type(3){top:76px}.sub .ax div{display:grid;grid-template-columns:repeat(12,1fr);margin-top:6px;font-size:11px;line-height:1.3;color:var(--s-dim)}.subs+.nt{font-size:13px;color:var(--s-dim);padding-bottom:12px}.row.main{padding-bottom:26px}.cat+.row{margin-top:28px}.mo.in{margin:0;padding-bottom:10px}
+.gigs{display:flex;gap:16px}.gigs h4{font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--s-faint);margin-bottom:10px}.gigs>div>div{display:flex;gap:3px}.gigs figure{flex:1 1 0;min-width:0;margin:0}
+.gigs img{display:block;width:100%;aspect-ratio:1/2;object-fit:cover}.gigs figcaption{margin-top:9px;padding-right:4px;font-size:12px;line-height:1.35;color:var(--s-dim)}.gigs b{display:block;font-weight:400;color:var(--s-text)}
+@media(max-width:860px){.gigs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 5px}.gigs>div,.gigs>div>div{display:contents}.gigs h4{display:none}.gigs img{aspect-ratio:3/4}.gigs figcaption{font-size:11px;overflow-wrap:break-word}}
 @media(max-width:860px){.subs{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.subs{grid-template-columns:1fr;gap:26px}}
 .cal{position:relative}
 .cal i{aspect-ratio:1;background:var(--c,var(--s-soft))}.cal i.one{background:var(--one)}.cal i.off{background:var(--s-soft)}.cal i:hover{background:var(--s-text)}
@@ -1029,12 +1032,27 @@ def wk(m):
     say = ['{0:%a}: '.format(d) + x for d in L for x in said.get((str(d), k), [])]
     return H(head, *(['%.1f hours of %s' % (t, k.lower())] + say if say else ['No ' + k.lower()]))
 SH = json.JSONDecoder().raw_decode(*(lambda s: (s, s.index('const SHOWS=') + 12))(rd(T, '2026/concerts/index.html')))[0]
-show_ = {html.escape(x['act']): H(x['act'], nice(x['d']), '%s, %s' % (x['venue'], x['state']), 'With ' + ', '.join(x['op'][:5]) + (' and %d more' % (len(x['op']) - 5) if len(x['op']) > 5 else '') if x['op'] else '', 'Festival day' if x['fest'] else '') for x in SH if x['y'] == '2026'}
+def gig(x, up):                                         # one show: the artist's photo, name and day
+    f = re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFD', x['act'].lower()).encode('ascii', 'ignore').decode()).strip('-') + '.webp'
+    src = '%strackers/2026/music/artists/' % up if os.path.exists(os.path.join(T, '2026/music/artists', f)) else '%simages/trackers/artists/' % up
+    assert os.path.exists(os.path.join(ROOT, src[len(up):], f)), 'no photo of ' + x['act']
+    d = dt.date.fromisoformat(x['d'])
+    return '<figure%s><img src="%s%s" alt="" loading="lazy"><figcaption><b>%s</b>%s</figcaption></figure>' % (
+        H(x['act'], nice(x['d']), '%s, %s' % (x['venue'], x['state']), 'With ' + ', '.join(x['op'][:5]) + (' and %d more' % (len(x['op']) - 5) if len(x['op']) > 5 else '') if x['op'] else '', 'Festival day' if x['fest'] else '', 'A favorite' if x['fav'] else ''), src, f, html.escape(x['act']), '{0:%b} {0.day}'.format(d))
+def gigs(up):                                           # 2026's shows in order, grouped by month (Ben: dots on a timeline looked silly with so few)
+    by = {}
+    for x in SH:
+        if x['y'] == '2026': by.setdefault(x['d'][5:7], []).append(x)
+    return '<div class="gigs">%s</div>' % ''.join('<div style="flex:%d %d %dpx"><h4>%s</h4><div>%s</div></div>' % (len(L), len(L), 3 * len(L) - 3, MON[int(m) - 1][:3], ''.join(gig(x, up) for x in L)) for m, L in sorted(by.items()))
+import unicodedata
 MON = 'January February March April May June July August September October November December'.split()
-for f in ('index.html', '2026/index.html'):
+for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = re.sub(r' data-k="(\w+) (\d+)"', wk, rd(T, f))
-    i = s.index('<div class="dots">'); j = s.index('</div>', i)
-    s = s[:i] + re.sub(r' title="([^"]*)"', lambda m: show_[html.escape(html.unescape(m[1]))], s[i:j]) + s[j:]
+    s, n = re.subn(r'(<a class="row" href="[^"]*concerts/"><header>.*?</header>).*?</a>', lambda m: m[1] + gigs(up) + '</a>', s, flags=re.S); assert n == 1
+    s = re.sub(r'(id="content">Content</h2>\n)<div class="mo".*?</div>\n', r'\1', s, flags=re.S)      # only the rows that line up with the months get them
+    s = re.sub(r'<div class="mo in".*?</div>', '', s, flags=re.S)
+    for k in ('music', 'flights'):
+        s, n = re.subn(r'(<a class="row" href="[^"]*%s/"><header>.*?</header>)' % k, lambda m: m[1] + '<div class="mo in" aria-hidden="true">%s</div>' % ''.join('<span>%s</span>' % m[:3] for m in MON), s, flags=re.S); assert n == 1
     i = s.index('<div class="mt">'); j = s.index('</a>', i); at_ = [0]
     def month(m):
         a = at_[0]; at_[0] += int(m[1]); return '<div style="grid-column:span %s"%s><img src="%s" alt="%s"' % (m[1], H(' and '.join(MON[a:at_[0]]) if at_[0] - a < 3 else MON[a] + ' to ' + MON[at_[0] - 1], html.unescape(m[3]) + ', my most played'), m[2], m[3])
