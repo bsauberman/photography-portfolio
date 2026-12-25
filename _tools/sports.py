@@ -262,9 +262,9 @@ def band(g):                                         # plain 5.10 counts as 5.10
     return 0 if n < 8 else 1 if n < 10 else 4 if n > 10 else 3 if l in ('c', 'd') else 2
 assert len(CLIMBS) == cmp_['climb_pitches']['y2026'], len(CLIMBS)
 for x in CLIMBS: x['date'], x['one'], x['band'] = x['Date'], 1, band(x['Grade'])
-CLIMBS.sort(key=lambda x: (week(x['date']), x['band'])); weekly(CLIMBS, 'one')
+weekly(CLIMBS, 'one')
 crects = svgrow(CLIMBS, lambda x: '--k%d' % x['band'])
-ckey = '<div class="key">' + ''.join('<span><i style="background:var(--k%d)"></i>%s</span>' % (i, n) for i, n in enumerate(GKIND)) + '</div>'
+ckey = '<div class="key">' + ''.join('<span><i style="background:var(--k%d)"></i>%s</span>' % (i, n) for i, n in enumerate(GKIND)) + '<span class="nt">Each stack is a week. One block per pitch, in the order I logged them, first at the bottom.</span></div>'
 
 # Hours by sport, stacked, one point every three days (same drawing as publish.py)
 SPORTS = [('Climbing', '--pin5'), ('Hiking', '--pin2'), ('Running', '--pin1'), ('Skiing', '--pin3'), ('Biking', '--pin4'), ('Lifting', '--pin6'), ('Other', '--s-faint')]
@@ -300,7 +300,7 @@ YEAR_CSS = """
 .bk{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 36px}.bk div{display:flex;gap:18px;align-items:flex-end}.bk img{flex:none;width:clamp(84px,9.5vw,120px);height:auto;display:block}
 .bk b{display:block;font:300 clamp(21px,2.2vw,26px)/1.12 var(--font-display);color:var(--s-text);margin-bottom:4px}.bk span{font-size:13px;color:var(--s-dim)}.bk .st{display:block;margin-top:6px;font-size:14px;letter-spacing:.12em;color:var(--s-text)}.bk .st i{font-style:normal;color:var(--s-line)}
 @media(max-width:640px){.bk{grid-template-columns:1fr}}
-.cal{position:relative}.cal .tip{position:absolute;z-index:2;width:max-content;max-width:min(320px,100%);padding:9px 13px 10px;background:var(--s-text);color:var(--s-bg);font-size:13px;line-height:1.5;pointer-events:none}.cal .tip[hidden]{display:none}.cal .tip span{display:block}.cal .tip span:first-child{opacity:.65;font-size:12px}
+.row .key .nt{flex-basis:100%}.cal{position:relative}.cal .tip{position:absolute;z-index:2;width:max-content;max-width:min(320px,100%);padding:9px 13px 10px;background:var(--s-text);color:var(--s-bg);font-size:13px;line-height:1.5;pointer-events:none}.cal .tip[hidden]{display:none}.cal .tip span{display:block}.cal .tip span:first-child{opacity:.65;font-size:12px}
 .cal i{aspect-ratio:1;background:var(--c,var(--s-soft))}.cal i:hover{background:var(--s-text)}
 """
 css = rd(T, 'assets/year.css').split('\n/* Activities and Content groups')[0].rstrip('\n')

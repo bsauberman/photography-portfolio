@@ -198,7 +198,7 @@ the default is that they don't.
 - The year page opens Activities with "Calendar", the 2026 strip of the Activities page's calendar at full width, linking to the top of that page. `sports.py` adds it and
   removes the all-sports hours graph `publish.py` writes there (both Ben's requests).
 - Year-page graphs are colored (Ben's request) with each tracker page's own colors from `--pin1..8`: activities by
-  sport, climbing by grade (Ben asked, in place of onsight, redpoint or fall), concerts by genre.
+  sport, climbing by grade (Ben asked, in place of onsight, redpoint or fall), each week's pitches stacked in his spreadsheet's order, not sorted by grade, concerts by genre.
 - The Activities page's headline and four-year chart count **hours, all sports** (Ben's call: feet felt arbitrary and left out skiing).
   Climbing hours come from Apple Health, then Strava after that export ends; they are whole sessions, while runs,
   hikes and rides are moving time.  June 9 2025 (climbing)
