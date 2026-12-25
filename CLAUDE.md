@@ -142,7 +142,8 @@ the default is that they don't.
   to every Activities total. If it reaches Strava and `publish.py` picks it up, the script won't add it twice, but replace the JSON entry with Strava's numbers.
 - Biking data: `_tools/biking_2026.json`, one entry per 2026 ride from Strava, cleaned by hand like running, plus `past` with 2023-2025 road and
   gravel totals. Ben asked for three categories: road, gravel, mountain. Mountain is Strava's type or "MTB"/"mountain bike" in the name; gravel is
-  Strava's type or "gravel" in the name; the rest is road. E-bike rides appear only in the year-by-year table. `sports.py` also splits
+  Strava's type or "gravel" in the name; the rest is road, except Route 41 from El Chaltén,
+  set to gravel by hand because the road is mostly unpaved. After changing a `kind`, rerun `publish.py` first so the Activities rows are split again. E-bike rides appear only in the year-by-year table. `sports.py` also splits
   "Road and gravel" into two rows on the Activities page, and stops if the parts don't add up to the old totals.
 - The sport graphs are **52 weekly columns, stacked, one block per outing** (`weekly()` in `sports.py`). Ben didn't like the thin daily bars they
   replaced. The year page's Climbing row comes out of `publish.py` as thin bars and `sports.py` regroups it by week.
