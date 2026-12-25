@@ -129,7 +129,7 @@ prints any friend's name still present. The remaining hits should all be artists
 films or places; read them before committing. Ben hasn't ruled on whether names may show, so
 the default is that they don't.
 
-- **Two categories, Activities and Content** (Ben's structure): Activities is the all-sports page plus Climbing, Skiing, Running, Hiking, Biking and Lifting; Content is Concerts, Movies, Music, Books and Flights (Ben didn't say where Flights goes). The bar, both year pages and
+- **Two categories, Activities and Content** (Ben's structure): Activities is the all-sports page plus Climbing, Skiing, Running, Hiking, Biking and Lifting; Content is Concerts, Movies, Music, Books and Flights (Ben confirmed Flights belongs here). The bar, both year pages and
   the seven newer pages come from `_tools/sports.py` (committed, safe to run twice, holds no private data).
 - Skiing data: `_tools/ski_2026.json`, one entry per 2026 ski day from Strava (altitude, runs, top speed; no names or notes). Totals
   are Slopes plus four December days (12, 13, 17, 22) worked out from Strava altitude. Against Slopes on the other 30 days that
@@ -163,7 +163,7 @@ the default is that they don't.
 - Books data: `_tools/books_2026.json`, typed from what Ben pasted from Goodreads: title, author, stars, date finished (month only if that's all there is).
   **No reviews**: Ben said just the rating.
 - Flights data: `_tools/flights.json`, every flight since June 2017 from the "My flights" dashboard Claude built out of his Gmail in Dec 2026. That source also has confirmation
-  codes, fares, seats, notes and future flights. **None of those may be committed.** Add a trip only after Ben is home, then move `through`. Dates before 2026 are month only.
+  codes, fares, seats, notes and future flights. **None of those may be committed.** Add a trip only after Ben is home, then move `through`. The Dec 23 2026 to Jan 1 2027 Hawaii trip was canceled, so its six flights never get added, though the dashboard still lists them. Dates before 2026 are month only.
   `land` is the Natural Earth coastline, already projected; `sky()` in `sports.py` puts airports and routes in the same projection.
 - Music comes from `_src/lastfm.csv` (his Last.fm export, December 2015 on) through `_src/music.py`, which
   `publish.py` imports. Only totals ship: no username, no play log. To refresh it, replace the CSV. Any artist
