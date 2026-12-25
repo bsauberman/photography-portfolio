@@ -261,3 +261,5 @@ section h2{font-weight:300;font-size:clamp(30px,4vw,42px);letter-spacing:0}
 .session{--bg:var(--s-text)}
 :root,:root[data-theme="light"],:root[data-theme="dark"]{--warn:var(--s-pin)}:root{--s-pin:#b5603c}:root[data-theme="dark"]{--s-pin:#cf7a55}
 .hl.accent .v{color:var(--fg)}
+/* years without pitches (_tools/sports.py) */
+.nolog #latest,.nolog .panel:has(canvas),.nolog .panel:has(#areas),.nolog .panel:has(#favs){display:none}.toggle{flex-wrap:wrap}

@@ -22,6 +22,9 @@ def sub1(s, old, new):
 
 SKI = json.loads(rd(HERE, 'ski_2026.json'))
 DAYS, ADD = SKI['days'], SKI['strava_added']
+EARLY = json.loads(rd(HERE, 'early.json'))              # before Strava: Garmin runs, Apple Watch hikes and lifts, and ski days in late 2022
+SLOPES = {(x['date'], x['mountain']): x for x in json.loads(rd(HERE, 'slopes.json'))}      # what Slopes says about each ski day
+for x in DAYS: x.update({k: v for k, v in SLOPES.get((x['date'], x['mountain']), {}).items() if k in ('runs', 'vert', 'mph')})
 RUNS = json.loads(rd(HERE, 'running_2026.json'))
 HIKES = json.loads(rd(HERE, 'hiking_2026.json'))
 BIKE = json.loads(rd(HERE, 'biking_2026.json'))
@@ -405,11 +408,14 @@ one = lambda n: '%.1f' % n
 MO = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 months = ''.join('<span>%s</span>' % m for m in MO)
 
-# ---------- The All / 2025 / 2026 switch, the same as Climbing's ----------
-# Each page holds all three views and shows one. assets/log.js does the switching and the slider.
-VIEWS = ('all', '2025', '2026')
+# ---------- The switch between years, the same as Climbing's ----------
+# Each page holds every view and shows one. assets/log.js does the switching and the slider. use() says which years a page has.
+VIEWS = ()
+def use(*years):
+    global VIEWS
+    VIEWS = ('all',) + tuple(str(y) for y in years)
 SWITCH_CSS = rd(HERE, 'log.css').split('/* switch */\n')[1].split('/* end */')[0]
-YEARS = ('2026', '2025', '2024', '2023')
+YEARS = ('2026', '2025', '2024', '2023')               # what the Activities page covers
 PAST = json.loads(rd(HERE, 'past.json'))                # 2023 to 2025, from Strava
 inview = lambda L, v: [x for x in L if v == 'all' or x['date'][:4] == v]
 def top(title):
@@ -431,13 +437,13 @@ def stack(L, size, slot, n):
         return ''.join('<button type="button" data-i="%d" style="left:%.3f%%;bottom:%.2f%%;height:%.2f%%;--c:var(%s)" title="%s" aria-label="%s"></button>' % (
             x['i'], s / n * 100, b / top * 100, h / top * 100, color(x), html.escape(label(x)), html.escape(label(x))) for x, s, b, h in put)
     return max(at.values(), default=0), draw
-def chart(L, size, color, label, total, years=YEARS, bymonth=lambda v: False):      # size(x, view)
+def chart(L, size, color, label, total, bymonth=lambda v: False):      # size(x, view)
     def view(v):
         n, slot = (12, lambda d: int(d[5:7]) - 1) if bymonth(v) else (52, week); w = ' m' if bymonth(v) else ''
         if v != 'all':
             t, draw = stack(inview(L, v), lambda x: size(x, v), slot, n)
             return '<div class="bars%s">%s</div><div class="mo" aria-hidden="true">%s</div>' % (w, draw(t, color, label), months)
-        rows = [(y, stack(inview(L, y), lambda x: size(x, v), slot, n)) for y in years]; t = max(r[1][0] for r in rows)
+        rows = [(y, stack(inview(L, y), lambda x: size(x, v), slot, n)) for y in VIEWS[:0:-1]]; t = max(r[1][0] for r in rows)
         return '<div class="yrs">%s<b></b><div class="mo" aria-hidden="true">%s</div><span></span></div>' % (''.join(
             '<b>%s</b><div class="bars%s">%s</div><span>%s</span>' % (y, w, d(t, color, label), total(y)) for y, (_, d) in rows), months)
     return views(view)
@@ -452,8 +458,9 @@ def check(L, pre, unit='mi', key='miles'):              # each year has to agree
         assert got[0] == want[0] and abs(got[1] - want[1]) < 1.5 * (unit == 'ft') + .11, (pre, y, got, want)
 ABROAD = {'Canada', 'Slovenia', 'South Korea', 'Argentina', 'Switzerland'}
 def spots(L):
-    r = {x['place'].split(', ')[-1] for x in L} - {'Indoors'}; a = len(r & ABROAD)
-    return '%d days, %d states%s' % (len({x['date'] for x in L}), len(r) - a, ', %d countries' % (a + 1) if a else '')
+    r = {x['place'].split(', ')[-1] for x in L if x['place']} - {'Indoors'}; a = len(r & ABROAD)
+    if not r: return '%d days' % len({x['date'] for x in L})
+    return ('%d days, %d states%s' % (len({x['date'] for x in L}), len(r) - a, ', %d countries' % (a + 1) if a else '')).replace(' 1 states', ' 1 state')
 def dump(L): return json.dumps(L, ensure_ascii=False, separators=(',', ':'))
 def barlist(L, wide='', color=lambda n: '--s-text'):                                # (name, value, text)
     return ''.join('<div class="mt one%s"><span>%s</span><div><i style="width:%.2f%%;background:var(%s)"></i></div><b>%s</b></div>' % (wide, html.escape(n), x / L[0][1] * 100, color(n), t) for n, x, t in L)
@@ -467,28 +474,43 @@ def drops(a, th=100):                                   # feet skied: every drop
             v += hi - lo if hi - lo > th else 0; hi = lo = x
         if x > hi and hi - lo <= th: hi = lo = x
     return v + (hi - lo if hi - lo > th else 0)
-for x in DAYS: x['vert'] = round(sum(drops(a) for a in x['ft'])); x['elev'] = [min(sum(x['ft'], [])), max(sum(x['ft'], []))]
-SKIED = dated(PAST['ski'] + DAYS)
-shade = lambda d: hill(d['mountain'])
+for x in DAYS: x.setdefault('vert', round(sum(drops(a) for a in x['ft']))); x['elev'] = [min(sum(x['ft'], [])), max(sum(x['ft'], []))]
+for x in PAST['ski']: x.update({k: v for k, v in SLOPES[x['date'], x['mountain']].items() if k in ('runs', 'vert', 'mph')})
+SKIED = PAST['ski'] + DAYS
+have = {(x['date'], x['mountain']) for x in SKIED}
+SKIED += [dict(x, elev=None) for k, x in SLOPES.items() if k not in have]            # in Slopes, never on Strava
+have = {x['date'] for x in SKIED}
+SKIED += [dict(date=c['date'], mountain=None, vert=None, elev=None) for c in D['calendar'] if 'Skiing' in c['what'].split(' · ') and c['date'] not in have and c['date'] != '2024-05-15']      # only on the watch; May 15 2024 is one off-piste run the Activities page doesn't count either
+SKIED = dated(SKIED); use(2023, 2024, 2025, 2026)
+for y in YEARS:
+    l = [x for x in inview(SKIED, y)]
+    assert len({x['date'] for x in l}) == cmp_['ski_days']['y' + y], y
+    for k, c in (('runs', 'ski_runs'), ('vert', 'ski_vert')):      # 2026 has four December days worked out from Strava, by a slightly different method
+        assert abs(sum(x.get(k) or 0 for x in l) - cmp_[c]['y' + y]) <= (0 if y != '2026' else 4 if k == 'runs' else 1500), (y, k, sum(x.get(k) or 0 for x in l), cmp_[c]['y' + y])
+shade = lambda d: hill(d['mountain']) if d['mountain'] else '--s-faint'
 seasons = {}
 for c in D['calendar']:
     if 'Skiing' in c['what'].split(' · '):
         d = dt.date.fromisoformat(c['date']); y = d.year if d.month >= 9 else d.year - 1
         seasons.setdefault(y, []).append(d)
+seasons[2022] = [dt.date.fromisoformat(d) for d in EARLY['ski_days']] + seasons[2022]
 SPAN = 273                                          # Oct 1 to Jun 30
 def season(y):
     ds = sorted(seasons[y])
     assert ds[0] >= dt.date(y, 10, 1) and (ds[-1] - dt.date(y, 10, 1)).days < SPAN, ds
     ticks = ''.join('<i style="left:%.2f%%" title="%s"></i>' % ((d - dt.date(y, 10, 1)).days / SPAN * 100, '{0:%B} {0.day}, {0.year}'.format(d)) for d in ds)
-    note = ' so far' if y == max(seasons) else ' from January' if y == min(seasons) else ''
+    note = ' so far' if y == max(seasons) else ''
     return '<div class="sn"><span>%d–%02d</span><div>%s</div><b>%d<small>%s</small></b></div>' % (y, (y + 1) % 100, ticks, len(ds), note)
 smonths = ''.join('<span style="left:%.2f%%">%s</span>' % (o / SPAN * 100, m) for o, m in ((0, 'Oct'), (31, 'Nov'), (61, 'Dec'), (92, 'Jan'), (123, 'Feb'), (151, 'Mar'), (182, 'Apr'), (212, 'May'), (243, 'Jun')))
 def skitot(v):
     n, home = len(resorts(v)), sum(r[0] not in NOT_COLORADO for r in resorts(v)); d = total_('ski_days', v)
     return tot([('Runs', fmt(total_('ski_runs', v)), '%d days on snow' % d), ('Vertical feet', fmt(total_('ski_vert', v)), '≈ %.1f Everests, all downhill' % (total_('ski_vert', v) / 29032)),
                 ('Miles', fmt(total_('ski_mi', v)), '%.0f a day on average' % (total_('ski_mi', v) / d)), ('Mountains', n, '%d in Colorado, %d elsewhere' % (home, n - home))])
-undrawn = total_('ski_days', 'all') - len({x['date'] for x in SKIED})
-js = dump([dict(d=x['date'], n=x['mountain'], t=('%d runs  ·  ' % x['runs'] if 'runs' in x else '') + '%s vertical ft  ·  %.1f mph top speed' % (fmt(x['vert']), x['mph']), **g) for x, g in zip(SKIED, mapped('ski', SKIED, shade))])
+def skiday(x):
+    if x['vert'] is None: return 'Only my watch recorded it, so no mountain, runs or vertical'
+    if not x['vert']: return 'No runs recorded'
+    return '%d run%s  ·  %s vertical ft  ·  %.1f mph top speed' % (x['runs'], '' if x['runs'] == 1 else 's', fmt(x['vert']), x['mph'])
+js = dump([dict(d=x['date'], n=x['mountain'] or 'Ski day', t=skiday(x), **g) for x, g in zip(SKIED, mapped('ski', SKIED, shade))])
 desc = '%s runs over %s days at %s mountains in 2026, day by day.' % (runs, days, mtns)
 body = f'''{top('Snow log')}
 {views(skitot, cls=' tot')}
@@ -501,8 +523,8 @@ body = f'''{top('Snow log')}
 
 <section>
   <h2>Days on snow</h2>
-  {chart(SKIED, lambda x, v: x['vert'], shade, lambda x: '%s, %s, %s vertical feet' % (x['mountain'], nice(x['date']), fmt(x['vert'])), lambda y: '%d days' % total_('ski_days', y))}
-  {views(lambda v: keys([(n, hill(n)) for n, _, _ in resorts(v)]))}
+  {chart(SKIED, lambda x, v: max(x['vert'] or 0, 2000), shade, lambda x: '%s, %s' % (x['mountain'] or 'Ski day', nice(x['date'])) + (', %s vertical feet' % fmt(x['vert']) if x['vert'] else ''), lambda y: '%d days' % total_('ski_days', y))}
+  {views(lambda v: keys([(n, hill(n)) for n, _, _ in resorts(v)] + [('Mountain not recorded', '--s-faint')] * (v in ('all', '2023'))))}
   <p class="note">One block per day, taller for more vertical feet. Select one to see it above.</p>
 </section>
 
@@ -518,26 +540,31 @@ body = f'''{top('Snow log')}
   {''.join(season(y) for y in sorted(seasons, reverse=True))}
 </section>
 
-<p class="note src">Totals come from Slopes, plus four December 2026 days worked out from Strava. The daily maps and numbers come from Strava’s GPS, so they don’t add up to the totals exactly. {undrawn} days, mostly before December 2023, never reached Strava, so they’re counted but not drawn.{CREDIT}</p>'''
+<p class="note src">Runs and vertical come from Slopes, which I started using in March 2023, plus four December 2026 days worked out from Strava. The 11 ski days before that only count as days, and as miles where my watch had them. Maps come from Strava’s GPS, so days that never got there have none.{CREDIT}</p>'''
 wr(page('skiing', 'Skiing', 'ski', desc, body, js, 'sport'), T, '2026/skiing/index.html')
 wr(rd(HERE, 'log.css'), T, 'assets/log.css')
 wr(rd(HERE, 'log.js') + rd(HERE, 'map.js') + rd(HERE, 'sport.js'), T, 'assets/sport.js')
-print('skiing: %s runs, %s ft, %s mi, %s days; drawn per year' % (runs, fmt(vert), miles, days), {y: '%s ft of %s' % (fmt(sum(x['vert'] for x in inview(SKIED, y))), fmt(total_('ski_vert', y))) for y in YEARS}, 'undrawn', undrawn)
+print('skiing: %s runs, %s ft, %s mi, %s days; %d days in all' % (runs, fmt(vert), miles, days, len({x['date'] for x in SKIED})))
 
 # ---------- Running page ----------
 pace = lambda x: '%d:%02d' % divmod(round(x['seconds'] / x['miles']), 60)
-RAN = dated(PAST['run'] + RUNS)
-check([x for x in RAN if x['trail']], 'trail'); check([x for x in RAN if x['trail']], 'trail', 'ft', 'ft'); check([x for x in RAN if not x['trail']], 'roadrun')
+OLD = [dict(x, name='Run', place='', ft=0, trail=None, elev=None) for x in EARLY['run']]      # Garmin, dates and distance only
+RAN = dated(OLD + PAST['run'] + RUNS); use(2017, 2018, 2019, 2023, 2024, 2025, 2026)
+KIND[None] = ('No route saved', '--pin6')
+check([x for x in RAN if x['trail']], 'trail'); check([x for x in RAN if x['trail']], 'trail', 'ft', 'ft'); check([x for x in RAN if x['trail'] is False], 'roadrun')
 def runtot(v):
     L = inview(RAN, v); m, f, s = (sum(x[k] for x in L) for k in ('miles', 'ft', 'seconds'))
-    return tot([('Miles', fmt(m), '%s of them on trails' % fmt(sum(x['miles'] for x in L if x['trail']))), ('Runs', len(L), spots(L)),
-                ('Feet climbed', fmt(f), '≈ %.1f Everests' % (f / 29032)), ('Hours', fmt(s / 3600), '%s a mile on average' % pace(dict(seconds=s, miles=m)))])
+    if f == 0: return tot([('Miles', fmt(m), '%.1f a run on average' % (m / len(L))), ('Runs', len(L), spots(L)), ('Longest run', '%.1f<small class="u"> mi</small>' % max(x['miles'] for x in L), nice(max(L, key=lambda x: x['miles'])['date'])),
+                               ('Hours', fmt(s / 3600), '%s a mile on average' % pace(dict(seconds=s, miles=m)))])
+    trail = sum(x['miles'] for x in L if x['trail'])
+    return tot([('Miles', fmt(m), '%s of them on trails' % fmt(trail) if trail else 'All on roads and tracks'), ('Runs', len(L), '%d days' % len({x['date'] for x in L}) if v == 'all' else spots(L)),
+                ('Feet climbed', fmt(f), 'Since 2023' if v == 'all' else '≈ %.1f Everests' % (f / 29032)), ('Hours', fmt(s / 3600), '%s a mile on average' % pace(dict(seconds=s, miles=m)))])
 # Ben: Sage, Eagle and Left Hand are part of Boulder Valley Ranch. Left Hand Canyon is somewhere else.
 TRAILS = [('Mesa Trail', r'(?<!Marshall )Mesa'), ('Boulder Valley Ranch', r'Boulder Valley Ranch|Sage|Eagle|Left Hand(?! Canyon)'), ('North Sky', 'North Sky'), ('Boulder Creek and Canyon', r'(?<!South )Boulder (?:Creek|Canyon)'),
           ('Chapman', 'Chapman'), ('Bluestem', 'Bluestem'), ('Lions Lair', 'Lions Lair'), ('Tenderfoot', 'Tenderfoot'),
           ('Doudy Draw', 'Doudy Draw'), ('Switzerland Trail', 'Switzerland'), ('Walker Ranch', 'Walker Ranch')]
 def trails(v):
-    if v == '2025': return ''                           # most of that year's trail runs have no trail in the name
+    if v not in ('all', '2026'): return ''                           # most of that year's trail runs have no trail in the name
     n = sorted(((sum(bool(re.search(p, x['name'].replace('Davidson Mesa', ''))) for x in inview(RAN, v)), -i, n) for i, (n, p) in enumerate(TRAILS)), reverse=True)
     return '\n  <h2>Most-run trails</h2>\n  %s\n  <p class="note">A run over several trails counts for each one.%s</p>\n' % (
         barlist([(n, c, str(c)) for c, _, n in n if c >= 3]), ' Many runs before 2026 don’t name their trail, so they aren’t in here.' if v == 'all' else '')
@@ -554,20 +581,20 @@ body = f'''{top('Run log')}
 <section>
   <h2>Every run</h2>
   {chart(RAN, lambda x, v: x['miles'], lambda x: KIND[x['trail']][1], lambda x: '%s, %s, %.1f miles' % (x['name'], nice(x['date']), x['miles']), lambda y: '%s mi' % fmt(sum(x['miles'] for x in inview(RAN, y))))}
-  {rkey}
+  {views(lambda v: keys([KIND[k] for k in (True, False, None) if any(x['trail'] is k for x in inview(RAN, v))]))}
   <p class="note">One block per run, taller for more miles. Select one to see it above.</p>
 </section>
 
 {views(trails, 'section')}
-<p class="note src">Everything here comes from Strava, which I started using in April 2023. Paces use moving time.{CREDIT}Runs that start or end near home are cut short on the map.</p>'''
+<p class="note src">Runs come from Strava since April 2023. Runs from July 2017 to May 2019 come from an old Garmin and have no routes, places or elevation. I have nothing for 2020 to 2022 except one short run. Paces use moving time.{CREDIT}Runs that start or end near home are cut short on the map.</p>'''
 def outing(x, t, g): return dict(d=x['date'], n=x['name'], p=x['place'], t='%.1f miles  ·  ' % x['miles'] + ('%s ft climbed  ·  ' % fmt(x['ft']) if round(x['ft']) else '') + t, **({'c': x['photos']} if x.get('photos') else {}), **g)
 rjs = dump([outing(x, pace(x) + ' /mi', g) for x, g in zip(RAN, mapped('run', RAN, lambda x: KIND[x['trail']][1]))])
 wr(page('running', 'Running', 'running', desc, body, rjs, 'sport'), T, '2026/running/index.html')
-print('running:', {y: '%d runs, %.1f mi' % (len(inview(RAN, y)), sum(x['miles'] for x in inview(RAN, y))) for y in YEARS})
+print('running:', {y: '%d runs, %.1f mi' % (len(inview(RAN, y)), sum(x['miles'] for x in inview(RAN, y))) for y in VIEWS[1:]})
 
 # ---------- Hiking page ----------
 for x in HIKES: x['hi'] = max(x['elev'] or [0])
-HIKED = dated(PAST['hike'] + HIKES)
+HIKED = dated(EARLY['hike'] + PAST['hike'] + HIKES); use(2022, 2023, 2024, 2025, 2026)
 check(HIKED, 'hike'); check(HIKED, 'hike', 'ft', 'ft')
 for t in D['overnight_trips']:
     t['days'] = [x for x in HIKED if x['trip'] == t['trip'] and x['date'][:4] == t['year']]
@@ -575,13 +602,14 @@ for t in D['overnight_trips']:
 assert sum(bool(x['trip']) for x in HIKED) == sum(len(t['days']) for t in D['overnight_trips'])
 def hiketot(v):
     L = inview(HIKED, v); m, f, s = (sum(x[k] for x in L) for k in ('miles', 'ft', 'seconds')); n = [t for t in D['overnight_trips'] if v in ('all', t['year'])]
-    assert sum(int(t['nights']) for t in n) == total_('nights', v)
+    far = max(L, key=lambda x: x['miles'])
+    if v != '2022': assert sum(int(t['nights']) for t in n) == total_('nights', v)
     return tot([('Feet climbed', fmt(f), '≈ %.1f Everests' % (f / 29032)), ('Miles', fmt(m), '%s hours moving' % fmt(s / 3600)), ('Hikes', len(L), spots(L)),
-                ('Nights out', total_('nights', v), '%d backpacking%s trips' % (len(n), '' if v == '2025' else ' and hut'))])
+                ('Nights out', total_('nights', v), '%d backpacking%s trips' % (len(n), ' and hut' if any('hut' in t['trip'] for t in n) else '')) if n else ('Longest hike', '%.1f<small class="u"> mi</small>' % far['miles'], far['name'])])
 
 # Overnight trips, every day joined end to end, all of a year at one scale
 def trips(v):
-    if v == 'all': return ''
+    if v in ('all', '2022'): return ''
     TS = sorted((t for t in D['overnight_trips'] if t['year'] == v), key=lambda t: t['start'])
     for t in TS:
         e = [f for x in t['days'] for f in x['elev']]; t['lo'], t['hi'] = min(e), max(x['hi'] for x in t['days'])
@@ -615,8 +643,9 @@ def highs(v):
     L = inview(HIKED, v)
     best = {x['trip'] or x['name']: x for x in sorted(L, key=lambda x: x.get('hi') or 0)}      # one per trip
     best = sorted(best.items(), key=lambda p: -(p[1].get('hi') or 0))[:10]
+    best = [b for b in best if b[1].get('hi')]
     return barlist([(n, x['hi'], fmt(x['hi'])) for n, x in best], ' wide') + '<p class="note">Feet above sea level. Each place counts once.%s</p>' % (
-        '' if v == '2025' else ' Chihuahua Lake isn’t ranked, since it has no elevation recorded.')
+        ' Chihuahua Lake isn’t ranked, since it has no elevation recorded.' if v in ('all', '2026') else '')
 assert [x['name'] for x in HIKES if not x['elev']] == ['Chihuahua Lake']
 desc = '%d hikes, %s feet climbed and %d nights out in 2026, hike by hike.' % (len(HIKES), fmt(hft), nights)
 body = f'''{top('Hike log')}
@@ -632,7 +661,7 @@ body = f'''{top('Hike log')}
 <section>
   <h2>Every hike</h2>
   {chart(HIKED, lambda x, v: x['ft'], lambda x: HKIND[bool(x['trip'])][1], lambda x: '%s, %s, %s feet climbed' % (x['name'], nice(x['date']), fmt(x['ft'])), lambda y: '%s ft' % fmt(sum(x['ft'] for x in inview(HIKED, y))))}
-  {hkey}
+  {views(lambda v: keys([HKIND[k] for k in (False, True) if any(bool(x['trip']) is k for x in inview(HIKED, v))]))}
   <p class="note">One block per hike, taller for more climbing. Select one to see it above.</p>
 </section>
 
@@ -642,25 +671,27 @@ body = f'''{top('Hike log')}
   {views(highs)}
 </section>
 
-<p class="note src">Hikes come from Strava, which I started using in April 2023, except Chihuahua Lake, which comes from my Apple Watch. The recording of Mount Massive stopped partway, so its miles and feet are short. Elevations before 2026 come from terrain data along the route.{CREDIT}</p>'''
+<p class="note src">Hikes come from Strava since April 2023. The 2022 ones and Chihuahua Lake come from my Apple Watch, and the watch only mapped the way down on Longs Peak Trail. The recording of Mount Massive stopped partway, so its miles and feet are short. Elevations before 2026 come from terrain data along the route.{CREDIT}</p>'''
 def dur(s):
     h, m = divmod(round(s / 60), 60)
     return ('%d h %d min' % (h, m) if h else '%d min' % m) + ' moving'
 hjs = dump([outing(x, dur(x['seconds']), g) for x, g in zip(HIKED, mapped('hike', HIKED, lambda x: HKIND[bool(x['trip'])][1]))])
 wr(page('hiking', 'Hiking', 'hiking', desc, body, hjs, 'sport'), T, '2026/hiking/index.html')
-print('hiking:', {y: '%d hikes, %.1f mi' % (len(inview(HIKED, y)), sum(x['miles'] for x in inview(HIKED, y))) for y in YEARS})
+print('hiking:', {y: '%d hikes, %.1f mi' % (len(inview(HIKED, y)), sum(x['miles'] for x in inview(HIKED, y))) for y in VIEWS[1:]})
 
 # ---------- Biking page ----------
-RODE = dated(PAST['ride'] + RIDES)
+RODE = dated(PAST['ride'] + RIDES); use(2024, 2025, 2026)
 for k, pre in (('mountain', 'mtb'), ('gravel', 'gravel'), ('road', 'road')): check([x for x in RODE if x['kind'] == k], pre)
 def ridetot(v):
     L = inview(RODE, v); m, f, s = (sum(x[k] for x in L) for k in ('miles', 'ft', 'seconds'))
-    return tot([('Miles', fmt(m), 'Road, gravel and mountain'), ('Rides', len(L), spots(L)), ('Feet climbed', fmt(f), 'Chairlifts not counted' if v == '2026' else '%s a ride on average' % fmt(f / len(L))),
+    return tot([('Miles', fmt(m), 'Road, gravel and mountain' if any(x['kind'] == 'gravel' for x in L) else 'Road and mountain'), ('Rides', len(L), spots(L)), ('Feet climbed', fmt(f), 'Chairlifts not counted' if v == '2026' else '%s a ride on average' % fmt(f / len(L))),
                 ('Hours', fmt(s / 3600), '%.1f mph on average' % (m / s * 3600))])
 def kinds(v):
     out = ''
     for k in BKIND:
-        L = [x for x in inview(RODE, v) if x['kind'] == k]; m, h = sum(x['miles'] for x in L), sum(x['seconds'] for x in L) / 3600
+        L = [x for x in inview(RODE, v) if x['kind'] == k]
+        if not L: continue
+        m, h = sum(x['miles'] for x in L), sum(x['seconds'] for x in L) / 3600
         rows = [('Rides', len(L)), ('Feet climbed', fmt(sum(x['ft'] for x in L))), ('Hours', '%.1f' % h), ('Average speed', '%.1f mph' % (m / h)), ('Longest', '%.1f mi' % max(x['miles'] for x in L))]
         out += '<div><p><i style="background:var(%s)"></i>%s</p><b>%.0f<small> mi</small></b><dl>%s</dl></div>' % (BKIND[k][1], BKIND[k][0], m, ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % r for r in rows))
     return out
@@ -682,7 +713,7 @@ body = f'''{top('Ride log')}
 
 <section>
   <h2>Every ride</h2>
-  {chart(RODE, lambda x, v: x['miles'], lambda x: BKIND[x['kind']][1], lambda x: '%s, %s, %.1f miles' % (x['name'], nice(x['date']), x['miles']), lambda y: '%s mi' % fmt(sum(x['miles'] for x in inview(RODE, y))), ('2026', '2025', '2024'))}
+  {chart(RODE, lambda x, v: x['miles'], lambda x: BKIND[x['kind']][1], lambda x: '%s, %s, %.1f miles' % (x['name'], nice(x['date']), x['miles']), lambda y: '%s mi' % fmt(sum(x['miles'] for x in inview(RODE, y))))}
   {bkey}
   <p class="note">One block per ride, taller for more miles. Select one to see it above.</p>
 </section>
@@ -690,25 +721,25 @@ body = f'''{top('Ride log')}
 <p class="note src">Rides come from Strava, and the first is from June 2024. E-bike rides aren’t counted.{CREDIT}Rides that start or end near home are cut short on the map.</p>'''
 bjs = dump([outing(x, '%.1f mph  ·  %s' % (x['miles'] / x['seconds'] * 3600, BKIND[x['kind']][0]), g) for x, g in zip(RODE, mapped('ride', RODE, lambda x: BKIND[x['kind']][1]))])
 wr(page('biking', 'Biking', 'biking', desc, body, bjs, 'sport'), T, '2026/biking/index.html')
-print('biking:', {y: '%d rides, %.1f mi' % (len(inview(RODE, y)), sum(x['miles'] for x in inview(RODE, y))) for y in YEARS})
+print('biking:', {y: '%d rides, %.1f mi' % (len(inview(RODE, y)), sum(x['miles'] for x in inview(RODE, y))) for y in VIEWS[1:]})
 
 # ---------- Lifting page: minutes exist only for 2026, so other years count days ----------
 lh = D['sport']['Lifting'][-1]
-LIFTED = list(LIFTS)
-for c in D['calendar']:
-    w = c['what'].split(' · ')
-    if c['year'] != '2026' and 'Lifting' in w:
-        rest = [k for k in w if k != 'Lifting']
-        LIFTED.append(dict(date=c['date'], kind='climb' if 'Climbing' in rest else 'other' if rest else 'only', also='Also ' + ' and '.join(rest).lower() if rest else 'Only lifting'))
-LIFTED = dated(LIFTED)
+LIFTED, past = list(LIFTS), {c['date']: c['what'].split(' · ') for c in D['calendar'] if c['year'] != '2026'}
+for x in EARLY['lift']:                                 # Apple Health: every session's minutes since July 2021
+    rest = x['also'] if 'also' in x else [k for k in past[x['date']] if k != 'Lifting']
+    y = dict(date=x['date'], kind='climb' if 'Climbing' in rest else 'other' if rest else 'only', also='Also ' + ' and '.join(rest).lower() if rest else 'Only lifting')
+    if x['min'] <= 180: y['min'] = x['min']             # longer than that, the watch was left running
+    LIFTED.append(y)
+LIFTED = dated(LIFTED); use(2021, 2022, 2023, 2024, 2025, 2026)
 for y in YEARS: assert len(inview(LIFTED, y)) == cmp_['lift_days']['y' + y], y
 def lifttot(v):
-    L = inview(LIFTED, v); w = len({(x['date'][:4], week(x['date'])) for x in L}); n = 52 * (len(YEARS) if v == 'all' else 1)
-    days_, weeks = ('Days', len(L), '%.0f%% of the year' % (len(L) / 365 * 100) if v != 'all' else 'Since 2023'), ('Weeks with a lift', w, 'Out of %d' % n)
-    if v == '2026': return tot([days_, ('Hours', fmt(lh), 'Rests included'), ('Average session', '%d<small class="u"> min</small>' % round(lh * 60 / len(L)), '%d were 45 minutes or longer' % sum(x['min'] >= 45 for x in L)), weeks])
-    only, climb = (sum(x['kind'] == k for x in L) for k in ('only', 'climb'))
-    return tot([days_, weeks, ('Only lifting', only, 'Days with nothing else'), ('Also climbed', climb, 'On the same day')])
-lchart = chart(LIFTED, lambda x, v: x['min'] if v == '2026' else 1, lambda x: LKIND[x['kind']][1], lambda x: nice(x['date']) + (', %d minutes' % x['min'] if 'min' in x else ''), lambda y: '%d days' % len(inview(LIFTED, y)))
+    L = inview(LIFTED, v); w = len({(x['date'][:4], week(x['date'])) for x in L}); M = [x['min'] for x in L if 'min' in x]
+    n = sum(52 - (week(LIFTED[0]['date']) if y == '2021' else 0) for y in (VIEWS[1:] if v == 'all' else [v]))
+    return tot([('Days', len(L), 'Since July 2021' if v in ('all', '2021') else '%.0f%% of the year' % (len(L) / 365 * 100)), ('Hours', fmt(sum(M) / 60), 'Rests included'),
+                ('Average session', '%d<small class="u"> min</small>' % round(sum(M) / len(M)), '%d were 45 minutes or longer' % sum(m >= 45 for m in M)), ('Weeks with a lift', w, 'Out of %d' % n)])
+assert abs(sum(x['min'] for x in LIFTS) / 60 - lh) < .6
+lchart = chart(LIFTED, lambda x, v: x.get('min', 45), lambda x: LKIND[x['kind']][1], lambda x: nice(x['date']) + (', %d minutes' % x['min'] if 'min' in x else ''), lambda y: '%d days' % len(inview(LIFTED, y)))
 desc = '%d lifting days and %d hours in 2026, session by session.' % (len(LIFTS), round(lh))
 body = f"""{top('Lift log')}
 {views(lifttot, cls=' tot')}
@@ -717,11 +748,11 @@ body = f"""{top('Lift log')}
   {lchart}
   {slider('session', len(LIFTED))}
   {lkey}
-  <p class="note">One block per session, taller for longer in 2026. Colors show what else I did that day. Select one to read it above.</p>
+  <p class="note">One block per session, taller for longer. Colors show what else I did that day. Select one to read it above.</p>
 </section>
 
-<p class="note src">Sessions come from Apple Health, then from Strava once that export ends. They record time only, so there are no exercises or weights, and session lengths before 2026 aren’t in here yet.</p>"""
-ljs = dump([dict(d=x['date'], n=nice(x['date']), t=('%d minutes  ·  ' % x['min'] if 'min' in x else '') + x['also']) for x in LIFTED])
+<p class="note src">Sessions come from Apple Health, then from Strava once that export ends. They record time only, so there are no exercises or weights. Two sessions in here have no length, because I left the watch running.</p>"""
+ljs = dump([dict(d=x['date'], n=nice(x['date']), t=('%d minutes  ·  ' % x['min'] if 'min' in x else 'Length not recorded  ·  ') + x['also']) for x in LIFTED])
 wr(page('lifting', 'Lifting', 'lifting', desc, body, ljs, 'lifting'), T, '2026/lifting/index.html')
 wr(rd(HERE, 'log.js') + '''logPage(function(x){document.getElementById('dDate').textContent=new Date(x.d+'T12:00').toLocaleDateString('en-US',{weekday:'long'})+(x.d<'2026'||logPage.year==='all'?', '+x.d.slice(0,4):'')});\n''', T, 'assets/lifting.js')
 print('lifting: %d days, %.1f h; %d days in all' % (len(LIFTS), lh, len(LIFTED)))
@@ -761,7 +792,7 @@ def tally(vals):
     for v in vals: c[v] = c.get(v, 0) + 1
     return sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))
 city = lambda k: AIR['airports'][k][0]
-FL = dated(FL)
+FL = dated(FL); use(*sorted({x['year'] for x in FL}))
 route = lambda x: tuple(sorted((x['a'], x['b'])))
 pairs = tally(route(x) for x in FL); ports = tally(k for x in FL for k in (x['a'], x['b']))
 at = {k: i for i, (k, _) in enumerate(pairs)}
@@ -791,7 +822,7 @@ body = f"""{top('Flight log')}
 
 <section>
   <h2>Every flight</h2>
-  {chart(FL, lambda x, v: x['miles'], lambda x: fkind(x)[1], lambda x: '%s to %s, %s, %s miles' % (city(x['a']), city(x['b']), fday(x), fmt(x['miles'])), lambda y: '%d flight%s' % (len(inview(FL, y)), '' if len(inview(FL, y)) == 1 else 's'), [str(y) for y in range(2026, FL[0]['year'] - 1, -1)], lambda v: v != '2026')}
+  {chart(FL, lambda x, v: x['miles'], lambda x: fkind(x)[1], lambda x: '%s to %s, %s, %s miles' % (city(x['a']), city(x['b']), fday(x), fmt(x['miles'])), lambda y: '%d flight%s' % (len(inview(FL, y)), '' if len(inview(FL, y)) == 1 else 's'), lambda v: v != '2026')}
   {keys(FKIND.values())}
   <p class="note">One block per flight, taller for more miles. Select one to see it above.</p>
 </section>
@@ -803,11 +834,34 @@ print('flights: %d in 2026, %s mi; %d in all, %s mi' % (len(F26), fmt(fm), len(F
 
 # ---------- Concerts page: the same switch ----------
 s = rd(T, '2026/concerts/index.html')
+use(*sorted(set(re.findall(r'"y": ?"(\d{4})"', s))))
 s = re.sub(r'<header>(?:<h1>Concerts</h1>|<div class="top">.*?</div></div>)', lambda m: '<header>' + top('Concerts'), s, count=1)
 s = s.replace('<h2>The year, night by night</h2>', '<h2>Night by night</h2>'); assert 'class="years"' in s and '<h2>Night by night</h2>' in s
 wr(s, T, '2026/concerts/index.html'); wr(rd(HERE, 'concerts.js'), T, 'assets/concerts.js')
 c = rd(T, 'assets/concerts.css').split('\n/* switch')[0].rstrip('\n')
+assert len(VIEWS) > 5, VIEWS
 wr(c + '\n/* switch (_tools/sports.py) */\n' + SWITCH_CSS + '[hidden]{display:none!important}.list.long time{font-size:12px}\n', T, 'assets/concerts.css')
+
+# ---------- Climbing page: 2023 and 2024, which have days and gym time but no pitches ----------
+s = rd(T, '2026/climbing/index.html')
+if 'id="y-2023"' not in s:
+    a = '        <button id="y-2025"'; assert s.count(a) == 1
+    s = s.replace(a, ''.join('        <button id="y-%d" data-year="%d" aria-pressed="false">%d</button>\n' % (y, y, y) for y in (2023, 2024)) + a)
+    a = 'function render(){\n  const d = filtered();\n'; assert s.count(a) == 1
+    s = s.replace(a, """function renderNoPitches(){
+  const o = daySets(), out = Object.keys(o.out).length, gym = Object.keys(o.ind), min = gym.reduce(function(s, k){ return s + INDOOR[k]; }, 0);
+  const crags = new Set(EARLY.filter(function(e){ return e.Date.slice(0, 4) === year; }).map(function(e){ return e.Crag; })).size;
+  document.getElementById('headline').innerHTML = [['Days climbing', out + gym.length, year === '2023' ? 'Starting in June' : 'Inside and out'], ['Outside', out, 'At ' + crags + ' crags'],
+    ['Indoor days', gym.length, 'No outdoor climbing'], ['Indoor hours', Math.round(min / 60), Math.round(min / gym.length) + ' minutes a session']].map(function(h){
+    return '<div class="hl"><div class="k">' + h[0] + '</div><div class="v">' + h[1] + '</div><div class="d">' + h[2] + '</div></div>'; }).join('');
+  document.getElementById('tiles').innerHTML = '<div>I started logging pitches in 2025, so there are no grades or routes for this year.</div>';
+}
+""" + a + """  document.querySelector('.wrap').classList.toggle('nolog', !d.length);
+  if (!d.length) { drawTopo(); renderDow(); renderGoal(); renderNoPitches(); renderStates(d); renderCalendar(d); return; }
+""")
+    wr(s, T, '2026/climbing/index.html')
+c = rd(T, 'assets/climbing.css').split('\n/* years without pitches')[0].rstrip('\n')
+wr(c + '\n/* years without pitches (_tools/sports.py) */\n.nolog #latest,.nolog .panel:has(canvas),.nolog .panel:has(#areas),.nolog .panel:has(#favs){display:none}.toggle{flex-wrap:wrap}\n', T, 'assets/climbing.css')
 
 # ---------- Every page: tag each stylesheet and script with its contents, so a browser never mixes a new page with an old file ----------
 import glob, hashlib

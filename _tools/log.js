@@ -1,4 +1,4 @@
-// Shared by the pages with a slider: the All / 2025 / 2026 switch, and one entry at a time.
+// Shared by the pages with a slider: the switch between years, and one entry at a time.
 // DAYS is every entry, oldest first: d date (or just the month), n name, t details. draw(entry, neighbors) does the rest of the page.
 function logPage(draw){
   var $=function(i){return document.getElementById(i)},marks=document.querySelectorAll('.bars [data-i]'),years=document.querySelectorAll('[data-year]'),list=[],at=0,lit=[];
@@ -22,6 +22,7 @@ function logPage(draw){
     year=y;list=[];DAYS.forEach(function(x,i){if(y==='all'||x.d.slice(0,4)===y)list.push(i)});
     document.querySelectorAll('[data-v]').forEach(function(e){e.hidden=e.dataset.v!==y});
     years.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.year===y)});
+    if($('map'))$('map').hidden=!list.some(function(i){return DAYS[i].k});      // a year with no routes shows no map
     $('range').max=list.length-1;logPage.year=y;room();show(list.length-1);
   }
   // Keep room for the longest name, so the map and slider hold still while sliding.

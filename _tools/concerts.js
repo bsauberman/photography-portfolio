@@ -1,4 +1,4 @@
-// Concerts, with the All / 2025 / 2026 switch. Replaces the copy publish.py makes.
+// Concerts, with a switch between years. Replaces the copy publish.py makes.
 (function(){
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const G={folk:'Folk & country',rock:'Rock',pop:'Pop',edm:'Electronic',rap:'Hip-hop'};
@@ -10,7 +10,7 @@ const block=(h,rows,cls)=>{const mx=rows[0][1];return `<div><h3>${h}</h3>${rows.
 function pick(y){
 const all=y==='all',now=all?[...SHOWS].reverse():SHOWS.filter(s=>s.y===y),last=SHOWS[SHOWS.length-1];
 const venues=new Set(now.map(s=>s.venue)),states=new Set(now.map(s=>s.state)),acts=new Set(now.flatMap(s=>[s.act,...s.op]));
-$('lede').textContent=`${many(now.length,'show')} ${all?'since '+years[0]:'in '+y}, with ${many(acts.size,'act')} across ${many(venues.size,'venue')} in ${many(states.size,'state')}.${y==='2025'?'':` Logged through ${fmt(last.d,{month:'long',day:'numeric'})}.`}`;
+$('lede').textContent=`${many(now.length,'show')} ${all?'since '+years[0]:'in '+y}, with ${many(acts.size,'act')} across ${many(venues.size,'venue')} in ${many(states.size,'state')}.${!all&&y!=='2026'?'':` Logged through ${fmt(last.d,{month:'long',day:'numeric'})}.`}`;
 $('list').innerHTML=now.map(s=>`<li id="n${s.n}" class="${s.g}"><time>${fmt(s.d,all?{month:'short',day:'numeric',year:'numeric'}:{month:'short',day:'numeric'})}</time><div><h3>${E(s.act)}${s.fav?'<small>Favorite</small>':''}</h3>${s.op.length?`<p>${s.fest?'Also on the bill: ':'With '}${E(s.op.join(', '))}</p>`:''}</div><p class="where">${E(s.venue)}<span>, </span><br>${E(s.state)}${s.fest?', festival day':''}</p></li>`).join('');
 $('list').classList.toggle('long',all);
 const tally=f=>{const m=new Map();now.forEach(s=>{const k=f(s);m.set(k,(m.get(k)||0)+1)});return [...m].sort((a,b)=>b[1]-a[1])};
@@ -20,5 +20,5 @@ document.querySelectorAll('[data-year]').forEach(b=>b.setAttribute('aria-pressed
 }
 document.querySelectorAll('[data-year]').forEach(b=>{b.onclick=()=>pick(b.dataset.year)});
 pick('2026');
-if(location.hash){const s=SHOWS.find(s=>'#n'+s.n===location.hash);if(s&&s.y!=='2026')pick(s.y==='2025'?'2025':'all');const e=document.querySelector(location.hash);if(e)e.scrollIntoView()}
+if(location.hash){const s=SHOWS.find(s=>'#n'+s.n===location.hash);if(s&&s.y!=='2026')pick(s.y);const e=document.querySelector(location.hash);if(e)e.scrollIntoView()}
 })();

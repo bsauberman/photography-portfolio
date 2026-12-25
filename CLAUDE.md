@@ -149,7 +149,7 @@ the default is that they don't.
   set to gravel by hand because the road is mostly unpaved. After changing a `kind`, rerun `publish.py` first so the Activities rows are split again. E-bike rides aren't on the Biking page. `sports.py` also splits
   "Road and gravel" into two rows on the Activities page, and stops if the parts don't add up to the old totals.
 - **Maps** on Skiing, Running, Hiking and Biking (Ben asked for them in place of elevation profiles): `_tools/map.js` draws the route over a grey image from
-  `images/trackers/maps/` (484 files, 21MB, `<sport>-<date>-<n>.webp`). `python3 _tools/maps.py` makes the images and `_tools/maps_*.json` from
+  `images/trackers/maps/` (498 files, 22MB, `<sport>-<date>-<n>.webp`). `python3 _tools/maps.py` makes the images and `_tools/maps_*.json` from
   `_tools/tracks_*.json`, and only draws what's missing. It needs numpy, pillow, polyline, pyarrow and shapely. Then run `sports.py`. Dark mode is an SVG filter on the same image.
   **The tracks have Ben's home cut out: road runs and rides stop short of a hidden circle, and New Jersey outings have no map.
   The repo is public, so never commit a raw Strava track or where that circle is.** A new outing without a track just says "No route recorded".
@@ -159,12 +159,19 @@ the default is that they don't.
 - The sport graphs are **52 weekly columns, stacked, one block per outing** (`weekly()` in `sports.py`). Ben didn't like the thin daily bars they
   replaced. The year page's Climbing row comes out of `publish.py` as thin bars and `sports.py` regroups it by week.
 - Lifting data has no file of its own: `sports.py` reads days, minutes and the day's other sports from the Activities `data.js`, so it updates with
-  `publish.py`. Years before 2026 have days but no minutes, because the published data doesn't include them (his Mac's Apple Health export does). Strava and Apple Health hold no exercises or weights. Ben doesn't want a page for Other.
-- **All / 2025 / 2026 switch**, opening on 2026 (Ben's request, copied from Climbing): Skiing, Running, Hiking, Biking, Lifting, Flights and Concerts. All goes back to 2023, or 2017 for
-  Flights and Concerts, with one chart row per year; those rows replaced the year-by-year tables. `views()` and `chart()` in `sports.py` write every view into the page, `_tools/log.js` switches and runs the slider.
-  Movies, Music and Books don't have it: the published data only covers their 2026 lists. `_tools/concerts.js` replaces the copy `publish.py` makes.
+  `publish.py`. Earlier years come from `early.json`. Strava and Apple Health hold no exercises or weights. Ben doesn't want a page for Other.
+- **All plus a button per year** (Ben asked to go as far back as the data can be trusted), opening on 2026: Skiing 2023, Running 2017 to 2019 and 2023, Hiking 2022, Biking 2024,
+  Lifting July 2021, Flights and Concerts 2017, Climbing 2023. All has one chart row per year. `use()`, `views()` and `chart()` in `sports.py` write every view into the page,
+  `_tools/log.js` switches and runs the slider, and hides the map in a year with no routes. `_tools/concerts.js` replaces the copy `publish.py` makes. Movies, Music and Books don't have it: the data only covers 2026
+  until Ben supplies a Letterboxd export, `lastfm.csv` and older Goodreads lists.
+- Climbing 2023 and 2024 have days, crags and gym minutes but **no pitches**, so `sports.py` adds the two buttons and hides every pitch section for them.
+- `_tools/early.json` is from before Strava, out of Ben's Apple Health export: Garmin runs (duplicates and split runs merged), 2022 Apple Watch hikes (named by hand from their routes), every lift's minutes
+  July 2021 to 2025, and late-2022 ski days (season lines only). Dates, distance, minutes and climb only: **never add heart rate, calories, weight or times of day.** Left out: two short Acadia hikes in 2021, one 1-mile run in 2021, and
+  2019 to 2023 rides, which could be e-bike. Lifts over 3 hours have no length, since the watch was left running.
+- `_tools/slopes.json` is the real Slopes export (Mar 5 2023 to Dec 8 2026): runs, vertical and top speed per day and mountain. It overrides Strava estimates on the Skiing page. The four December 2026 days after it are still estimates.
+  Jan 7 to Mar 4 2023 has 11 days with no mountain or vertical. A lone off-piste run on May 15 2024 isn't counted, same as Activities.
 - `_tools/past.json` is 2023 to 2025 from Strava (ski, run, hike, ride), with `tracks_past.json` and `maps_past.json` beside the 2026 files. Names cleaned like 2026; plain "Afternoon Run" titles became "Boulder run".
-  `sports.py` stops if any year differs from the Activities page. Elevations are from terrain data. Nine December 2025 ski days had no vertical on Strava, so it's worked out from terrain too. 25 ski days never reached Strava and aren't drawn.
+  `sports.py` stops if any year differs from the Activities page. Elevations are from terrain data. Ski days that never reached Strava show without a map.
   Ben lived elsewhere before 2025: that address and a repeated start in Delaware have their own hidden circles in the tracks.
 - **Keep the sport and Flights pages short** (Ben found them too busy, Dec 2026). Each has its totals, the map, the weekly chart, and one or two things only that
   page has. Records, year-by-year tables, distance-and-climbing dots, monthly bars, weekdays, airlines and airports were cut on purpose; don't bring them back. Notes are one short line.

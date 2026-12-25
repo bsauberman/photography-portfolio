@@ -22,6 +22,6 @@ i.dot,.r i{background:var(--s-text)}.yr:not(.on) .dot{opacity:.28}.dot{width:9px
 .where span{display:none}@media(max-width:680px){.where span{display:inline}}
 /* switch (_tools/sports.py) */
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px 32px;flex-wrap:wrap}
-.years{display:flex;gap:20px;padding-bottom:6px}.years button{padding:4px 0;background:none;border:0;border-bottom:1px solid transparent;font:300 12px/1.6 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--s-dim);cursor:pointer}
+.years{display:flex;flex-wrap:wrap;gap:4px 20px;padding-bottom:6px}.years button{padding:4px 0;background:none;border:0;border-bottom:1px solid transparent;font:300 12px/1.6 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--s-dim);cursor:pointer}
 .years button[aria-pressed=true]{color:var(--s-text);border-color:var(--s-text)}
 [hidden]{display:none!important}.list.long time{font-size:12px}
