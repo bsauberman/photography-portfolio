@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adds the Skiing, Running, Hiking and Biking pages and the Activities / Content grouping to trackers/.
+"""Adds the Skiing, Running, Hiking, Biking and Lifting pages and the Activities / Content grouping to trackers/.
 
 Run from anywhere, after trackers-drafts/_src/publish.py (which deletes and rewrites trackers/):
     python3 _tools/sports.py
@@ -107,7 +107,7 @@ p = sub1(p, 'whatever type Strava gave them.', 'whatever type Strava gave them. 
 wr(p, T, '2026/activities/index.html')
 
 # ---------- Shared bar: two groups ----------
-GROUPS = [[('activities', 'Activities'), ('climbing', 'Climbing'), ('skiing', 'Skiing'), ('running', 'Running'), ('hiking', 'Hiking'), ('biking', 'Biking')],
+GROUPS = [[('activities', 'Activities'), ('climbing', 'Climbing'), ('skiing', 'Skiing'), ('running', 'Running'), ('hiking', 'Hiking'), ('biking', 'Biking'), ('lifting', 'Lifting')],
           [('#content', 'Content'), ('concerts', 'Concerts'), ('movies', 'Movies'), ('music', 'Music')]]
 def bar(up, cur=None):
     out = ''
@@ -129,14 +129,16 @@ BAR_CSS = """
 .tb__r{gap:34px}.tb__g{display:flex;gap:20px}
 .tb__g a:first-child{color:var(--s-text)}
 .tb__g+.tb__g{padding-left:34px;background:linear-gradient(var(--s-line),var(--s-line)) left center/1px 16px no-repeat}
-@media(max-width:1180px){
+@media(max-width:1260px){
   .tb{position:static;height:auto;flex-wrap:wrap;gap:0 18px;padding-top:16px;padding-bottom:6px}
   .tb__r{width:100%;flex-wrap:wrap;gap:0 34px;overflow:visible;margin-top:8px}
   .tb__r a{padding:10px 0 8px;letter-spacing:.09em}
   .tb #theme{position:absolute;top:10px;right:clamp(16px,4vw,64px)}
 }
-@media(max-width:600px){.tb__g{width:100%;gap:18px}.tb__g+.tb__g{padding-left:0;background:none}}
-@media(max-width:430px){.tb__g{gap:0 11px;flex-wrap:wrap}.tb__r a{letter-spacing:.03em}}
+@media(max-width:720px){                            /* group name on the left, its pages wrap beside it */
+  .tb__g,.tb__g+.tb__g{position:relative;width:100%;flex-wrap:wrap;gap:0 18px;padding-left:96px;background:none}
+  .tb__g a:first-child{position:absolute;left:0;top:0}
+}
 """
 css = rd(T, 'assets/tracker.css').split('\n/* Activities and Content groups')[0].rstrip('\n')
 wr(css + '\n' + BAR_CSS, T, 'assets/tracker.css')
@@ -200,6 +202,21 @@ weekly(RIDES, 'miles')
 brects = svgrow(RIDES, lambda x: BKIND[x['kind']][1])
 bkey = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in BKIND.values()) + '</div>'
 
+# Lifting: one session a day, minutes from the running total of hours in the Activities data
+LKIND = {'only': ('Only lifting', '--pin6'), 'climb': ('Also climbed', '--pin5'), 'other': ('Another sport', '--pin4')}
+LIFTS, was = [], 0
+what = {c['date']: c['what'].split(' · ') for c in D['calendar'] if c['year'] == '2026'}
+for i, h in enumerate(D['sport']['Lifting']):
+    if h > was:
+        d = str(dt.date(2026, 1, 1) + dt.timedelta(i)); rest = [w for w in what[d] if w != 'Lifting']
+        LIFTS.append(dict(date=d, min=round((h - was) * 60), kind='climb' if 'Climbing' in rest else 'other' if rest else 'only',
+                          also='Also ' + ' and '.join(rest).lower() if rest else 'Only lifting'))
+    was = h
+assert [x['date'] for x in LIFTS] == [d for d, w in what.items() if 'Lifting' in w] and len(LIFTS) == cmp_['lift_days']['y2026']
+weekly(LIFTS, 'min')
+lrects = svgrow(LIFTS, lambda x: LKIND[x['kind']][1])
+lkey = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in LKIND.values()) + '</div>'
+
 # The climbing row comes from publish.py as thin daily bars; redraw it by week
 def thicken(m):
     got = {}
@@ -240,9 +257,9 @@ wr(css + '\n' + YEAR_CSS, T, 'assets/year.css')
 for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = regroup(rd(T, f), up, None)
     base = re.search(r'<a class="row" href="([^"]*)climbing/">', s)[1]
-    s = re.sub(r'A year of [^"]*?, on one page', 'A year of climbing, skiing, running, hiking, biking, concerts, movies and music, on one page', s)
-    s = re.sub(r'content="Activities, climbing,[^"]*? across 2026"', 'content="Activities, climbing, skiing, running, hiking, biking, concerts, movies and music across 2026"', s)
-    s = re.sub(r'\w+ trackers, January to December\.', 'Nine trackers, January to December.', s)
+    s = re.sub(r'A year of [^"]*?, on one page', 'A year of climbing, skiing, running, hiking, biking, lifting, concerts, movies and music, on one page', s)
+    s = re.sub(r'content="Activities, climbing,[^"]*? across 2026"', 'content="Activities, climbing, skiing, running, hiking, biking, lifting, concerts, movies and music across 2026"', s)
+    s = re.sub(r'\w+ trackers, January to December\.', 'Ten trackers, January to December.', s)
     if 'class="cat"' not in s:
         mo = re.search(r'<div class="mo".*?</div>\n', s, re.S)[0]
         s = s.replace(mo, '<h2 class="cat" id="activities">Activities</h2>\n' + mo, 1)
@@ -255,7 +272,7 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     new = re.sub(r'<path d="M[^"]*Z" fill="[^"]*"/>(?:\s*<path d="M[^"]*Z" fill="[^"]*"/>)*', stack(), new, count=1)
     for name, _ in SPORTS: new = re.sub(r'%s \d+ h<' % name, '%s %d h<' % (name, round(D['sport'][name][-1])), new)
     s = s.replace(act, new)
-    s = re.sub(r'<a class="row" href="[^"]*(?:skiing|running|hiking|biking)/">.*?</a>\n', '', s, flags=re.S)
+    s = re.sub(r'<a class="row" href="[^"]*(?:skiing|running|hiking|biking|lifting)/">.*?</a>\n', '', s, flags=re.S)
     row = ('<a class="row" href="%sskiing/"><header><h3>Skiing</h3><p>%s runs over %s days at %s mountains</p></header>'
            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
            % (base, runs, days, mtns, rects, key))
@@ -268,6 +285,9 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     row += ('<a class="row" href="%sbiking/"><header><h3>Biking</h3><p>%d miles, %d rides over %d days</p></header>'
             '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
             % (base, round(bmiles), len(RIDES), bdays, brects, bkey))
+    row += ('<a class="row" href="%slifting/"><header><h3>Lifting</h3><p>%d hours over %d days</p></header>'
+            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
+            % (base, round(D['sport']['Lifting'][-1]), len(LIFTS), lrects, lkey))
     climb = re.search(r'<a class="row" href="[^"]*climbing/">.*?</a>', s, re.S)[0]
     s = s.replace(climb, re.sub(r'(?:<rect x="[^"]*" y="[^"]*" width="5"[^>]*/>)+', thicken, climb))
     i = s.index('<h2 class="cat" id="content">')
@@ -399,6 +419,7 @@ body = f'''<h1>Snow log</h1>
 wr(page('skiing', 'Skiing', 'ski', desc, body, js, 'skiing'), T, '2026/skiing/index.html')
 wr(rd(HERE, 'log.css'), T, 'assets/log.css')
 wr(rd(HERE, 'skiing.js'), T, 'assets/skiing.js')
+wr(rd(HERE, 'lifting.js'), T, 'assets/lifting.js')
 print('skiing: %s runs, %s ft, %s mi, %s days; daily bars add up to %s runs' % (runs, fmt(vert), miles, days, counted))
 
 # ---------- Running page ----------
@@ -695,3 +716,81 @@ body = f'''<h1>Ride log</h1>
 bjs = json.dumps([dict(d=x['date'], n=x['name'], p=x['place'], c=x['photos'], m=x['miles'], f=round(x['ft']), t='%.1f mph' % (x['miles'] / x['seconds'] * 3600) + '  ·  ' + BKIND[x['kind']][0], e=x['elev']) for x in RIDES], ensure_ascii=False, separators=(',', ':'))
 wr(page('biking', 'Biking', 'biking', desc, body, bjs, 'route'), T, '2026/biking/index.html')
 print('biking: %d rides, %.1f mi, %s ft, %.1f h' % (len(RIDES), bmiles, fmt(bft), hrs))
+
+# ---------- Lifting page ----------
+lmin, lh = sum(x['min'] for x in LIFTS), D['sport']['Lifting'][-1]
+def liftcol(k):
+    L = [x for x in LIFTS if x['kind'] == k]; m = sum(x['min'] for x in L)
+    rows = [('Hours', '%.1f' % (m / 60)), ('Average session', '%d min' % round(m / len(L))), ('Longest', '%d min' % max(x['min'] for x in L))]
+    return '<div><p><i style="background:var(%s)"></i>%s</p><b>%d<small> days</small></b><dl>%s</dl></div>' % (LKIND[k][1], LKIND[k][0], len(L), ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % r for r in rows))
+kinds = ''.join(map(liftcol, LKIND))
+bars = buttons(LIFTS, lambda x: LKIND[x['kind']][1], lambda x: '%s, %d minutes' % (nice(x['date']), x['min']))
+long_ = max(LIFTS, key=lambda x: x['min'])
+MON = 'January February March April May June July August September October November December'.split()
+permon = [sum(int(x['date'][5:7]) == m + 1 for x in LIFTS) for m in range(12)]
+gaps = [(dt.date.fromisoformat(b['date']) - dt.date.fromisoformat(a['date'])).days - 1 for a, b in zip(LIFTS, LIFTS[1:])]
+gi = gaps.index(max(gaps))
+perweek = {}
+for x in LIFTS: k = str(dt.date(2026, 1, 1) + dt.timedelta(week(x['date']) * 7)); perweek[k] = perweek.get(k, 0) + 1
+wk = max(perweek, key=perweek.get)
+tie = lambda L: ', '.join(L[:-1]) + (' and ' if len(L) > 1 else '') + L[-1]
+best = ''.join('<div><p>%s</p><b>%s<small>%s</small></b><span>%s</span></div>' % x for x in [
+    ('Longest session', long_['min'], ' min', nice(long_['date'])),
+    ('Most in a month', max(permon), ' days', tie([m for m, n in zip(MON, permon) if n == max(permon)])),
+    ('Most in a week', perweek[wk], ' days', 'Week of ' + nice(wk)),
+    ('Longest break', max(gaps), ' days', '%s to %s' % (nice(LIFTS[gi]['date']), nice(LIFTS[gi + 1]['date'])))])
+years = ''
+for y in (2026, 2025, 2024, 2023):
+    ds = [c['date'] for c in D['calendar'] if c['year'] == str(y) and 'Lifting' in c['what'].split(' · ')]
+    assert len(ds) == cmp_['lift_days']['y%d' % y], y
+    n = {}
+    for d in ds: n[week(d)] = n.get(week(d), 0) + 1
+    years += '<b>%d</b><div role="img" aria-label="%d lifting days in %d">%s</div><span>%d<span class="long"> days</span></span>' % (y, len(ds), y, ''.join(
+        '<i style="left:%.3f%%;height:%.1f%%"></i>' % (w / 52 * 100, c / 7 * 84) for w, c in sorted(n.items())), len(ds))
+years += '<b></b><div class="mo" aria-hidden="true">%s</div><span></span>' % months
+wd = [sum(dt.date.fromisoformat(x['date']).weekday() == i for x in LIFTS) for i in range(7)]
+wcols = ''.join('<div><b>%d</b><i style="height:%.1f%%;background:var(--pin6)"></i></div>' % (n, n / max(wd) * 100) for n in wd)
+desc = '%d lifting days and %d hours in 2026, session by session.' % (len(LIFTS), round(lh))
+body = f"""<h1>Lift log</h1>
+<div class="tot">
+  <div><p>Days</p><b>{len(LIFTS)}</b><span>{cmp_['lift_days']['y2025']} in 2025</span></div>
+  <div><p>Hours</p><b>{fmt(lh)}</b><span>Rests included</span></div>
+  <div><p>Average session</p><b>{round(lh * 60 / len(LIFTS))}<small class="u"> min</small></b><span>{sum(x['min'] >= 45 for x in LIFTS)} were 45 minutes or longer</span></div>
+  <div><p>Weeks with a lift</p><b>{len({week(x['date']) for x in LIFTS})}</b><span>Out of 52</span></div>
+</div>
+
+<section id="day" class="one" aria-label="Every session">
+  <div class="dh"><div aria-live="polite"><p class="lab" id="dDate"></p><h2 id="dName"></h2></div><p id="dSum"></p></div>
+  <div class="bars">{bars}</div>
+  <div class="mo" aria-hidden="true">{months}</div>
+  <div class="nav"><button type="button" id="prev" aria-label="Previous session">‹</button><input type="range" id="range" min="0" max="{len(LIFTS) - 1}" value="{len(LIFTS) - 1}" aria-label="Session"><button type="button" id="next" aria-label="Next session">›</button><span id="pos"></span></div>
+  {lkey}
+  <p class="note">Each column is a week and each block is a session. The taller the block, the longer it was. Select one to read it above.</p>
+</section>
+
+<section>
+  <h2>What else I did that day</h2>
+  <div class="kinds">{kinds}</div>
+</section>
+
+<section>
+  <h2>Four years</h2>
+  <div class="yrs">{years}</div>
+  <p class="note">Each column is a week. The taller it is, the more days I lifted, up to seven.</p>
+</section>
+
+<section>
+  <h2>Records</h2>
+  <div class="best">{best}</div>
+</section>
+
+<section>
+  <h2>Day of the week</h2>
+  <div class="cols wk">{wcols}</div>
+  <div class="mo" aria-hidden="true">{''.join('<span>%s</span>' % d for d in 'Mon Tue Wed Thu Fri Sat Sun'.split())}</div>
+</section>
+
+<p class="note src">Sessions come from Apple Health, then from Strava once that export ends. They record time only, so there are no exercises or weights. Session lengths are good to about a minute.</p>"""
+ljs = json.dumps([dict(d=x['date'], m=x['min'], w=x['also']) for x in LIFTS], ensure_ascii=False, separators=(',', ':'))
+wr(page('lifting', 'Lifting', 'lifting', desc, body, ljs, 'lifting'), T, '2026/lifting/index.html')
+print('lifting: %d days, %.1f h' % (len(LIFTS), lh))
