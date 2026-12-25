@@ -113,7 +113,7 @@ th,td{padding:11px 0 11px 16px;border-bottom:1px solid var(--s-line);white-space
 .book img{display:block;width:100%;height:auto}.book h2{font-size:clamp(34px,5.6vw,64px);line-height:1;margin:14px 0 12px}.book div>p:not(.lab){color:var(--s-dim)}.book .st{display:block;margin-top:20px}
 @media(max-width:720px){.tot.three{grid-template-columns:1fr 1fr}}
 /* flights */
-.tabs{display:flex;gap:20px}.tabs button{background:none;border:0;border-bottom:1px solid transparent;padding:0 0 5px;font:inherit;color:var(--s-dim);cursor:pointer}.tabs button[aria-pressed=true]{color:var(--s-text);border-color:var(--s-text)}
+.ax .tabs{margin-left:auto}.tabs{display:flex;gap:20px}.tabs button{background:none;border:0;border-bottom:1px solid transparent;padding:0 0 5px;font:inherit;color:var(--s-dim);cursor:pointer}.tabs button[aria-pressed=true]{color:var(--s-text);border-color:var(--s-text)}
 #sky{--z:1;--k:1;display:block;width:100%;aspect-ratio:2.16;margin-top:28px;overflow:hidden}
 #sky path{fill:none;stroke-linecap:round}#sky .land{fill:var(--s-line)}
 #sky .rt{stroke:var(--s-faint);stroke-width:calc(1px*var(--z)*var(--k))}#now{stroke-width:calc(2.6px*var(--z)*var(--k))}

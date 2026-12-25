@@ -903,7 +903,7 @@ def frow(label, f):
     return '<tr><th scope="row">%s</th>%s</tr>' % (label, ''.join('<td%s>%s</td>' % (' class="on"' if y == 2026 else '', fmt(f([x for x in FL if x['year'] == y]))) for y in (2026, 2025, 2024, 2023)))
 ftable = ''.join([frow('Flights', len), frow('Miles', lambda L: sum(x['miles'] for x in L)), frow('Hours', lambda L: sum(x['hours'] for x in L)), frow('Airports', lambda L: len({k for x in L for k in (x['a'], x['b'])}))])
 views = [('World', '0 0 1080 500'), ('North America', '330 60 360 166.7'), ('Europe', '640 54 240 111.1')]
-fjs = json.dumps([dict(d=x['date'], n='%s to %s' % (city(x['a']), city(x['b'])), t=x['line'], m=x['miles'], h=x['hours'], r=at[route(x)], a=x['a'], b=x['b'], c=fkind(x)[1], k=fkind(x)[0]) for x in Y], ensure_ascii=False, separators=(',', ':'))
+fjs = json.dumps([dict(d=x['date'], n='%s to %s' % (city(x['a']), city(x['b'])), t=x['line'], m=x['miles'], h=x['hours'], r=at[route(x)], a=x['a'], b=x['b'], c=fkind(x)[1]) for x in Y], ensure_ascii=False, separators=(',', ':'))
 desc = '%d flights and %s miles in 2026, one by one on a map.' % (len(Y), fmt(fm))
 body = f"""<h1>Flight log</h1>
 <div class="tot">
@@ -916,7 +916,7 @@ body = f"""<h1>Flight log</h1>
 <section id="day" aria-label="One flight at a time">
   <div class="dh"><div aria-live="polite"><p class="lab" id="dDate"></p><h2 id="dName"></h2></div><p id="dSum"></p></div>
   <svg id="sky" viewBox="0 0 1080 500" role="img" aria-label="Map of every route I flew in 2026"><path class="land" d="{AIR['land']}"/>{arcs}<path id="now" pathLength="1"/>{hits}{dots}</svg>
-  <div class="ax"><span id="dHi"></span><div class="tabs">{''.join('<button type="button" data-view="%s" aria-pressed="%s">%s</button>' % (v, 'true' if i == 0 else 'false', n) for i, (n, v) in enumerate(views))}</div></div>
+  <div class="ax"><div class="tabs">{''.join('<button type="button" data-view="%s" aria-pressed="%s">%s</button>' % (v, 'true' if i == 0 else 'false', n) for i, (n, v) in enumerate(views))}</div></div>
   <div class="nav"><button type="button" id="prev" aria-label="Previous flight">‹</button><input type="range" id="range" min="0" max="{len(Y) - 1}" value="{len(Y) - 1}" aria-label="Flight"><button type="button" id="next" aria-label="Next flight">›</button><span id="pos"></span></div>
 </section>
 

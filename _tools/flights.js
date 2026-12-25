@@ -9,7 +9,7 @@
     now.classList.remove('in');if(!still){now.getBoundingClientRect();now.classList.add('in')}
     map.querySelectorAll('circle').forEach(function(c){c.classList.toggle('on',c.dataset.k===x.a||c.dataset.k===x.b)});
     $('dDate').textContent=new Date(x.d+'T12:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
-    $('dName').textContent=x.n;$('dSum').textContent=num(x.m)+' miles  \u00b7  '+x.h.toFixed(1)+' hours  \u00b7  '+x.t;$('dHi').textContent=x.k;
+    $('dName').textContent=x.n;$('dSum').textContent=num(x.m)+' miles  \u00b7  '+x.h.toFixed(1)+' hours  \u00b7  '+x.t;
     $('pos').textContent=(i+1)+' / '+DAYS.length;$('range').value=i;
     $('range').setAttribute('aria-valuetext',x.n+', '+$('dDate').textContent);
     $('prev').disabled=i===0;$('next').disabled=i===DAYS.length-1;
