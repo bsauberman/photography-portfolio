@@ -461,6 +461,10 @@ dash.draw('places', (el) => {
     .style('fill', 'var(--ink)');
   s.append('g').selectAll('text').data(rows).join('text')
     .attr('x', (r) => lw + x(r.days) + 6).attr('y', (r, i) => i * row + row * 0.62).style('fill', 'var(--ink)').text((r) => r.days);
+  const tip = YF.tip(el);
+  s.append('g').selectAll('rect').data(rows).join('rect').attr('x', 0).attr('y', (r, i) => i * row).attr('width', width).attr('height', row).style('fill', 'transparent')
+    .on('pointermove', (event, r) => tip.show(event, r.region, [r.days + (r.days === 1 ? ' day' : ' days')].concat(r.say || [])))
+    .on('pointerleave', () => tip.hide());
 });
 
 dash.draw('trips', (tbody) => {

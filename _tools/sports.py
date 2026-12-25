@@ -173,6 +173,7 @@ css = rd(T, 'assets/tracker.css').split('\n/* Activities and Content groups')[0]
 wr(css + '\n' + BAR_CSS + RESORT_CSS, T, 'assets/tracker.css')
 
 # ---------- Books and flights data ----------
+nice = lambda d: '{0:%B} {0.day}'.format(dt.date.fromisoformat(d))
 BOOKS = json.loads(rd(HERE, 'books_2026.json'))
 AIR = json.loads(rd(HERE, 'flights.json'))
 FL = [dict(date=d, year=int(d[:4]), a=a, b=b, line=l, miles=m, hours=h) for d, a, b, l, m, h in AIR['flights']]
@@ -196,6 +197,7 @@ def blocks(L):                                       # year page: (week, base, p
 def buttons(items, color, label):                    # sport page
     return ''.join('<button type="button" data-i="%d" style="left:%.3f%%;bottom:%.2f%%;height:%.2f%%;--c:var(%s)" title="%s" aria-label="%s"></button>' % (
         i, week(x['date']) / 52 * 100, x['base'] * 100, x['part'] * 100, color(x), html.escape(label(x)), html.escape(label(x))) for i, x in enumerate(items))
+def hits(k): return ''.join('<rect x="%.2f" y="0" width="23.08" height="110" fill="none" pointer-events="all" data-k="%s %d"/>' % (w * 1200 / 52, k, w) for w in range(52))      # one per week to point at; hover text is filled in near the end
 def svgrow(items, color): return blocks([(week(x['date']), x['base'], x['part'], color(x)) for x in items])
 weekly(DAYS, 'runs')
 rects = svgrow(DAYS, lambda d: hill(d['mountain']))
@@ -290,22 +292,19 @@ def subs(base):
     n = tally([x for x in D['calendar'] if x['year'] == '2026']); L = {}
     for k in say:
         h = D['sport'][k]; L[k] = [dict(date=str(dt.date(2026, 1, 1) + dt.timedelta(i)), h=v - (h[i - 1] if i else 0)) for i, v in enumerate(h) if v > (h[i - 1] if i else 0)]
-    top = 0
-    for v in L.values():
-        t = {}
-        for x in v: x['base'] = t.get(week(x['date']), 0); t[week(x['date'])] = x['base'] + x['h']
-        top = max(top, *t.values())
     pin = dict(SPORTS); out = ''
     for i, (k, _) in enumerate(SPORTS):
-        if k in say: out += ('<a class="sub" href="%s%s/" data-s="%d" data-c="%s" style="--c:var(%s)"><header><h3><i></i><span>%s</span></h3><p>%d of 365 days</p></header><p>%s</p>'
-            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg></a>\n') % (
-            base, k.lower(), i, pin[k], pin[k], k, n[k], say[k], blocks([(week(x['date']), x['base'] / top, x['h'] / top, pin[k]) for x in L[k]]))
-    return '<div class="subs">\n%s</div>\n<p class="nt">Hours each week, all on the same scale. Gray days in the calendar are everything else, %d of 365.</p><!--/subs-->\n' % (out, n['Other'])
-CAL_JS = '''<script>(function(){var c=document.querySelector('.cal'),k=[].slice.call(c.children),t=document.createElement('div');t.className='tip';t.hidden=true;c.appendChild(t);
-c.addEventListener('pointerover',function(e){var i=k.indexOf(e.target);if(i<0){t.hidden=true;return}
-t.textContent='';[new Date(2026,0,1+i).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})].concat((e.target.dataset.w||(i<LAST?'Rest day':'Not added yet')).split('|')).forEach(function(l){t.appendChild(document.createElement('span')).textContent=l});
-t.hidden=false;var a=e.target,w=c.clientWidth;t.style.left=Math.max(0,Math.min(w-t.offsetWidth,a.offsetLeft+a.offsetWidth/2-t.offsetWidth/2))+'px';t.style.top=a.offsetTop-t.offsetHeight-8+'px'});
-c.addEventListener('pointerleave',function(){t.hidden=true});
+        if k not in say: continue
+        t = {}
+        for x in L[k]: x['base'] = t.get(week(x['date']), 0); t[week(x['date'])] = x['base'] + x['h']
+        top = next(n for n in (1, 2, 4, 6, 8, 10, 12, 16, 20, 24, 30, 40) if n >= max(t.values()))      # each sport has its own scale (Ben asked)
+        out += ('<a class="sub" href="%s%s/" data-s="%d" data-c="%s" style="--c:var(%s)"><header><h3><i></i><span>%s</span></h3><p>%d of 365 days</p></header><p>%s</p>'
+            '<div class="ax"><b>%d h</b><b>%s</b><b>0</b><svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 .5H1200M0 55H1200" stroke="currentColor" stroke-opacity=".14" vector-effect="non-scaling-stroke"/>'
+            '<path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".35" vector-effect="non-scaling-stroke"/>%s%s</svg><div>%s</div></div></a>\n') % (
+            base, k.lower(), i, pin[k], pin[k], k, n[k], say[k], top, '%g' % (top / 2), blocks([(week(x['date']), x['base'] / top, x['h'] / top, pin[k]) for x in L[k]]), hits(k), ''.join('<span>%s</span>' % m for m in 'JFMAMJJASOND'))
+    return '<div class="subs">\n%s</div>\n<p class="nt">Bars are hours each week, and each sport has its own scale. Gray days in the calendar are everything else, %d of 365.</p><!--/subs-->\n' % (out, n['Other'])
+CAL_JS = '''<script>(function(){var c=document.querySelector('.cal'),k=[].slice.call(c.children);
+k.forEach(function(e,i){e.dataset.h=new Date(2026,0,1+i).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+'|'+(e.dataset.w||(i<LAST?'Rest day':'Not added yet'))});
 document.querySelectorAll('.sub').forEach(function(a){function on(){k.forEach(function(i){var y=(i.dataset.s||'').indexOf(a.dataset.s)>=0;i.classList.toggle('off',!y);i.classList.toggle('one',y)});c.style.setProperty('--one','var('+a.dataset.c+')')}
 function off(){k.forEach(function(i){i.classList.remove('off','one')})}
 a.addEventListener('pointerenter',on);a.addEventListener('focus',on);a.addEventListener('pointerleave',off);a.addEventListener('blur',off)})})()</script>'''
@@ -322,9 +321,9 @@ YEAR_CSS = """
 @media(max-width:640px){.bk{grid-template-columns:1fr}}
 .subs{display:grid;grid-template-columns:repeat(3,1fr);gap:36px clamp(28px,4vw,56px);padding:4px 0 20px}.sub{display:block;color:inherit;text-decoration:none}
 .sub header{display:flex;justify-content:space-between;align-items:baseline}.sub h3{font:300 24px/1.1 var(--font-display)}.sub h3 i{display:inline-block;width:9px;height:9px;margin-right:10px;vertical-align:.12em;background:var(--c)}.sub:hover h3 span{font-style:italic}.sub:focus-visible{outline:1px solid var(--s-text);outline-offset:6px}
-.sub p{font-size:13px;color:var(--s-dim)}.sub>p{margin-top:4px}.sub svg{display:block;width:100%;height:52px;margin-top:10px;fill:var(--c)}.subs+.nt{font-size:13px;color:var(--s-dim);padding-bottom:12px}.row.main{padding-bottom:26px}
+.sub p{font-size:13px;color:var(--s-dim)}.sub>p{margin-top:4px}.sub .ax{position:relative;margin-top:16px;padding-left:34px}.sub svg{display:block;width:100%;height:76px;overflow:visible}.sub .ax b{position:absolute;left:0;top:0;font-weight:400;font-size:11px;line-height:1;color:var(--s-dim);transform:translateY(-50%)}.sub .ax b:nth-of-type(2){top:38px}.sub .ax b:nth-of-type(3){top:76px}.sub .ax div{display:grid;grid-template-columns:repeat(12,1fr);margin-top:6px;font-size:11px;line-height:1.3;color:var(--s-dim)}.subs+.nt{font-size:13px;color:var(--s-dim);padding-bottom:12px}.row.main{padding-bottom:26px}
 @media(max-width:860px){.subs{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.subs{grid-template-columns:1fr;gap:26px}}
-.cal{position:relative}.cal .tip{position:absolute;z-index:2;width:max-content;max-width:min(320px,100%);padding:9px 13px 10px;background:var(--s-text);color:var(--s-bg);font-size:13px;line-height:1.5;pointer-events:none}.cal .tip[hidden]{display:none}.cal .tip span{display:block}.cal .tip span:first-child{opacity:.65;font-size:12px}
+.cal{position:relative}
 .cal i{aspect-ratio:1;background:var(--c,var(--s-soft))}.cal i.one{background:var(--one)}.cal i.off{background:var(--s-soft)}.cal i:hover{background:var(--s-text)}
 """
 css = rd(T, 'assets/year.css').split('\n/* Activities and Content groups')[0].rstrip('\n')
@@ -351,10 +350,10 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     i = s.index('<h2 class="cat" id="content">'); s = s[:i] + cal + subs(base) + CAL_JS.replace('LAST', str(yday(D['headline'][0]['through']) + 1)) + '\n' + s[i:]
     F26 = [x for x in FL if x['year'] == 2026]; weekly(F26, 'miles')
     end = ('<a class="row" href="%sbooks/"><header><h3>Books</h3><p>%d books</p></header><div class="bk">%s</div></a>\n'
-           % (base, len(BOOKS), ''.join('<div><img src="%s%s" alt="" width="480" height="725" loading="lazy"><p><b>%s</b><span>%s</span>%s</p></div>' % (up, x['cover'], html.escape(x['title']), html.escape(x['author']), stars(x['stars'])) for x in BOOKS)))
+           % (base, len(BOOKS), ''.join('<div><img src="%s%s" alt="" width="480" height="725" loading="lazy" data-h="%s"><p><b>%s</b><span>%s</span>%s</p></div>' % (up, x['cover'], 'Finished ' + (nice(x['date']) if len(x['date']) == 10 else '{0:%B}'.format(dt.date.fromisoformat(x['date'] + '-01'))), html.escape(x['title']), html.escape(x['author']), stars(x['stars'])) for x in BOOKS)))
     end += ('<a class="row" href="%sflights/"><header><h3>Flights</h3><p>%d flights, %s miles</p></header>'
             '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg><div class="key">%s</div></a>\n'
-            % (base, len(F26), format(sum(x['miles'] for x in F26), ','), svgrow(F26, lambda x: fkind(x)[1]), ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in FKIND.values())))
+            % (base, len(F26), format(sum(x['miles'] for x in F26), ','), svgrow(F26, lambda x: fkind(x)[1]) + hits('Flights'), ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in FKIND.values())))
     i = s.index('</main>')
     wr(s[:i] + end + s[i:], T, f)
 
@@ -414,7 +413,6 @@ def mapped(sport, log, color):                       # per outing: what map.js n
     unused = [k for k in MAPS if k.startswith(sport) and k not in {r.get('k') for r in out}]
     assert not unused, unused
     return out
-nice = lambda d: '{0:%B} {0.day}'.format(dt.date.fromisoformat(d))
 one = lambda n: '%.1f' % n
 MO = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 months = ''.join('<span>%s</span>' % m for m in MO)
@@ -473,8 +471,8 @@ def spots(L):
     if not r: return '%d days' % len({x['date'] for x in L})
     return ('%d days, %d states%s' % (len({x['date'] for x in L}), len(r) - a, ', %d countries' % (a + 1) if a else '')).replace(' 1 states', ' 1 state')
 def dump(L): return json.dumps(L, ensure_ascii=False, separators=(',', ':'))
-def barlist(L, wide='', color=lambda n: '--s-text'):                                # (name, value, text)
-    return ''.join('<div class="mt one%s"><span>%s</span><div><i style="width:%.2f%%;background:var(%s)"></i></div><b>%s</b></div>' % (wide, html.escape(n), x / L[0][1] * 100, color(n), t) for n, x, t in L)
+def barlist(L, wide='', color=lambda n: '--s-text'):                                # (name, value, text, more to show on hover)
+    return ''.join('<div class="mt one%s"%s><span>%s</span><div><i style="width:%.2f%%;background:var(%s)"></i></div><b>%s</b></div>' % (wide, ' data-h="%s"' % html.escape('|'.join([n] + m[0])) if m else '', html.escape(n), x / L[0][1] * 100, color(n), t) for n, x, t, *m in L)
 
 # ---------- Skiing page ----------
 def drops(a, th=100):                                   # feet skied: every drop between two lifts
@@ -513,6 +511,10 @@ def season(y):
     note = ' so far' if y == max(seasons) else ''
     return '<div class="sn"><span>%d–%02d</span><div>%s</div><b>%d<small>%s</small></b></div>' % (y, (y + 1) % 100, ticks, len(ds), note)
 smonths = ''.join('<span style="left:%.2f%%">%s</span>' % (o / SPAN * 100, m) for o, m in ((0, 'Oct'), (31, 'Nov'), (61, 'Dec'), (92, 'Jan'), (123, 'Feb'), (151, 'Mar'), (182, 'Apr'), (212, 'May'), (243, 'Jun')))
+many = lambda n, w: '%s %s%s' % (fmt(n), w, '' if n == 1 else 's')
+def skihill(m, v):                                      # more about one mountain
+    L = [x for x in inview(SKIED, v) if x['mountain'] == m]; r, f, t = sum(x.get('runs') or 0 for x in L), sum(x['vert'] or 0 for x in L), max((x.get('mph') or 0 for x in L), default=0)
+    return [many(len({x['date'] for x in L}), 'day')] + (['%s, %s vertical ft' % (many(r, 'run'), fmt(f))] if r else []) + (['Top speed %.0f mph' % t] if t else [])
 def skitot(v):
     n, home = len(resorts(v)), sum(r[0] not in NOT_COLORADO for r in resorts(v)); d = total_('ski_days', v)
     return tot([('Runs', fmt(total_('ski_runs', v)), '%d days on snow' % d), ('Vertical feet', fmt(total_('ski_vert', v)), '≈ %.1f Everests, all downhill' % (total_('ski_vert', v) / 29032)),
@@ -541,7 +543,7 @@ body = f'''{top('Snow log')}
 
 <section>
   <h2>Mountains</h2>
-  {views(lambda v: barlist(resorts(v), color=hill))}
+  {views(lambda v: barlist([(*r, skihill(r[0], v)) for r in resorts(v)], color=hill))}
   <p class="note">Days at each one.</p>
 </section>
 
@@ -574,11 +576,14 @@ def runtot(v):
 TRAILS = [('Mesa Trail', r'(?<!Marshall )Mesa'), ('Boulder Valley Ranch', r'Boulder Valley Ranch|Sage|Eagle|Left Hand(?! Canyon)'), ('North Sky', 'North Sky'), ('Boulder Creek and Canyon', r'(?<!South )Boulder (?:Creek|Canyon)'),
           ('Chapman', 'Chapman'), ('Bluestem', 'Bluestem'), ('Lions Lair', 'Lions Lair'), ('Tenderfoot', 'Tenderfoot'),
           ('Doudy Draw', 'Doudy Draw'), ('Switzerland Trail', 'Switzerland'), ('Walker Ranch', 'Walker Ranch')]
+def ran(n, v):                                          # more about one trail
+    L = [x for x in inview(RAN, v) if re.search(dict(TRAILS)[n], x['name'].replace('Davidson Mesa', ''))]; b = max(L, key=lambda x: x['miles'])
+    return ['%d runs, %.0f miles in all' % (len(L), sum(x['miles'] for x in L)), 'Longest: %s, %.1f miles' % (b['name'], b['miles']), 'Last run %s' % nice(L[-1]['date']) + (', ' + L[-1]['date'][:4] if v == 'all' else '')]
 def trails(v):
     if v not in ('all', '2026'): return ''                           # most of that year's trail runs have no trail in the name
     n = sorted(((sum(bool(re.search(p, x['name'].replace('Davidson Mesa', ''))) for x in inview(RAN, v)), -i, n) for i, (n, p) in enumerate(TRAILS)), reverse=True)
     return '\n  <h2>Most-run trails</h2>\n  %s\n  <p class="note">A run over several trails counts for each one.%s</p>\n' % (
-        barlist([(n, c, str(c)) for c, _, n in n if c >= 3]), ' Many runs before 2026 don’t name their trail, so they aren’t in here.' if v == 'all' else '')
+        barlist([(n, c, str(c), ran(n, v)) for c, _, n in n if c >= 3]), ' Many runs before 2026 don’t name their trail, so they aren’t in here.' if v == 'all' else '')
 desc = '%d miles over %d runs in 2026, run by run.' % (round(rmiles), len(RUNS))
 body = f'''{top('Run log')}
 {views(runtot, cls=' tot')}
@@ -641,10 +646,10 @@ def trip(t, long_, tall):
     when = '{0:%B} {0.day} to {1}'.format(a, b.day if a.month == b.month else '{0:%B} {0.day}'.format(b))
     pics = ''.join('<a href="../../../%s/"><img src="../../../%s" alt="Photos from %s" width="400" height="600" loading="lazy"></a>' % (c, COVER[c][1], html.escape(COVER[c][0])) for c in links)
     return ('<div class="trip"><div class="ti"><h3>%s</h3><p>%s · %s · %s night%s</p>'
-            '<svg viewBox="0 0 1000 %d" preserveAspectRatio="none" style="width:%.1f%%;height:%dpx" role="img" aria-label="Elevation, %s to %s feet">%s</svg>'
+            '<svg viewBox="0 0 1000 %d" preserveAspectRatio="none" style="width:%.1f%%;height:%dpx" role="img" aria-label="Elevation, %s to %s feet" data-prof="%s">%s</svg>'
             '<p>%.1f miles, %s ft climbed, high point %s ft</p></div><div class="pics">%s</div></div>') % (
         html.escape(t['trip']), html.escape(t['where']), when, t['nights'], '' if t['nights'] == '1' else 's', H, total / long_ * 100, H,
-        fmt(t['lo']), fmt(t['hi']), svg, total, fmt(sum(x['ft'] for x in t['days'])), fmt(t['hi']), pics)
+        fmt(t['lo']), fmt(t['hi']), html.escape(dump(dict(lo=t['lo'], tall=tall, h=H, miles=round(total, 2), days=[('Day %d, ' % (n + 1) if len(t['days']) > 1 else '') + nice(x['date']) for n, x in enumerate(t['days'])]))), svg, total, fmt(sum(x['ft'] for x in t['days'])), fmt(t['hi']), pics)
 COVER = {}
 for l in rd(ROOT, 'site-config.js').splitlines():
     f = {k: a or b for k, a, b in re.findall(r"""(\w+):\s*(?:'([^']*)'|"([^"]*)")""", l)}
@@ -655,7 +660,7 @@ def highs(v):
     best = {x['trip'] or x['name']: x for x in sorted(L, key=lambda x: x.get('hi') or 0)}      # one per trip
     best = sorted(best.items(), key=lambda p: -(p[1].get('hi') or 0))[:10]
     best = [b for b in best if b[1].get('hi')]
-    return barlist([(n, x['hi'], fmt(x['hi'])) for n, x in best], ' wide') + '<p class="note">Feet above sea level. Each place counts once.%s</p>' % (
+    return barlist([(n, x['hi'], fmt(x['hi']), ['%s ft above sea level' % fmt(x['hi']), nice(x['date']) + ', ' + x['date'][:4], '%.1f miles, %s ft climbed' % (x['miles'], fmt(x['ft']))]) for n, x in best], ' wide') + '<p class="note">Feet above sea level. Each place counts once.%s</p>' % (
         ' Chihuahua Lake isn’t ranked, since it has no elevation recorded.' if v in ('all', '2026') else '')
 assert [x['name'] for x in HIKES if not x['elev']] == ['Chihuahua Lake']
 desc = '%d hikes, %s feet climbed and %d nights out in 2026, hike by hike.' % (len(HIKES), fmt(hft), nights)
@@ -810,9 +815,12 @@ at = {k: i for i, (k, _) in enumerate(pairs)}
 curve = {k: arc(*k) for k, _ in pairs}
 flown = lambda test: ' '.join(sorted({x['date'][:4] for x in FL if test(x)}))
 on = {k: flown(lambda x: route(x) == k) for k, _ in pairs}
+def flew(test):
+    L = [x for x in FL if test(x)]; n = sum(x['year'] == 2026 for x in L)
+    return '%d flight%s since 2017, %s in 2026' % (len(L), '' if len(L) == 1 else 's', n or 'none')
 arcs = ''.join('<path class="rt" data-in="%s" data-r="%d" d="%s"/>' % (on[k], at[k], curve[k]) for k, _ in reversed(pairs))
-hits = ''.join('<path class="hit" data-in="%s" data-r="%d" d="%s"><title>%s – %s</title></path>' % (on[k], at[k], curve[k], city(k[0]), city(k[1])) for k, _ in reversed(pairs))
-dots = ''.join('<circle data-in="%s" data-k="%s" cx="%.1f" cy="%.1f" r="2.2"><title>%s</title></circle>' % (flown(lambda x: k in (x['a'], x['b'])), k, *sky(*AIR['airports'][k][2:]), city(k)) for k, _ in ports)
+hits = ''.join('<path class="hit" data-in="%s" data-r="%d" d="%s"><title>%s – %s|%s</title></path>' % (on[k], at[k], curve[k], city(k[0]), city(k[1]), html.escape(flew(lambda x: route(x) == k) + '|%s miles each way' % fmt(next(x['miles'] for x in FL if route(x) == k)))) for k, _ in reversed(pairs))
+dots = ''.join('<circle data-in="%s" data-k="%s" cx="%.1f" cy="%.1f" r="2.2"><title>%s|%s</title></circle>' % (flown(lambda x: k in (x['a'], x['b'])), k, *sky(*AIR['airports'][k][2:]), city(k), flew(lambda x: k in (x['a'], x['b']))) for k, _ in ports)
 def flytot(v):
     L = inview(FL, v); m, h = sum(x['miles'] for x in L), sum(x['hours'] for x in L); p = {k for x in L for k in (x['a'], x['b'])}
     return tot([('Miles', fmt(m), '%.1f times around the Earth' % (m / 24901)), ('Flights', len(L), 'On %d airlines' % len({x['line'] for x in L})),
@@ -885,7 +893,7 @@ if 'id="weeksPanel"' not in s:
   d.forEach(function(c){
     const w = Math.min(51, Math.floor((Date.parse(c.Date) - Date.UTC(+c.Year, 0, 1)) / 6048e5)), y = by[c.Year] = by[c.Year] || {}, m = c.Grade.match(/^5\\.(\\d+)[+-]?([a-d]?)/);
     const k = !m ? -1 : +m[1] < 8 ? 0 : +m[1] < 10 ? 1 : +m[1] > 10 ? 4 : m[2] === 'c' || m[2] === 'd' ? 3 : 2;
-    (y[w] = y[w] || []).push('<b style="background:var(' + (k < 0 ? '--s-faint' : '--k' + k) + ')" title="' + esc(c.Name + ', ' + c.Grade + ', ' + fmtDate(c.Date, {month:'short', day:'numeric'})) + '"></b>');
+    (y[w] = y[w] || []).push('<b style="background:var(' + (k < 0 ? '--s-faint' : '--k' + k) + ')" title="' + esc([c.Name, c.Grade + ', ' + c.Ascent.toLowerCase() + (c.Completed === 'N' ? ', didn\u2019t finish' : ''), c.Crag, fmtDate(c.Date, {month:'long', day:'numeric', year:'numeric'})].join('|')) + '"></b>');
   });
   const ys = Object.keys(by).sort().reverse(), top = Math.max.apply(null, ys.map(function(y){ return Math.max.apply(null, Object.values(by[y]).map(function(a){ return a.length; })); }));
   document.getElementById('weeks').innerHTML = ys.map(function(y){
@@ -966,6 +974,11 @@ for c in D['calendar']:
         else: tell(d, k, {'Other workout': 'Workout'}.get(k, k) + (', ' + long_(v) if v else ''))
     c['all'] = sports_(c)
     c['say'] = [t for k in w for t in said.get((d, k), [k])]
+trip_ = {}
+for a in D['away']: trip_.setdefault(a['region'], []).append(a)
+for x in D['places']:
+    a_ = sorted({y['date'] for L in (RAN, HIKED, RODE) for y in L if y['date'][:4] == '2026' and y['place'].endswith(x['region'])})
+    x['say'] = ['%.0f%% of these days' % (100 * x['days'] / sum(y['days'] for y in D['places']))] if x['region'] == 'Colorado' else ['%s to %s' % (nice(a['start']), a['end'][8:].lstrip('0') if a['start'][:7] == a['end'][:7] else nice(a['end'])) for a in trip_.get(x['region'], [])] or [nice(d) for d in a_]
 wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', T, '2026/activities/data.js')
 for f in ('index.html', '2026/index.html'):
     s = rd(T, f); by = {c['date']: c['say'] for c in D['calendar']}
@@ -994,6 +1007,92 @@ if 'const paint' not in s:
     wr(s, T, 'assets/activities-draw.js')
 c = rd(T, 'assets/activities.css').split('\n/* calendar labels')[0].rstrip('\n')
 wr(c + '\n/* calendar labels (_tools/sports.py) */\n.yf .tip{max-width:320px}\n', T, 'assets/activities.css')
+
+# ---------- Every graph says more when pointed at (Ben's general rule). hover.js shows it; this fills in what to say ----------
+wr(rd(HERE, 'hover.js'), T, 'assets/hover.js')
+c = rd(T, 'assets/tracker.css').split('\n/* hover label')[0].rstrip('\n')
+wr(c + """
+/* hover label (_tools/sports.py, _tools/hover.js) */
+.hv{position:fixed;z-index:50;left:0;top:0;width:max-content;max-width:min(320px,calc(100vw - 16px));padding:9px 13px 10px;background:var(--s-text);color:var(--s-bg);font:400 13px/1.5 var(--font-body);text-align:left;pointer-events:none}.hv[hidden]{display:none}.hv span{display:block}.hv span:first-child{opacity:.65;font-size:12px}
+""", T, 'assets/tracker.css')
+H = lambda *L: ' data-h="%s"' % html.escape('|'.join(x for x in L if x))
+def span(w):                                            # the days of one of the year's 52 columns
+    a = dt.date(2026, 1, 1) + dt.timedelta(w * 7); return a, [a + dt.timedelta(i) for i in range(8 if w == 51 else 7)]
+def when_(a, b): return '{0:%B} {0.day} to {1}'.format(a, b.day if a.month == b.month else '{0:%B} {0.day}'.format(b))
+def wk(m):
+    k, w = m[1], int(m[2]); a, L = span(w); head = when_(a, L[-1])
+    if k == 'Flights':
+        f = [x for x in F26 if week(x['date']) == w]
+        return H(head, *(['%s, %s miles' % (many(len(f), 'flight'), fmt(sum(x['miles'] for x in f)))] + ['{0:%a}: '.format(dt.date.fromisoformat(x['date'])) + '%s to %s' % (city(x['a']), city(x['b'])) for x in f] if f else ['No flights']))
+    h = D['sport'][k]; i = L[0].timetuple().tm_yday - 1; t = h[min(i + len(L), len(h)) - 1] - (h[i - 1] if i else 0) if i < len(h) else 0
+    say = ['{0:%a}: '.format(d) + x for d in L for x in said.get((str(d), k), [])]
+    return H(head, *(['%.1f hours of %s' % (t, k.lower())] + say if say else ['No ' + k.lower()]))
+SH = json.JSONDecoder().raw_decode(*(lambda s: (s, s.index('const SHOWS=') + 12))(rd(T, '2026/concerts/index.html')))[0]
+show_ = {html.escape(x['act']): H(x['act'], nice(x['d']), '%s, %s' % (x['venue'], x['state']), 'With ' + ', '.join(x['op'][:5]) + (' and %d more' % (len(x['op']) - 5) if len(x['op']) > 5 else '') if x['op'] else '', 'Festival day' if x['fest'] else '') for x in SH if x['y'] == '2026'}
+MON = 'January February March April May June July August September October November December'.split()
+for f in ('index.html', '2026/index.html'):
+    s = re.sub(r' data-k="(\w+) (\d+)"', wk, rd(T, f))
+    i = s.index('<div class="dots">'); j = s.index('</div>', i)
+    s = s[:i] + re.sub(r' title="([^"]*)"', lambda m: show_[html.escape(html.unescape(m[1]))], s[i:j]) + s[j:]
+    i = s.index('<div class="mt">'); j = s.index('</a>', i); at_ = [0]
+    def month(m):
+        a = at_[0]; at_[0] += int(m[1]); return '<div style="grid-column:span %s"%s><img src="%s" alt="%s"' % (m[1], H(' and '.join(MON[a:at_[0]]) if at_[0] - a < 3 else MON[a] + ' to ' + MON[at_[0] - 1], html.unescape(m[3]) + ', my most played'), m[2], m[3])
+    row_ = re.sub(r'<div style="grid-column:span (\d+)"(?: data-h="[^"]*")?><img src="([^"]*)" alt="([^"]*)"', month, s[i:j]); assert at_[0] == 12
+    wr(s[:i] + row_ + s[j:], T, f)
+# hours by sport
+s = rd(T, '2026/activities/index.html'); n_ = {k: sum(k in x['all'] for x in D['calendar'] if x['year'] == '2026') for _, k in hours}; all_ = sum(h for h, _ in hours)
+for h, k in hours:
+    s, n = re.subn(r'<(a href="[^"]*"|div)(?: data-h="[^"]*")?><span>%s</span><div>' % k, lambda m: '<%s%s><span>%s</span><div>' % (m[1], H(k, '%.0f hours over %d days' % (h, n_[k]), '%.1f hours each of those days' % (h / n_[k]), '%.0f%% of all my hours' % (100 * h / all_)), k), s); assert n == 1, k
+wr(s, T, '2026/activities/index.html')
+s = rd(T, 'assets/activities-draw.js')
+if 'r.say || []' not in s:
+    a = "(r) => lw + x(r.days) + 6).attr('y', (r, i) => i * row + row * 0.62).style('fill', 'var(--ink)').text((r) => r.days);"; assert s.count(a) == 1
+    s = s.replace(a, a + """
+  const tip = YF.tip(el);
+  s.append('g').selectAll('rect').data(rows).join('rect').attr('x', 0).attr('y', (r, i) => i * row).attr('width', width).attr('height', row).style('fill', 'transparent')
+    .on('pointermove', (event, r) => tip.show(event, r.region, [r.days + (r.days === 1 ? ' day' : ' days')].concat(r.say || [])))
+    .on('pointerleave', () => tip.hide());""")
+    wr(s, T, 'assets/activities-draw.js')
+# skiing: each day of a season
+iso = lambda t: str(dt.date(int(t[-4:]), MON.index(t.split()[0]) + 1, int(t.split()[1][:-1])))
+s = rd(T, '2026/skiing/index.html'); wr(re.sub(r' title="(\w+ \d+, \d{4})"', lambda m: H(m[1], *said.get((iso(m[1]), 'Skiing'), [])), s), T, '2026/skiing/index.html')
+# music
+s = re.sub(r'<rect class="hit"[^>]*/>', '', rd(T, '2026/music/index.html'))
+def plays(m):
+    name, svg, top = html.unescape(m[2]), m[3], int(re.search(r'<span>([\d,]+) the week', m[4])[1].replace(',', ''))
+    out = ''
+    for x, h in re.findall(r'<rect x="([\d.]+)" y="[\d.]+" width="[\d.]+" height="([\d.]+)"', svg):
+        a = dt.date(2026, 1, 1) + dt.timedelta(round(float(x) - .8)); b = min(a + dt.timedelta(6), dt.date(2026, 12, 31))
+        out += '<rect class="hit" x="%.1f" y="0" width="7" height="40" fill="none" pointer-events="all"%s/>' % (float(x) - .8, H(name, when_(a, b), many(round(float(h) / 40 * top), 'play')))
+    return m[1] + svg.replace('</svg>', out + '</svg>') + m[4]
+s, n = re.subn(r'(<div class="wk"><img src="[^"]*" alt="([^"]*)"[^>]*><b>[^<]*</b><div class="g">)(<svg.*?</svg>)(.*?</span></div>)', plays, s); assert n > 5
+s = re.sub(r'(<div class="lv"><img src="[^"]*" alt="(?P<n>[^"]*)".*?)<div class="bb"(?: data-h="[^"]*")?>(.*?<em>([\d,]+)</em>.*?<em>([\d,]+)</em>)',
+           lambda m: (lambda a, b: m[1] + '<div class="bb"%s>' % H(html.unescape(m['n']), many(a, 'play') + ' in the 30 days before', many(b, 'play') + ' in the 30 days after', '%.1f times as many' % (b / a) if a else '') + m[3])(int(m[4].replace(',', '')), int(m[5].replace(',', ''))), s)
+s = re.sub(r'<li(?: data-h="[^"]*")?>(<img src="[^"]*" alt="[^"]*"[^>]*><div><b>([^<]*)</b><span>([^<]*)</span></div>)(<div class="bar">.*?<em>([\d,]+)</em>)', lambda m: '<li%s>' % H(html.unescape(m[2]), html.unescape(m[3]), m[5] + ' plays, about one every %.1f days' % (358 / int(m[5].replace(',', '')))) + m[1] + m[4], s)
+FULL = dict(Mon='Monday', Tue='Tuesday', Wed='Wednesday', Thu='Thursday', Fri='Friday', Sat='Saturday', Sun='Sunday')
+def heat(m): return '<b>%s</b>' % m[1] + re.sub(r' title="([^":]*): ([\d,]+)"', lambda q: H(FULL[m[1]] + 's, ' + q[1], q[2] + ' plays in 2026'), m[2])
+s = re.sub(r'<b>(Mon|Tue|Wed|Thu|Fri|Sat|Sun)</b>((?:<i [^>]*></i>)+)', heat, s)
+s = re.sub(r'<div class="y( on)?"(?: data-h="[^"]*")?>(<div class="col"><em>([\d.]+)k</em>.*?<b>(\d{4})</b><span>([^<]*)</span>)', lambda m: '<div class="y%s"%s>%s' % (m[1] or '', H(m[4] + {'2015': ', December only', '2026': ', through December 24'}.get(m[4], ''), 'About %s plays' % fmt(float(m[3]) * 1000), 'Most played: ' + html.unescape(m[5])), m[2]), s)
+wr(s, T, '2026/music/index.html')
+# movies: every poster and spine says when, how it rated and how long, except the strip on top, which has its own caption
+s = rd(T, '2026/movies/index.html')
+if 'const more=' not in s:
+    a = 'const btn=(f,css,inner)=>'; assert s.count(a) == 1 and s.count('title="${E(f.t)}"') == 1 and s.count('title="${E(f.t)} (${f.y})"') == 1 and s.count("F.map(f=>btn(f,bg(f))).join('');\nconst sl") == 1
+    s = s.replace("F.map(f=>btn(f,bg(f))).join('');\nconst sl", "F.map(f=>btn(f,bg(f)).replace(/ data-h=\"[^\"]*\"/,'')).join('');\nconst sl")
+    s = s.replace('title="${E(f.t)}"', 'data-h="${E(more(f))}"').replace('title="${E(f.t)} (${f.y})"', 'data-h="${E(more(f))}"')
+    s = s.replace(a, "const more=f=>[`${f.t} (${f.y})`,'Watched '+day(f.d,{weekday:'long',month:'long',day:'numeric'}),`${st(f.r)}, Letterboxd says ${f.a.toFixed(1)}`,(f.m<60?f.m+' min':Math.floor(f.m/60)+' h '+(f.m%60?f.m%60+' min':''))+(f.dir&&f.dir.length?', directed by '+f.dir.join(' and '):'')].join('|');\n" + a)
+    wr(s, T, '2026/movies/index.html')
+# climbing: areas
+s = rd(T, '2026/climbing/index.html')
+if 'const inArea' not in s:
+    a = """return '<div class="bar"><div class="l">' + esc(e[0])"""; assert s.count(a) == 1
+    s = s.replace(a, """const inArea = Array.from(new Set(d.filter(function(c){ return c.Area === e[0]; }).map(function(c){ return c.Crag; })));
+    return '<div class="bar" title="' + esc([e[0], e[1] + ' of ' + d.length + ' pitches', inArea.slice(0, 6).join(', ') + (inArea.length > 6 ? ' and ' + (inArea.length - 6) + ' more crags' : '')].join('|')) + '"><div class="l">' + esc(e[0])""")
+    wr(s, T, '2026/climbing/index.html')
+for f in ['index.html', '2026/index.html'] + ['2026/%s/index.html' % k for k in os.listdir(os.path.join(T, '2026')) if os.path.isdir(os.path.join(T, '2026', k))]:
+    s = re.sub(r'<script src="[^"]*hover\.js[^"]*"></script>\n', '', rd(T, f))
+    s, n = re.subn(r'(<script src="([^"]*)theme\.js[^"]*"></script>\n)', r'\1<script src="\2hover.js"></script>\n', s); assert n == 1, f
+    wr(s, T, f)
 
 # ---------- Every page: tag each stylesheet and script with its contents, so a browser never mixes a new page with an old file ----------
 import glob, hashlib

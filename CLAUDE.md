@@ -195,8 +195,10 @@ the default is that they don't.
 - **Calendars** (year page and Activities): hovering a day lists what happened ("5.3 mile trail run from Bluestem to Mesa"), a day with several sports shows a diagonal stripe of each color, longest first, and the
   key says how many days each sport had ("Climbing (120 of 365)"). All Ben's requests. The sentences are built at the end of `sports.py`; `WHERE` holds the names its rules would word badly, so read the wording of a new outing.
   E-bike miles and minutes of the other sports are in `_tools/others.json`. The heading is "Calendar"; he found "Every day out" AI-sounding.
+- **Every graph says more when pointed at. General rule from Ben**, so a new graph needs it too. `_tools/hover.js` is on every tracker page: put `data-h="first line|second line"` on the piece (or `title`, which it takes over).
+  The pages with a slider read it from `DAYS`, and most of the rest is filled in near the end of `sports.py`. Only the Activities page and Climbing's Chart.js charts have their own labels.
 - **On the year page the calendar is the main graph and the sports are small pieces of it** (Ben: "graph overload", equal importance felt wrong). `subs()` in `sports.py` draws one per sport: the calendar's color, days of 365,
-  hours each week on one shared scale. They double as the calendar's key, and pointing at one shows only its days. Don't bring back the full-width sport rows. The weekly pitches-by-grade chart moved to the Climbing page ("Pitches by week"), in his spreadsheet's order.
+  hours each week with a labeled axis. Each has its own scale (Ben asked: on a shared one biking and lifting were too small to read). They double as the calendar's key, and pointing at one shows only its days. Don't bring back the full-width sport rows. The weekly pitches-by-grade chart moved to the Climbing page ("Pitches by week"), in his spreadsheet's order.
 - The year page opens Activities with "Calendar", the 2026 strip of the Activities page's calendar at full width, linking to the top of that page. `sports.py` adds it and
   removes the all-sports hours graph `publish.py` writes there (both Ben's requests).
 - Year-page graphs are colored (Ben's request) with each tracker page's own colors from `--pin1..8`: activities by

@@ -62,7 +62,7 @@ button:focus-visible,input:focus-visible{outline:1px solid var(--s-text);outline
 .snm{position:relative;height:18px;margin:0 116px 6px 84px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--s-dim)}.snm span{position:absolute}
 .sn{display:grid;grid-template-columns:68px 1fr 100px;gap:16px;align-items:center;padding:8px 0;font-size:14px}
 .sn div{position:relative;height:26px;background:linear-gradient(var(--s-line),var(--s-line)) bottom/100% 1px no-repeat}
-.sn span{white-space:nowrap}.sn i{position:absolute;bottom:0;width:2px;height:22px;background:var(--pin3)}.sn b{font-weight:300;text-align:right}.sn small{font-size:12px;color:var(--s-dim)}
+.sn span{white-space:nowrap}.sn i{position:absolute;bottom:0;width:2px;height:22px;background:var(--pin3)}.sn i::after{content:'';position:absolute;inset:0 -3px}.sn b{font-weight:300;text-align:right}.sn small{font-size:12px;color:var(--s-dim)}
 @media(max-width:720px){
   .tot{grid-template-columns:1fr 1fr;gap:32px 20px}
   .mt{gap:10px;font-size:13px}
