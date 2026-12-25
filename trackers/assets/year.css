@@ -23,3 +23,5 @@ h1{font:300 clamp(72px,15vw,190px)/.85 var(--font-display);letter-spacing:-.02em
 .cat+.mo{margin-top:28px}
 .row{padding:22px 0 40px}.row header{margin-bottom:22px}
 .row h3{font:300 clamp(28px,3.4vw,40px)/1 var(--font-display)}.row:hover h3{font-style:italic}
+.cal{display:grid;grid-template-columns:repeat(53,1fr);grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:clamp(1px,.25vw,3px)}
+.cal i{aspect-ratio:1;background:var(--c,var(--s-soft))}.cal i:hover{background:var(--s-text)}

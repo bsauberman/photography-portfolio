@@ -244,12 +244,28 @@ def stack():
         low = up
     return out
 
+# Every day of the year, one cell each, Monday at the top (the Activities page's calendar, full width)
+def calendar():
+    got = {c['date']: c for c in D['calendar'] if c['year'] == '2026'}; pin = dict(SPORTS); out = ''
+    first = dt.date(2026, 1, 1)
+    for n in range(365):
+        d = first + dt.timedelta(n); c = got.get(str(d))
+        out += '<i%s%s></i>' % (' style="grid-row:%d%s"' % (first.weekday() + 1, ';--c:var(%s)' % pin[c['family']] if c else '') if n == 0 else
+                                ' style="--c:var(%s)"' % pin[c['family']] if c else '', ' data-w="%s"' % c['what'].replace(' · ', ', ') if c else '')
+    return len(got), out
+CAL_JS = '''<script>(function(){var c=document.querySelector('.cal'),p=c.parentNode.querySelector('p'),was=p.textContent,k=[].slice.call(c.children);
+c.addEventListener('pointerover',function(e){var i=k.indexOf(e.target);if(i<0)return;var d=new Date(2026,0,1+i);
+p.textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+': '+(e.target.dataset.w||(i<LAST?'Rest day':'not added yet'))});
+c.addEventListener('pointerleave',function(){p.textContent=was})})()</script>'''
+
 YEAR_CSS = """
 /* Activities and Content groups (_tools/sports.py) */
 .cat{font:300 clamp(48px,7.5vw,92px)/1 var(--font-display);letter-spacing:-.01em;margin-top:clamp(64px,9vw,112px);scroll-margin-top:80px}
 .cat+.mo{margin-top:28px}
 .row{padding:22px 0 40px}.row header{margin-bottom:22px}
 .row h3{font:300 clamp(28px,3.4vw,40px)/1 var(--font-display)}.row:hover h3{font-style:italic}
+.cal{display:grid;grid-template-columns:repeat(53,1fr);grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:clamp(1px,.25vw,3px)}
+.cal i{aspect-ratio:1;background:var(--c,var(--s-soft))}.cal i:hover{background:var(--s-text)}
 """
 css = rd(T, 'assets/year.css').split('\n/* Activities and Content groups')[0].rstrip('\n')
 wr(css + '\n' + YEAR_CSS, T, 'assets/year.css')
@@ -273,6 +289,12 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     for name, _ in SPORTS: new = re.sub(r'%s \d+ h<' % name, '%s %d h<' % (name, round(D['sport'][name][-1])), new)
     s = s.replace(act, new)
     s = re.sub(r'<a class="row" href="[^"]*(?:skiing|running|hiking|biking|lifting)/">.*?</a>\n', '', s, flags=re.S)
+    s = re.sub(r'<a class="row" href="[^"]*activities/#calendar-sec">.*?</a>\n<script>.*?</script>\n', '', s, flags=re.S)
+    n, cells = calendar()
+    cal = ('<a class="row" href="%sactivities/#calendar-sec"><header><h3>Every day out</h3><p>%d days with at least one activity</p></header>'
+           '<div class="cal" role="img" aria-label="Every day of 2026, colored by the sport that took the most of it">%s</div><div class="key">%s</div></a>\n%s\n'
+           % (base, n, cells, ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, k) for k, c in SPORTS), CAL_JS.replace('LAST', str(yday(D['headline'][0]['through']) + 1))))
+    i = s.index('<a class="row" href="%sactivities/">' % base); s = s[:i] + cal + s[i:]
     row = ('<a class="row" href="%sskiing/"><header><h3>Skiing</h3><p>%s runs over %s days at %s mountains</p></header>'
            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
            % (base, runs, days, mtns, rects, key))
