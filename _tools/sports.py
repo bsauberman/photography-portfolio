@@ -148,6 +148,8 @@ NOT_COLORADO = {'Jackson Hole', 'Lake Louise', 'Banff Sunshine', 'Palisades', 'A
 hill = lambda name: '--r%d' % list(RESORTS).index(name)
 resorts = lambda v: [(r['resort'], r[k], str(r[k])) for k in ['total' if v == 'all' else 'y' + v] for r in sorted(D['resorts'], key=lambda r: (-r[k], r['resort'])) if r[k]]
 RESORT_CSS = ''.join(sel + '{' + ';'.join('--r%d:%s' % (i, c[n]) for i, c in enumerate(RESORTS.values())) + '}\n' for n, sel in enumerate((':root', ':root[data-theme="dark"]')))
+# Climbing grades, easy to hard
+RESORT_CSS += ':root{--k0:#e3c88f;--k1:#d0962f;--k2:#bb5a33;--k3:#8e2730;--k4:#3d141c}\n:root[data-theme="dark"]{--k0:#f3e2b8;--k1:#e0b04a;--k2:#dd7a4f;--k3:#b8434c;--k4:#7a3550}\n'
 BAR_CSS = """
 /* Activities and Content groups (_tools/sports.py) */
 .tb__r{gap:34px}.tb__g{display:flex;gap:20px}
@@ -247,18 +249,19 @@ weekly(LIFTS, 'min')
 lrects = svgrow(LIFTS, lambda x: LKIND[x['kind']][1])
 lkey = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in LKIND.values()) + '</div>'
 
-# The climbing row comes from publish.py as thin daily bars; redraw it by week
-def thicken(m):
-    got = {}
-    for x, h, c in re.findall(r'<rect x="([\d.]+)" y="[\d.]+" width="5" height="([\d.]+)" fill="var\((--pin\d)\)"/>', m[0]):
-        w = min(round(float(x) / 1200 * 365) // 7, 51); d = got.setdefault(w, {}); d[c] = d.get(c, 0) + float(h)
-    top, L = max(sum(d.values()) for d in got.values()), []
-    for w, d in got.items():
-        b = 0
-        for c in ('--pin2', '--pin3', '--pin1'):     # onsight, redpoint, fell or took
-            if c in d: L.append((w, b / top, d[c] / top, c)); b += d[c]
-        assert set(d) <= {'--pin1', '--pin2', '--pin3'}
-    return blocks(L)
+# The climbing row comes from publish.py by onsight, redpoint or fall; redraw it by week and grade (Ben asked).
+# The pitches and the five grade groups are the Climbing page's own.
+CLIMBS = rd(T, '2026/climbing/index.html'); CLIMBS = json.JSONDecoder().raw_decode(CLIMBS, CLIMBS.index('const DATA = ') + 13)[0]
+CLIMBS = [x for x in CLIMBS if x['Year'] == '2026']
+GKIND = ['5.7 and under', '5.8 and 5.9', '5.10a and b', '5.10c and d', '5.11 and up']
+def band(g):                                         # plain 5.10 counts as 5.10b, and "a/b" as its first letter, as there
+    n, l = re.match(r'5\.(\d+)[+-]?([a-d]?)', g).groups(); n = int(n)
+    return 0 if n < 8 else 1 if n < 10 else 4 if n > 10 else 3 if l in ('c', 'd') else 2
+assert len(CLIMBS) == cmp_['climb_pitches']['y2026'], len(CLIMBS)
+for x in CLIMBS: x['date'], x['one'], x['band'] = x['Date'], 1, band(x['Grade'])
+CLIMBS.sort(key=lambda x: (week(x['date']), x['band'])); weekly(CLIMBS, 'one')
+crects = svgrow(CLIMBS, lambda x: '--k%d' % x['band'])
+ckey = '<div class="key">' + ''.join('<span><i style="background:var(--k%d)"></i>%s</span>' % (i, n) for i, n in enumerate(GKIND)) + '</div>'
 
 # Hours by sport, stacked, one point every three days (same drawing as publish.py)
 SPORTS = [('Climbing', '--pin5'), ('Hiking', '--pin2'), ('Running', '--pin1'), ('Skiing', '--pin3'), ('Biking', '--pin4'), ('Lifting', '--pin6'), ('Other', '--s-faint')]
@@ -327,7 +330,9 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
             '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
             % (base, round(D['sport']['Lifting'][-1]), len(LIFTS), lrects, lkey))
     climb = re.search(r'<a class="row" href="[^"]*climbing/">.*?</a>', s, re.S)[0]
-    s = s.replace(climb, re.sub(r'(?:<rect x="[^"]*" y="[^"]*" width="5"[^>]*/>)+', thicken, climb))
+    new, n = re.subn(r'(?:<rect [^>]*/>)+', crects, climb); assert n == 1
+    new, n = re.subn(r'<div class="key[^"]*">.*?</div>', ckey, new); assert n == 1
+    s = s.replace(climb, new)
     i = s.index('<h2 class="cat" id="content">')
     s = s[:i] + row + s[i:]
     F26 = [x for x in FL if x['year'] == 2026]; weekly(F26, 'miles')
