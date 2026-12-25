@@ -21,6 +21,9 @@ These are standing instructions from Ben. They override default behaviour.
    `"homepage": true`, which puts a photo in the hero rotation without favoriting it.
 2. **Don't suggest pushing.** He batches commits and says "push" himself. Commit freely;
    wait to be told before `git push`.
+   **Exception, cloud sessions:** push the session's own branch after every update, without asking. His Mac runs
+   `live.sh`, which pulls that branch every 10 seconds, so he only refreshes localhost. Never push to or merge into
+   `main` (that publishes the site) until he says so. In a cloud session give him `live.sh` in place of `serve.sh`.
 3. **Test instructions are exactly two lines: the command, then the URL.** No checklists,
    no "verify that…", no validation scripts for him to run. Run those yourself and report
    the result in one line. Verbatim: *"for how to test i just wanted the command to start
@@ -785,6 +788,7 @@ None of these are authorised — ask before starting.
 ├── style.css                   single stylesheet
 ├── firebase-config.js          Firestore keys (public)
 ├── serve.sh                    python3 -m http.server, default port 8000
+├── live.sh                    serve.sh plus auto-pull of a cloud session's branch
 ├── CNAME                       bensauberman.com
 ├── CLAUDE.md
 └── images/
