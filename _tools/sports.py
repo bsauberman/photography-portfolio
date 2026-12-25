@@ -532,9 +532,10 @@ def runtot(v):
     L = inview(RAN, v); m, f, s = (sum(x[k] for x in L) for k in ('miles', 'ft', 'seconds'))
     return tot([('Miles', fmt(m), '%s of them on trails' % fmt(sum(x['miles'] for x in L if x['trail']))), ('Runs', len(L), spots(L)),
                 ('Feet climbed', fmt(f), '≈ %.1f Everests' % (f / 29032)), ('Hours', fmt(s / 3600), '%s a mile on average' % pace(dict(seconds=s, miles=m)))])
-TRAILS = [('Mesa Trail', r'(?<!Marshall )Mesa'), ('Boulder Valley Ranch', 'Boulder Valley Ranch'), ('North Sky', 'North Sky'), ('Boulder Creek and Canyon', r'(?<!South )Boulder (?:Creek|Canyon)'),
-          ('Chapman', 'Chapman'), ('Eagle', 'Eagle'), ('Left Hand', 'Left Hand'), ('Bluestem', 'Bluestem'), ('Lions Lair', 'Lions Lair'), ('Tenderfoot', 'Tenderfoot'),
-          ('Sage', 'Sage'), ('Doudy Draw', 'Doudy Draw'), ('Switzerland Trail', 'Switzerland'), ('Walker Ranch', 'Walker Ranch')]
+# Ben: Sage, Eagle and Left Hand are part of Boulder Valley Ranch. Left Hand Canyon is somewhere else.
+TRAILS = [('Mesa Trail', r'(?<!Marshall )Mesa'), ('Boulder Valley Ranch', r'Boulder Valley Ranch|Sage|Eagle|Left Hand(?! Canyon)'), ('North Sky', 'North Sky'), ('Boulder Creek and Canyon', r'(?<!South )Boulder (?:Creek|Canyon)'),
+          ('Chapman', 'Chapman'), ('Bluestem', 'Bluestem'), ('Lions Lair', 'Lions Lair'), ('Tenderfoot', 'Tenderfoot'),
+          ('Doudy Draw', 'Doudy Draw'), ('Switzerland Trail', 'Switzerland'), ('Walker Ranch', 'Walker Ranch')]
 def trails(v):
     if v == '2025': return ''                           # most of that year's trail runs have no trail in the name
     n = sorted(((sum(bool(re.search(p, x['name'].replace('Davidson Mesa', ''))) for x in inview(RAN, v)), -i, n) for i, (n, p) in enumerate(TRAILS)), reverse=True)
