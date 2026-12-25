@@ -16,7 +16,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')==='dark'?'dark':'light'}catch(e){}</script>
   <link rel="stylesheet" href="../../../trackers/assets/tracker.css?v=5e81e4d4" />
-  <link rel="stylesheet" href="../../../trackers/assets/climbing.css?v=97f9c459" />
+  <link rel="stylesheet" href="../../../trackers/assets/climbing.css?v=f1638bbe" />
 </head>
 <body>
 <nav class="tb" aria-label="Trackers"><div class="tb__l"><a class="tb__name" href="../../../">Ben Sauberman</a><a href="../../../trackers/">Trackers</a></div><div class="tb__r"><div class="tb__g"><a href="../../../trackers/2026/activities/">Activities</a><a href="../../../trackers/2026/climbing/" aria-current="page">Climbing</a><a href="../../../trackers/2026/skiing/">Skiing</a><a href="../../../trackers/2026/running/">Running</a><a href="../../../trackers/2026/hiking/">Hiking</a><a href="../../../trackers/2026/biking/">Biking</a><a href="../../../trackers/2026/lifting/">Lifting</a></div><div class="tb__g"><a href="../../../trackers/#content">Content</a><a href="../../../trackers/2026/concerts/">Concerts</a><a href="../../../trackers/2026/movies/">Movies</a><a href="../../../trackers/2026/music/">Music</a><a href="../../../trackers/2026/books/">Books</a><a href="../../../trackers/2026/flights/">Flights</a></div><button type="button" id="theme" aria-label="Switch between light and dark"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button></div></nav>
@@ -50,6 +50,9 @@
   <section class="panel"><div class="sec-head"><h2>Days on rock</h2><div class="pills" id="states"></div></div><div class="cal-scroll" id="calendar"></div><div class="caltip" id="calTip" hidden></div>
     <div class="dow-wrap"><div class="dow-head"><span class="dow-title">By day of week</span></div><div class="dow-pair"><div><div class="dow-sub"><b><i class="sw out"></i>Outside</b><span id="dowOutNote"></span></div><div class="dow out" id="dowOut"></div></div><div><div class="dow-sub"><b><i class="sw in"></i>Indoor</b><span id="dowInNote"></span></div><div class="dow in" id="dowIn"></div></div></div></div></section>
 
+
+  <section class="panel" id="weeksPanel"><div class="sec-head"><h2>Pitches by week</h2><span class="sec-sub">One block per pitch, in the order I logged them, first at the bottom</span></div>
+    <div class="legend wk-key"><span><i style="background:var(--k0)"></i>5.7 and under</span><span><i style="background:var(--k1)"></i>5.8 and 5.9</span><span><i style="background:var(--k2)"></i>5.10a and b</span><span><i style="background:var(--k3)"></i>5.10c and d</span><span><i style="background:var(--k4)"></i>5.11 and up</span></div><div id="weeks"></div></section>
 
   <section class="panel">
     <div class="sec-head"><h2>Grade distribution</h2><span class="sec-sub">Solid sent clean · faint finished with takes · outline didn't finish</span></div>
@@ -467,6 +470,20 @@ function alpha(hex, a){
   return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
 }
 
+function renderWeeks(d){
+  const by = {};
+  d.forEach(function(c){
+    const w = Math.min(51, Math.floor((Date.parse(c.Date) - Date.UTC(+c.Year, 0, 1)) / 6048e5)), y = by[c.Year] = by[c.Year] || {}, m = c.Grade.match(/^5\.(\d+)[+-]?([a-d]?)/);
+    const k = !m ? -1 : +m[1] < 8 ? 0 : +m[1] < 10 ? 1 : +m[1] > 10 ? 4 : m[2] === 'c' || m[2] === 'd' ? 3 : 2;
+    (y[w] = y[w] || []).push('<b style="background:var(' + (k < 0 ? '--s-faint' : '--k' + k) + ')" title="' + esc(c.Name + ', ' + c.Grade + ', ' + fmtDate(c.Date, {month:'short', day:'numeric'})) + '"></b>');
+  });
+  const ys = Object.keys(by).sort().reverse(), top = Math.max.apply(null, ys.map(function(y){ return Math.max.apply(null, Object.values(by[y]).map(function(a){ return a.length; })); }));
+  document.getElementById('weeks').innerHTML = ys.map(function(y){
+    let h = ''; for (let w = 0; w < 52; w++) h += '<span>' + (by[y][w] || []).join('') + '</span>';
+    return (ys.length > 1 ? '<p>' + y + '</p>' : '') + '<div class="wk" style="height:' + (top * 9 + 1) + 'px">' + h + '</div>';
+  }).join('') + '<div class="wk-mo">' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map(function(m){ return '<span>' + m + '</span>'; }).join('') + '</div>';
+}
+
 function renderGrades(d){
   const clean = {}, takes = {}, dnf = {}, total = {};
   d.forEach(function(c){
@@ -654,7 +671,7 @@ function render(){
   const nf = d.filter(function(c){ return stars(c.MyStars) >= 4; }).length;
   document.getElementById('favCount').textContent = nf + ' of ' + d.length + ' pitches';
   renderLatest(); renderDow(); renderGoal(); renderTiles(d); renderStates(d); renderCalendar(d);
-  renderGrades(d); renderDonuts(d); renderProgress(d);
+  renderWeeks(d); renderGrades(d); renderDonuts(d); renderProgress(d);
   renderAreas(d); renderFavs(d);
 }
 

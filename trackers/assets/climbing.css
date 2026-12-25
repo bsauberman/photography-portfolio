@@ -262,4 +262,4 @@ section h2{font-weight:300;font-size:clamp(30px,4vw,42px);letter-spacing:0}
 :root,:root[data-theme="light"],:root[data-theme="dark"]{--warn:var(--s-pin)}:root{--s-pin:#b5603c}:root[data-theme="dark"]{--s-pin:#cf7a55}
 .hl.accent .v{color:var(--fg)}
 /* years without pitches (_tools/sports.py) */
-.nolog #latest,.nolog .panel:has(canvas),.nolog .panel:has(#areas),.nolog .panel:has(#favs){display:none}.toggle{flex-wrap:wrap}
+.nolog #latest,.nolog .panel:has(canvas),.nolog .panel:has(#areas),.nolog .panel:has(#favs),.nolog #weeksPanel{display:none}.wk{display:grid;grid-template-columns:repeat(52,1fr);gap:2px;border-bottom:1px solid var(--s-line)}.wk span{display:flex;flex-direction:column-reverse;gap:1px}.wk b{display:block;height:8px}#weeks p{font-size:13px;color:var(--s-dim);margin-top:18px}.wk-mo{display:grid;grid-template-columns:repeat(12,1fr);margin-top:8px;font-size:11px;color:var(--s-faint)}.legend.wk-key i{width:9px;height:9px}.toggle{flex-wrap:wrap}

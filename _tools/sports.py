@@ -262,9 +262,6 @@ def band(g):                                         # plain 5.10 counts as 5.10
     return 0 if n < 8 else 1 if n < 10 else 4 if n > 10 else 3 if l in ('c', 'd') else 2
 assert len(CLIMBS) == cmp_['climb_pitches']['y2026'], len(CLIMBS)
 for x in CLIMBS: x['date'], x['one'], x['band'] = x['Date'], 1, band(x['Grade'])
-weekly(CLIMBS, 'one')
-crects = svgrow(CLIMBS, lambda x: '--k%d' % x['band'])
-ckey = '<div class="key">' + ''.join('<span><i style="background:var(--k%d)"></i>%s</span>' % (i, n) for i, n in enumerate(GKIND)) + '<span class="nt">Each stack is a week. One block per pitch, in the order I logged them, first at the bottom.</span></div>'
 
 # Hours by sport, stacked, one point every three days (same drawing as publish.py)
 SPORTS = [('Climbing', '--pin5'), ('Hiking', '--pin2'), ('Running', '--pin1'), ('Skiing', '--pin3'), ('Biking', '--pin4'), ('Lifting', '--pin6'), ('Other', '--s-faint')]
@@ -281,14 +278,37 @@ def calendar():
     first = dt.date(2026, 1, 1)
     for n in range(365):
         d = first + dt.timedelta(n); c = got.get(str(d))
-        out += '<i%s%s></i>' % (' style="grid-row:%d%s"' % (first.weekday() + 1, ';--c:' + split(c, pin) if c else '') if n == 0 else
-                                ' style="--c:%s"' % split(c, pin) if c else '', ' data-w="%s"' % c['date'] if c else '')      # the date is swapped for what I did near the end
+        out += '<i%s%s%s></i>' % (' style="grid-row:%d%s"' % (first.weekday() + 1, ';--c:' + split(c, pin) if c else '') if n == 0 else
+                                ' style="--c:%s"' % split(c, pin) if c else '', ' data-w="%s"' % c['date'] if c else '',
+                                ' data-s="%s"' % ''.join(str([k for k, _ in SPORTS].index(x)) for x in sports_(c)) if c else '')      # the date is swapped for what I did near the end
     return len(got), out
+# Under it, a small one per sport: the pieces of the calendar, and its key (Ben asked for the calendar to be the main graph)
+def subs(base):
+    say = dict(Climbing='%d outdoor pitches at 44 crags' % len(CLIMBS), Hiking='%s ft climbed, %d nights out' % (format(round(hft), ','), nights), Running='%d miles over %d runs' % (round(rmiles), len(RUNS)),
+               Skiing='%s runs at %s mountains' % (runs, mtns), Biking='%d miles, not counting e-bikes' % round(bmiles), Lifting='%d hours' % round(D['sport']['Lifting'][-1]))
+    assert len({x['Crag'] for x in CLIMBS}) == 44
+    n = tally([x for x in D['calendar'] if x['year'] == '2026']); L = {}
+    for k in say:
+        h = D['sport'][k]; L[k] = [dict(date=str(dt.date(2026, 1, 1) + dt.timedelta(i)), h=v - (h[i - 1] if i else 0)) for i, v in enumerate(h) if v > (h[i - 1] if i else 0)]
+    top = 0
+    for v in L.values():
+        t = {}
+        for x in v: x['base'] = t.get(week(x['date']), 0); t[week(x['date'])] = x['base'] + x['h']
+        top = max(top, *t.values())
+    pin = dict(SPORTS); out = ''
+    for i, (k, _) in enumerate(SPORTS):
+        if k in say: out += ('<a class="sub" href="%s%s/" data-s="%d" data-c="%s" style="--c:var(%s)"><header><h3><i></i><span>%s</span></h3><p>%d of 365 days</p></header><p>%s</p>'
+            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg></a>\n') % (
+            base, k.lower(), i, pin[k], pin[k], k, n[k], say[k], blocks([(week(x['date']), x['base'] / top, x['h'] / top, pin[k]) for x in L[k]]))
+    return '<div class="subs">\n%s</div>\n<p class="nt">Hours each week, all on the same scale. Gray days in the calendar are everything else, %d of 365.</p><!--/subs-->\n' % (out, n['Other'])
 CAL_JS = '''<script>(function(){var c=document.querySelector('.cal'),k=[].slice.call(c.children),t=document.createElement('div');t.className='tip';t.hidden=true;c.appendChild(t);
 c.addEventListener('pointerover',function(e){var i=k.indexOf(e.target);if(i<0){t.hidden=true;return}
 t.textContent='';[new Date(2026,0,1+i).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})].concat((e.target.dataset.w||(i<LAST?'Rest day':'Not added yet')).split('|')).forEach(function(l){t.appendChild(document.createElement('span')).textContent=l});
 t.hidden=false;var a=e.target,w=c.clientWidth;t.style.left=Math.max(0,Math.min(w-t.offsetWidth,a.offsetLeft+a.offsetWidth/2-t.offsetWidth/2))+'px';t.style.top=a.offsetTop-t.offsetHeight-8+'px'});
-c.addEventListener('pointerleave',function(){t.hidden=true})})()</script>'''
+c.addEventListener('pointerleave',function(){t.hidden=true});
+document.querySelectorAll('.sub').forEach(function(a){function on(){k.forEach(function(i){var y=(i.dataset.s||'').indexOf(a.dataset.s)>=0;i.classList.toggle('off',!y);i.classList.toggle('one',y)});c.style.setProperty('--one','var('+a.dataset.c+')')}
+function off(){k.forEach(function(i){i.classList.remove('off','one')})}
+a.addEventListener('pointerenter',on);a.addEventListener('focus',on);a.addEventListener('pointerleave',off);a.addEventListener('blur',off)})})()</script>'''
 
 YEAR_CSS = """
 /* Activities and Content groups (_tools/sports.py) */
@@ -300,15 +320,19 @@ YEAR_CSS = """
 .bk{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 36px}.bk div{display:flex;gap:18px;align-items:flex-end}.bk img{flex:none;width:clamp(84px,9.5vw,120px);height:auto;display:block}
 .bk b{display:block;font:300 clamp(21px,2.2vw,26px)/1.12 var(--font-display);color:var(--s-text);margin-bottom:4px}.bk span{font-size:13px;color:var(--s-dim)}.bk .st{display:block;margin-top:6px;font-size:14px;letter-spacing:.12em;color:var(--s-text)}.bk .st i{font-style:normal;color:var(--s-line)}
 @media(max-width:640px){.bk{grid-template-columns:1fr}}
-.row .key .nt{flex-basis:100%}.cal{position:relative}.cal .tip{position:absolute;z-index:2;width:max-content;max-width:min(320px,100%);padding:9px 13px 10px;background:var(--s-text);color:var(--s-bg);font-size:13px;line-height:1.5;pointer-events:none}.cal .tip[hidden]{display:none}.cal .tip span{display:block}.cal .tip span:first-child{opacity:.65;font-size:12px}
-.cal i{aspect-ratio:1;background:var(--c,var(--s-soft))}.cal i:hover{background:var(--s-text)}
+.subs{display:grid;grid-template-columns:repeat(3,1fr);gap:36px clamp(28px,4vw,56px);padding:4px 0 20px}.sub{display:block;color:inherit;text-decoration:none}
+.sub header{display:flex;justify-content:space-between;align-items:baseline}.sub h3{font:300 24px/1.1 var(--font-display)}.sub h3 i{display:inline-block;width:9px;height:9px;margin-right:10px;vertical-align:.12em;background:var(--c)}.sub:hover h3 span{font-style:italic}.sub:focus-visible{outline:1px solid var(--s-text);outline-offset:6px}
+.sub p{font-size:13px;color:var(--s-dim)}.sub>p{margin-top:4px}.sub svg{display:block;width:100%;height:52px;margin-top:10px;fill:var(--c)}.subs+.nt{font-size:13px;color:var(--s-dim);padding-bottom:12px}.row.main{padding-bottom:26px}
+@media(max-width:860px){.subs{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.subs{grid-template-columns:1fr;gap:26px}}
+.cal{position:relative}.cal .tip{position:absolute;z-index:2;width:max-content;max-width:min(320px,100%);padding:9px 13px 10px;background:var(--s-text);color:var(--s-bg);font-size:13px;line-height:1.5;pointer-events:none}.cal .tip[hidden]{display:none}.cal .tip span{display:block}.cal .tip span:first-child{opacity:.65;font-size:12px}
+.cal i{aspect-ratio:1;background:var(--c,var(--s-soft))}.cal i.one{background:var(--one)}.cal i.off{background:var(--s-soft)}.cal i:hover{background:var(--s-text)}
 """
 css = rd(T, 'assets/year.css').split('\n/* Activities and Content groups')[0].rstrip('\n')
 wr(css + '\n' + YEAR_CSS, T, 'assets/year.css')
 
 for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = regroup(rd(T, f), up, None)
-    base = re.search(r'<a class="row" href="([^"]*)climbing/">', s)[1]
+    base = re.search(r'<a class="row" href="([^"]*)concerts/">', s)[1]
     s = re.sub(r'A year of [^"]*?, on one page', 'A year of climbing, skiing, running, hiking, biking, lifting, concerts, movies, music, books and flights, on one page', s)
     s = re.sub(r'content="Activities, climbing,[^"]*? across 2026"', 'content="Activities, climbing, skiing, running, hiking, biking, lifting, concerts, movies, music, books and flights across 2026"', s)
     s = re.sub(r'\w+ trackers, January to December\.', 'Twelve trackers, January to December.', s)
@@ -318,34 +342,13 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
         s = re.sub(r'(<a class="row".*?<header>)<h2>(.*?)</h2>', r'\1<h3>\2</h3>', s)
         i = s.index('<a class="row" href="%sconcerts/">' % base)
         s = s[:i] + '<h2 class="cat" id="content">Content</h2>\n' + mo + s[i:]
-    s = re.sub(r'<a class="row" href="[^"]*activities/">.*?</a>\n(?:<script>.*?</script>\n)?', '', s, flags=re.S)      # publish.py's all-sports graph, which Ben removed, and our calendar
-    s = re.sub(r'<a class="row" href="[^"]*(?:skiing|running|hiking|biking|lifting|books|flights)/">.*?</a>\n', '', s, flags=re.S)
+    s = re.sub(r'<a class="row(?: main)?" href="[^"]*activities/">.*?</a>\n(?:<script>.*?</script>\n)?', '', s, flags=re.S)
+    s = re.sub(r'<div class="subs">.*?<!--/subs-->\n(?:<script>.*?</script>\n)?', '', s, flags=re.S)      # publish.py's all-sports graph, which Ben removed, and our calendar
+    s = re.sub(r'<a class="row" href="[^"]*(?:climbing|skiing|running|hiking|biking|lifting|books|flights)/">.*?</a>\n', '', s, flags=re.S)
     n, cells = calendar()
-    cal = ('<a class="row" href="%sactivities/"><header><h3>Calendar</h3><p>%d days with at least one activity</p></header>'
-           '<div class="cal" role="img" aria-label="Every day of 2026, colored by every sport I did that day">%s</div><div class="key">%s</div></a>\n%s\n'
-           % (base, n, cells, ''.join('<span><i style="background:var(%s)"></i>%s (%d of 365)</span>' % (c, k, tally([x for x in D['calendar'] if x['year'] == '2026'])[k]) for k, c in SPORTS), CAL_JS.replace('LAST', str(yday(D['headline'][0]['through']) + 1))))
-    i = s.index('<a class="row" href="%sclimbing/">' % base); s = s[:i] + cal + s[i:]
-    row = ('<a class="row" href="%sskiing/"><header><h3>Skiing</h3><p>%s runs over %s days at %s mountains</p></header>'
-           '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
-           % (base, runs, days, mtns, rects, key))
-    row += ('<a class="row" href="%srunning/"><header><h3>Running</h3><p>%d miles, %d runs over %d days</p></header>'
-            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
-            % (base, round(rmiles), len(RUNS), rdays, rrects, rkey))
-    row += ('<a class="row" href="%shiking/"><header><h3>Hiking</h3><p>%s ft climbed, %d hikes over %d days, %d nights out</p></header>'
-            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
-            % (base, format(round(hft), ','), len(HIKES), hdays, nights, hrects, hkey))
-    row += ('<a class="row" href="%sbiking/"><header><h3>Biking</h3><p>%d miles, %d rides over %d days</p></header>'
-            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
-            % (base, round(bmiles), len(RIDES), bdays, brects, bkey))
-    row += ('<a class="row" href="%slifting/"><header><h3>Lifting</h3><p>%d hours over %d days</p></header>'
-            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
-            % (base, round(D['sport']['Lifting'][-1]), len(LIFTS), lrects, lkey))
-    climb = re.search(r'<a class="row" href="[^"]*climbing/">.*?</a>', s, re.S)[0]
-    new, n = re.subn(r'(?:<rect [^>]*/>)+', crects, climb); assert n == 1
-    new, n = re.subn(r'<div class="key[^"]*">.*?</div>', ckey, new); assert n == 1
-    s = s.replace(climb, new)
-    i = s.index('<h2 class="cat" id="content">')
-    s = s[:i] + row + s[i:]
+    cal = ('<a class="row main" href="%sactivities/"><header><h3>Calendar</h3><p>%d days with at least one activity</p></header>'
+           '<div class="cal" role="img" aria-label="Every day of 2026, colored by every sport I did that day">%s</div></a>\n' % (base, n, cells))
+    i = s.index('<h2 class="cat" id="content">'); s = s[:i] + cal + subs(base) + CAL_JS.replace('LAST', str(yday(D['headline'][0]['through']) + 1)) + '\n' + s[i:]
     F26 = [x for x in FL if x['year'] == 2026]; weekly(F26, 'miles')
     end = ('<a class="row" href="%sbooks/"><header><h3>Books</h3><p>%d books</p></header><div class="bk">%s</div></a>\n'
            % (base, len(BOOKS), ''.join('<div><img src="%s%s" alt="" width="480" height="725" loading="lazy"><p><b>%s</b><span>%s</span>%s</p></div>' % (up, x['cover'], html.escape(x['title']), html.escape(x['author']), stars(x['stars'])) for x in BOOKS)))
@@ -868,8 +871,35 @@ if 'id="y-2023"' not in s:
   if (!d.length) { drawTopo(); renderDow(); renderGoal(); renderNoPitches(); renderStates(d); renderCalendar(d); return; }
 """)
     wr(s, T, '2026/climbing/index.html')
+# Pitches by week and grade, in the log's order. It was on the year page until the calendar became the main graph there.
+s = rd(T, '2026/climbing/index.html')
+if 'id="weeksPanel"' not in s:
+    a = '  <section class="panel">\n    <div class="sec-head"><h2>Grade distribution</h2>'; assert s.count(a) == 1
+    s = s.replace(a, """  <section class="panel" id="weeksPanel"><div class="sec-head"><h2>Pitches by week</h2><span class="sec-sub">One block per pitch, in the order I logged them, first at the bottom</span></div>
+    <div class="legend wk-key">%s</div><div id="weeks"></div></section>
+
+""" % ''.join('<span><i style="background:var(--k%d)"></i>%s</span>' % (i, n) for i, n in enumerate(GKIND)) + a)
+    a = 'function renderGrades(d){'; assert s.count(a) == 1
+    s = s.replace(a, """function renderWeeks(d){
+  const by = {};
+  d.forEach(function(c){
+    const w = Math.min(51, Math.floor((Date.parse(c.Date) - Date.UTC(+c.Year, 0, 1)) / 6048e5)), y = by[c.Year] = by[c.Year] || {}, m = c.Grade.match(/^5\\.(\\d+)[+-]?([a-d]?)/);
+    const k = !m ? -1 : +m[1] < 8 ? 0 : +m[1] < 10 ? 1 : +m[1] > 10 ? 4 : m[2] === 'c' || m[2] === 'd' ? 3 : 2;
+    (y[w] = y[w] || []).push('<b style="background:var(' + (k < 0 ? '--s-faint' : '--k' + k) + ')" title="' + esc(c.Name + ', ' + c.Grade + ', ' + fmtDate(c.Date, {month:'short', day:'numeric'})) + '"></b>');
+  });
+  const ys = Object.keys(by).sort().reverse(), top = Math.max.apply(null, ys.map(function(y){ return Math.max.apply(null, Object.values(by[y]).map(function(a){ return a.length; })); }));
+  document.getElementById('weeks').innerHTML = ys.map(function(y){
+    let h = ''; for (let w = 0; w < 52; w++) h += '<span>' + (by[y][w] || []).join('') + '</span>';
+    return (ys.length > 1 ? '<p>' + y + '</p>' : '') + '<div class="wk" style="height:' + (top * 9 + 1) + 'px">' + h + '</div>';
+  }).join('') + '<div class="wk-mo">' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map(function(m){ return '<span>' + m + '</span>'; }).join('') + '</div>';
+}
+
+""" + a)
+    a = '  renderGrades(d); renderDonuts(d);'; assert s.count(a) == 1
+    s = s.replace(a, '  renderWeeks(d); renderGrades(d); renderDonuts(d);')
+    wr(s, T, '2026/climbing/index.html')
 c = rd(T, 'assets/climbing.css').split('\n/* years without pitches')[0].rstrip('\n')
-wr(c + '\n/* years without pitches (_tools/sports.py) */\n.nolog #latest,.nolog .panel:has(canvas),.nolog .panel:has(#areas),.nolog .panel:has(#favs){display:none}.toggle{flex-wrap:wrap}\n', T, 'assets/climbing.css')
+wr(c + '\n/* years without pitches (_tools/sports.py) */\n.nolog #latest,.nolog .panel:has(canvas),.nolog .panel:has(#areas),.nolog .panel:has(#favs),.nolog #weeksPanel{display:none}.wk{display:grid;grid-template-columns:repeat(52,1fr);gap:2px;border-bottom:1px solid var(--s-line)}.wk span{display:flex;flex-direction:column-reverse;gap:1px}.wk b{display:block;height:8px}#weeks p{font-size:13px;color:var(--s-dim);margin-top:18px}.wk-mo{display:grid;grid-template-columns:repeat(12,1fr);margin-top:8px;font-size:11px;color:var(--s-faint)}.legend.wk-key i{width:9px;height:9px}.toggle{flex-wrap:wrap}\n', T, 'assets/climbing.css')
 
 # ---------- What happened each day, for the calendars on the year page and the Activities page ----------
 OTHERS = json.loads(rd(HERE, 'others.json'))            # e-bike miles, and minutes of everything without its own page

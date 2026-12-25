@@ -155,9 +155,9 @@ the default is that they don't.
   The repo is public, so never commit a raw Strava track or where that circle is.** A new outing without a track just says "No route recorded".
   `room()` in `log.js` reserves room for the longest name so nothing moves while dragging the slider; test changes by dragging with a mouse, not only by setting the value.
   The © OpenStreetMap line on each map is a license condition; keep it.
-- **One color per ski resort** (Ben's request; region groups felt arbitrary): `RESORTS` in `sports.py`, light and dark, on the skiing map, chart, key and Mountains list, and the year page's Skiing row. A new resort needs a new pair.
+- **One color per ski resort** (Ben's request; region groups felt arbitrary): `RESORTS` in `sports.py`, light and dark, on the skiing map, chart, key and Mountains list. A new resort needs a new pair.
 - The sport graphs are **52 weekly columns, stacked, one block per outing** (`weekly()` in `sports.py`). Ben didn't like the thin daily bars they
-  replaced. The year page's Climbing row comes out of `publish.py` as thin bars and `sports.py` regroups it by week.
+  replaced.
 - Lifting data has no file of its own: `sports.py` reads days, minutes and the day's other sports from the Activities `data.js`, so it updates with
   `publish.py`. Earlier years come from `early.json`. Strava and Apple Health hold no exercises or weights. Ben doesn't want a page for Other.
 - **All plus a button per year** (Ben asked to go as far back as the data can be trusted), opening on 2026: Skiing 2023, Running 2017 to 2019 and 2023, Hiking 2022, Biking 2024,
@@ -195,10 +195,12 @@ the default is that they don't.
 - **Calendars** (year page and Activities): hovering a day lists what happened ("5.3 mile trail run from Bluestem to Mesa"), a day with several sports shows a diagonal stripe of each color, longest first, and the
   key says how many days each sport had ("Climbing (120 of 365)"). All Ben's requests. The sentences are built at the end of `sports.py`; `WHERE` holds the names its rules would word badly, so read the wording of a new outing.
   E-bike miles and minutes of the other sports are in `_tools/others.json`. The heading is "Calendar"; he found "Every day out" AI-sounding.
+- **On the year page the calendar is the main graph and the sports are small pieces of it** (Ben: "graph overload", equal importance felt wrong). `subs()` in `sports.py` draws one per sport: the calendar's color, days of 365,
+  hours each week on one shared scale. They double as the calendar's key, and pointing at one shows only its days. Don't bring back the full-width sport rows. The weekly pitches-by-grade chart moved to the Climbing page ("Pitches by week"), in his spreadsheet's order.
 - The year page opens Activities with "Calendar", the 2026 strip of the Activities page's calendar at full width, linking to the top of that page. `sports.py` adds it and
   removes the all-sports hours graph `publish.py` writes there (both Ben's requests).
 - Year-page graphs are colored (Ben's request) with each tracker page's own colors from `--pin1..8`: activities by
-  sport, climbing by grade (Ben asked, in place of onsight, redpoint or fall), each week's pitches stacked in his spreadsheet's order, not sorted by grade, concerts by genre.
+  sport, concerts by genre. On the Climbing page, "Pitches by week" is by grade (Ben asked, in place of onsight, redpoint or fall).
 - The Activities page's headline and four-year chart count **hours, all sports** (Ben's call: feet felt arbitrary and left out skiing).
   Climbing hours come from Apple Health, then Strava after that export ends; they are whole sessions, while runs,
   hikes and rides are moving time.  June 9 2025 (climbing)
