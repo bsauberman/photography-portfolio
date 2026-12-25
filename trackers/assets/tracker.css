@@ -49,3 +49,5 @@ body{margin:0}
   .tb__g,.tb__g+.tb__g{position:relative;width:100%;flex-wrap:wrap;gap:0 18px;padding-left:96px;background:none}
   .tb__g a:first-child{position:absolute;left:0;top:0}
 }
+:root{--r0:#4f7f9e;--r1:#c9982e;--r2:#bb5a33;--r3:#5f7f35;--r4:#84496f;--r5:#23504b;--r6:#5f3d29;--r7:#d08e93;--r8:#8e2730;--r9:#55b0b0;--r10:#2c3a66;--r11:#a9ba62;--r12:#8a80bd;--r13:#e3c88f;--r14:#9f8468;--r15:#8c8c8c}
+:root[data-theme="dark"]{--r0:#7fb0d0;--r1:#e0b750;--r2:#dd7a4f;--r3:#8fb25a;--r4:#b8759f;--r5:#3f8a80;--r6:#94694b;--r7:#e6b0b4;--r8:#b8434c;--r9:#7fd6d3;--r10:#5c70b5;--r11:#cfdd93;--r12:#b3aae0;--r13:#f3e2b8;--r14:#b9a184;--r15:#9a9a9a}

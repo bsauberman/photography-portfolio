@@ -139,6 +139,15 @@ for slug in ('activities', 'climbing', 'concerts', 'movies', 'music'):
     f = '2026/%s/index.html' % slug
     wr(regroup(rd(T, f), '../../../', slug), T, f)
 
+# One color per ski resort (Ben asked): light page, dark page
+RESORTS = {'Eldora': ('#4f7f9e', '#7fb0d0'), 'Winter Park': ('#c9982e', '#e0b750'), 'Copper': ('#bb5a33', '#dd7a4f'), 'Breckenridge': ('#5f7f35', '#8fb25a'),
+           'Keystone': ('#84496f', '#b8759f'), 'Arapahoe Basin': ('#23504b', '#3f8a80'), 'Beaver Creek': ('#5f3d29', '#94694b'), 'Steamboat': ('#d08e93', '#e6b0b4'),
+           'Jackson Hole': ('#8e2730', '#b8434c'), 'Lake Louise': ('#55b0b0', '#7fd6d3'), 'Vail': ('#2c3a66', '#5c70b5'), 'Crested Butte': ('#a9ba62', '#cfdd93'),
+           'Palisades': ('#8a80bd', '#b3aae0'), 'Banff Sunshine': ('#e3c88f', '#f3e2b8'), 'Taos Ski Valley': ('#9f8468', '#b9a184'), 'Alpine Meadows': ('#8c8c8c', '#9a9a9a')}
+NOT_COLORADO = {'Jackson Hole', 'Lake Louise', 'Banff Sunshine', 'Palisades', 'Alpine Meadows', 'Taos Ski Valley'}
+hill = lambda name: '--r%d' % list(RESORTS).index(name)
+resorts = lambda v: [(r['resort'], r[k], str(r[k])) for k in ['total' if v == 'all' else 'y' + v] for r in sorted(D['resorts'], key=lambda r: (-r[k], r['resort'])) if r[k]]
+RESORT_CSS = ''.join(sel + '{' + ';'.join('--r%d:%s' % (i, c[n]) for i, c in enumerate(RESORTS.values())) + '}\n' for n, sel in enumerate((':root', ':root[data-theme="dark"]')))
 BAR_CSS = """
 /* Activities and Content groups (_tools/sports.py) */
 .tb__r{gap:34px}.tb__g{display:flex;gap:20px}
@@ -156,7 +165,7 @@ BAR_CSS = """
 }
 """
 css = rd(T, 'assets/tracker.css').split('\n/* Activities and Content groups')[0].rstrip('\n')
-wr(css + '\n' + BAR_CSS, T, 'assets/tracker.css')
+wr(css + '\n' + BAR_CSS + RESORT_CSS, T, 'assets/tracker.css')
 
 # ---------- Books and flights data ----------
 BOOKS = json.loads(rd(HERE, 'books_2026.json'))
@@ -168,9 +177,6 @@ FKIND = {True: ('Within the United States', '--pin3'), False: ('International', 
 fkind = lambda x: FKIND[country(x['a']) == country(x['b']) == 'United States']
 
 # ---------- Year page ----------
-AREA = {'Eldora': 0, 'Keystone': 1, 'Arapahoe Basin': 1, 'Copper': 1, 'Breckenridge': 1,
-        'Vail': 2, 'Winter Park': 2, 'Steamboat': 2, 'Banff Sunshine': 3, 'Lake Louise': 3}
-AREAS = [('Eldora', '--pin3'), ('Summit County', '--pin1'), ('Elsewhere in Colorado', '--pin4'), ('Banff', '--pin2')]
 yday = lambda d: dt.date.fromisoformat(d).timetuple().tm_yday - 1
 week = lambda d: min(yday(d) // 7, 51)               # 52 columns; Dec 31 joins the last one
 def weekly(items, size):
@@ -187,8 +193,8 @@ def buttons(items, color, label):                    # sport page
         i, week(x['date']) / 52 * 100, x['base'] * 100, x['part'] * 100, color(x), html.escape(label(x)), html.escape(label(x))) for i, x in enumerate(items))
 def svgrow(items, color): return blocks([(week(x['date']), x['base'], x['part'], color(x)) for x in items])
 weekly(DAYS, 'runs')
-rects = svgrow(DAYS, lambda d: AREAS[AREA[d['mountain']]][1])
-key = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in AREAS) + '</div>'
+rects = svgrow(DAYS, lambda d: hill(d['mountain']))
+key = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (hill(n), n) for n, _, _ in resorts('2026')) + '</div>'
 runs, vert, miles, days, mtns = (cmp_[k]['y2026'] for k in ('ski_runs', 'ski_vert', 'ski_mi', 'ski_days', 'ski_resorts'))
 assert days == len(DAYS) and mtns == len({d['mountain'] for d in DAYS})
 
@@ -444,8 +450,8 @@ def spots(L):
     r = {x['place'].split(', ')[-1] for x in L} - {'Indoors'}; a = len(r & ABROAD)
     return '%d days, %d states%s' % (len({x['date'] for x in L}), len(r) - a, ', %d countries' % (a + 1) if a else '')
 def dump(L): return json.dumps(L, ensure_ascii=False, separators=(',', ':'))
-def barlist(L, wide=''):                                # (name, value, text)
-    return ''.join('<div class="mt one%s"><span>%s</span><div><i style="width:%.2f%%"></i></div><b>%s</b></div>' % (wide, html.escape(n), x / L[0][1] * 100, t) for n, x, t in L)
+def barlist(L, wide='', color=lambda n: '--s-text'):                                # (name, value, text)
+    return ''.join('<div class="mt one%s"><span>%s</span><div><i style="width:%.2f%%;background:var(%s)"></i></div><b>%s</b></div>' % (wide, html.escape(n), x / L[0][1] * 100, color(n), t) for n, x, t in L)
 
 # ---------- Skiing page ----------
 def drops(a, th=100):                                   # feet skied: every drop between two lifts
@@ -457,9 +463,8 @@ def drops(a, th=100):                                   # feet skied: every drop
         if x > hi and hi - lo <= th: hi = lo = x
     return v + (hi - lo if hi - lo > th else 0)
 for x in DAYS: x['vert'] = round(sum(drops(a) for a in x['ft'])); x['elev'] = [min(sum(x['ft'], [])), max(sum(x['ft'], []))]
-AREA.update({'Beaver Creek': 2, 'Crested Butte': 2, 'Jackson Hole': 3, 'Palisades': 3, 'Alpine Meadows': 3, 'Taos Ski Valley': 3})
 SKIED = dated(PAST['ski'] + DAYS)
-shade = lambda d: AREAS[AREA[d['mountain']]][1]
+shade = lambda d: hill(d['mountain'])
 seasons = {}
 for c in D['calendar']:
     if 'Skiing' in c['what'].split(' · '):
@@ -473,11 +478,8 @@ def season(y):
     note = ' so far' if y == max(seasons) else ' from January' if y == min(seasons) else ''
     return '<div class="sn"><span>%d–%02d</span><div>%s</div><b>%d<small>%s</small></b></div>' % (y, (y + 1) % 100, ticks, len(ds), note)
 smonths = ''.join('<span style="left:%.2f%%">%s</span>' % (o / SPAN * 100, m) for o, m in ((0, 'Oct'), (31, 'Nov'), (61, 'Dec'), (92, 'Jan'), (123, 'Feb'), (151, 'Mar'), (182, 'Apr'), (212, 'May'), (243, 'Jun')))
-def resorts(v):
-    k = 'total' if v == 'all' else 'y' + v
-    return [(r['resort'], r[k], str(r[k])) for r in sorted(D['resorts'], key=lambda r: (-r[k], r['resort'])) if r[k]]
 def skitot(v):
-    n, home = len(resorts(v)), sum(AREA[r[0]] < 3 for r in resorts(v)); d = total_('ski_days', v)
+    n, home = len(resorts(v)), sum(r[0] not in NOT_COLORADO for r in resorts(v)); d = total_('ski_days', v)
     return tot([('Runs', fmt(total_('ski_runs', v)), '%d days on snow' % d), ('Vertical feet', fmt(total_('ski_vert', v)), '≈ %.1f Everests, all downhill' % (total_('ski_vert', v) / 29032)),
                 ('Miles', fmt(total_('ski_mi', v)), '%.0f a day on average' % (total_('ski_mi', v) / d)), ('Mountains', n, '%d in Colorado, %d elsewhere' % (home, n - home))])
 undrawn = total_('ski_days', 'all') - len({x['date'] for x in SKIED})
@@ -495,13 +497,13 @@ body = f'''{top('Snow log')}
 <section>
   <h2>Days on snow</h2>
   {chart(SKIED, lambda x, v: x['vert'], shade, lambda x: '%s, %s, %s vertical feet' % (x['mountain'], nice(x['date']), fmt(x['vert'])), lambda y: '%d days' % total_('ski_days', y))}
-  {keys(AREAS[:3] + [('Outside Colorado', AREAS[3][1])])}
+  {views(lambda v: keys([(n, hill(n)) for n, _, _ in resorts(v)]))}
   <p class="note">One block per day, taller for more vertical feet. Select one to see it above.</p>
 </section>
 
 <section>
   <h2>Mountains</h2>
-  {views(lambda v: barlist(resorts(v)))}
+  {views(lambda v: barlist(resorts(v), color=hill))}
   <p class="note">Days at each one.</p>
 </section>
 
