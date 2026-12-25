@@ -241,17 +241,6 @@ def thicken(m):
 
 # Hours by sport, stacked, one point every three days (same drawing as publish.py)
 SPORTS = [('Climbing', '--pin5'), ('Hiking', '--pin2'), ('Running', '--pin1'), ('Skiing', '--pin3'), ('Biking', '--pin4'), ('Lifting', '--pin6'), ('Other', '--s-faint')]
-def stack():
-    n = len(D['sport']['Climbing']); at = list(range(0, n, 3))
-    if at[-1] != n - 1: at.append(n - 1)
-    full = sum(v[-1] for v in D['sport'].values())
-    low, out = [0] * len(at), ''
-    pt = lambda i, v: '%.0f %.1f' % ((i + 1) / 365 * 1200, 110 - v / full * 110)
-    for name, c in SPORTS:
-        up = [l + D['sport'][name][i] for l, i in zip(low, at)]
-        out += '<path d="M%sL%sZ" fill="var(%s)"/>' % ('L'.join(map(pt, at, up)), 'L'.join(map(pt, at[::-1], low[::-1])), c)
-        low = up
-    return out
 
 # Every day of the year, one cell each, Monday at the top (the Activities page's calendar, full width)
 def calendar():
@@ -292,21 +281,15 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
         mo = re.search(r'<div class="mo".*?</div>\n', s, re.S)[0]
         s = s.replace(mo, '<h2 class="cat" id="activities">Activities</h2>\n' + mo, 1)
         s = re.sub(r'(<a class="row".*?<header>)<h2>(.*?)</h2>', r'\1<h3>\2</h3>', s)
-        s = s.replace('<h3>Activities</h3>', '<h3>Every sport</h3>', 1)
         i = s.index('<a class="row" href="%sconcerts/">' % base)
         s = s[:i] + '<h2 class="cat" id="content">Content</h2>\n' + mo + s[i:]
-    act = re.search(r'<a class="row" href="[^"]*activities/">.*?</a>', s, re.S)[0]
-    new = re.sub(r'\d+ hours over \d+ activities', TOTAL, act)
-    new = re.sub(r'<path d="M[^"]*Z" fill="[^"]*"/>(?:\s*<path d="M[^"]*Z" fill="[^"]*"/>)*', stack(), new, count=1)
-    for name, _ in SPORTS: new = re.sub(r'%s \d+ h<' % name, '%s %d h<' % (name, round(D['sport'][name][-1])), new)
-    s = s.replace(act, new)
+    s = re.sub(r'<a class="row" href="[^"]*activities/">.*?</a>\n(?:<script>.*?</script>\n)?', '', s, flags=re.S)      # publish.py's all-sports graph, which Ben removed, and our calendar
     s = re.sub(r'<a class="row" href="[^"]*(?:skiing|running|hiking|biking|lifting|books|flights)/">.*?</a>\n', '', s, flags=re.S)
-    s = re.sub(r'<a class="row" href="[^"]*activities/#calendar-sec">.*?</a>\n<script>.*?</script>\n', '', s, flags=re.S)
     n, cells = calendar()
-    cal = ('<a class="row" href="%sactivities/#calendar-sec"><header><h3>Every day out</h3><p>%d days with at least one activity</p></header>'
+    cal = ('<a class="row" href="%sactivities/"><header><h3>Every day out</h3><p>%d days with at least one activity</p></header>'
            '<div class="cal" role="img" aria-label="Every day of 2026, colored by the sport that took the most of it">%s</div><div class="key">%s</div></a>\n%s\n'
            % (base, n, cells, ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, k) for k, c in SPORTS), CAL_JS.replace('LAST', str(yday(D['headline'][0]['through']) + 1))))
-    i = s.index('<a class="row" href="%sactivities/">' % base); s = s[:i] + cal + s[i:]
+    i = s.index('<a class="row" href="%sclimbing/">' % base); s = s[:i] + cal + s[i:]
     row = ('<a class="row" href="%sskiing/"><header><h3>Skiing</h3><p>%s runs over %s days at %s mountains</p></header>'
            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
            % (base, runs, days, mtns, rects, key))

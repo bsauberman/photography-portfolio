@@ -174,10 +174,11 @@ the default is that they don't.
 - Artist photos are from Spotify (Ben asked for Last.fm or Spotify). Last.fm blocks automated visits with a bot
   check, so leave it alone. Route used: the CSV's MusicBrainz ID -> MusicBrainz API -> Spotify artist link ->
   `open.spotify.com/oembed`. Match by ID or by a song, never by name alone: MusicBrainz's first "Augustine" is a jazz pianist.
-- The year page opens Activities with "Every day out", the 2026 strip of the Activities page's calendar at full width (Ben's request). `sports.py` adds it.
+- The year page opens Activities with "Every day out", the 2026 strip of the Activities page's calendar at full width, linking to the top of that page. `sports.py` adds it and
+  removes the all-sports hours graph `publish.py` writes there (both Ben's requests).
 - Year-page graphs are colored (Ben's request) with each tracker page's own colors from `--pin1..8`: activities by
   sport, climbing by ascent, concerts by genre.
-- The year page's Activities graph and the Activities page's headline and four-year chart count **hours, all sports** (Ben's call: feet felt arbitrary and left out skiing).
+- The Activities page's headline and four-year chart count **hours, all sports** (Ben's call: feet felt arbitrary and left out skiing).
   Climbing hours come from Apple Health, then Strava after that export ends; they are whole sessions, while runs,
   hikes and rides are moving time. Feet climbed has its own section lower on the Activities page. June 9 2025 (climbing)
   has no recorded time anywhere; `publish.py` stops if any other day lacks one. The hours are worked out in `_src/bake.js`.
