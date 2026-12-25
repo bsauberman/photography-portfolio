@@ -137,7 +137,9 @@ the default is that they don't.
   script stops if trail or road totals differ from that page. Seven short or indoor runs plus the South Beach one have no elevation.
 - Hiking data: `_tools/hiking_2026.json`, one entry per 2026 hike from Strava, cleaned by hand like running. `trip` ties a day to an overnight
   trip in the Activities data and `photos` is the collection id it links to. The script stops if days, miles, feet or nights differ from
-  the Activities page. Only Strava type Hike counts, so Jurassic Park (a Walk) and Chihuahua Lake (not on Strava) aren't there.
+  the Activities page. Only Strava type Hike counts, so Jurassic Park (a Walk) isn't there.
+  Chihuahua Lake (Sep 12, a day hike) was only on his Apple Watch: it has `"source": "Apple Watch"` and no profile, and `sports.py` adds it
+  to every Activities total. If it reaches Strava and `publish.py` picks it up, the script won't add it twice, but replace the JSON entry with Strava's numbers.
 - Skiing, Running and Hiking share `_tools/log.css`; Running and Hiking share `_tools/route.js`; edit files in `_tools/`, not the copies in `trackers/assets/`.
 - Look: Ben picked "matches the site" (look C) for the first four. A and B live on in the drafts.
 - Books is still planned; it needs a link or file from Ben first.

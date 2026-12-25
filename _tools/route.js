@@ -3,7 +3,7 @@
   var $=function(i){return document.getElementById(i)},marks=document.querySelectorAll('[data-i]'),i=DAYS.length-1;
   function show(n){
     i=Math.max(0,Math.min(DAYS.length-1,n));
-    var x=DAYS[i],svg='',ax='No elevation recorded';
+    var x=DAYS[i],svg='',ax='No elevation profile';
     if(x.e){
       var hi=Math.max.apply(0,x.e),lo=Math.min.apply(0,x.e),mid=(hi+lo)/2,span=Math.max(hi-lo,300);   // flat runs stay flat
       var pts=x.e.map(function(f,j){return (j/(x.e.length-1)*1080).toFixed(1)+' '+(130-(f-mid)/span*236).toFixed(1)}).join('L');

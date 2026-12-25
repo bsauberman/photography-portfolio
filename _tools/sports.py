@@ -45,7 +45,37 @@ if cmp_['ski_runs']['p2026']:                       # still the Slopes-only tota
     rec['text'] = t
     wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', T, '2026/activities/data.js')
 
+# ---------- Activities page: add hikes recorded only on the Apple Watch ----------
+for x in (h for h in HIKES if h.get('source') == 'Apple Watch'):
+    day = next((c for c in D['calendar'] if c['date'] == x['date']), None)
+    if day and 'Hiking' in day['what'].split(' · '): continue     # already counted
+    assert day is None, 'that day has other sports: ' + x['date']
+    D['calendar'].append(dict(date=x['date'], year='2026', family='Hiking', what='Hiking'))
+    D['calendar'].sort(key=lambda c: c['date'])
+    for key, n in (('activities', 1), ('active_days', 1), ('human_ft', x['ft']), ('hike_days', 1), ('hike_mi', x['miles']), ('hike_ft', x['ft'])):
+        r = cmp_[key]
+        r['y2026'] = round(r['y2026'] + n, 1) if key in ('hike_mi', 'hike_ft') else round(r['y2026'] + n)
+        r['pct'] = round((r['y2026'] / r['y2025'] - 1) * 100)
+    next(m for m in D['monthly'] if m['month'] == x['date'][5:7])['y2026'] += 1
+    next(p for p in D['places'] if p['region'] == x['place'].split(', ')[-1])['days'] += 1
+    at = dt.date.fromisoformat(x['date']).timetuple().tm_yday - 1
+    D['sport']['Hiking'] = [round(v + x['seconds'] / 3600, 2) if i >= at else v for i, v in enumerate(D['sport']['Hiking'])]
+    D['ridge'][at]['gain2026'] = round(D['ridge'][at]['gain2026'] + x['seconds'] / 3600, 1)
+    for i in range(at, len(D['sport']['Hiking'])): D['ridge'][i]['y2026'] = round(sum(v[i] for v in D['sport'].values()), 1)
+    h, c = D['headline'][0], cmp_['human_ft']
+    h.update(human_2026=c['y2026'], human_pct=c['pct'], everests=round(c['y2026'] / 29032, 1), hours_2026=round(sum(v[-1] for v in D['sport'].values())))
+    rec = next(r for r in D['recaps'] if r['year'] == '2026')
+    t, n = re.subn(r'Total Activities: \d+', 'Total Activities: %d' % cmp_['activities']['y2026'], rec['text'])
+    t, m = re.subn(r'- \d+ Hiking Days\n\t\t- [\d.,]+ miles\n\t\t- [\d,]+ ft', '- %d Hiking Days\n\t\t- %s miles\n\t\t- %s ft' % (
+        cmp_['hike_days']['y2026'], cmp_['hike_mi']['y2026'], format(round(cmp_['hike_ft']['y2026']), ',')), t)
+    assert n == m == 1
+    rec['text'] = t
+    wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', T, '2026/activities/data.js')
+TOTAL = '%d hours over %d activities' % (D['headline'][0]['hours_2026'], cmp_['activities']['y2026'])
+
 p = rd(T, '2026/activities/index.html')
+p = re.sub(r'\d+ hours over \d+ activities', TOTAL, p)
+p = sub1(p, 'Running, hiking and biking come live from Strava for every year.', 'Running, hiking and biking come live from Strava for every year, plus one 2026 hike from my Apple Watch.')
 p = sub1(p, '2026 leaves them out for the December days that only Strava recorded.',
          'Four December 2026 days are worked out from Strava instead.')
 p = sub1(p, 'new days come from Strava instead, without ski runs or vertical.',
@@ -130,6 +160,20 @@ hrects = ''.join('<rect x="%.1f" y="%.1f" width="5" height="%.1f" fill="var(%s)"
     yday(x['date']) / 365 * 1200, 110 - (x['base'] + x['ft']) / htop * 110, x['ft'] / htop * 110, HKIND[bool(x['trip'])][1]) for x in HIKES)
 hkey = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in HKIND.values()) + '</div>'
 
+# Hours by sport, stacked, one point every three days (same drawing as publish.py)
+SPORTS = [('Climbing', '--pin5'), ('Hiking', '--pin2'), ('Running', '--pin1'), ('Skiing', '--pin3'), ('Biking', '--pin4'), ('Lifting', '--pin6'), ('Other', '--s-faint')]
+def stack():
+    n = len(D['sport']['Climbing']); at = list(range(0, n, 3))
+    if at[-1] != n - 1: at.append(n - 1)
+    full = sum(v[-1] for v in D['sport'].values())
+    low, out = [0] * len(at), ''
+    pt = lambda i, v: '%.0f %.1f' % ((i + 1) / 365 * 1200, 110 - v / full * 110)
+    for name, c in SPORTS:
+        up = [l + D['sport'][name][i] for l, i in zip(low, at)]
+        out += '<path d="M%sL%sZ" fill="var(%s)"/>' % ('L'.join(map(pt, at, up)), 'L'.join(map(pt, at[::-1], low[::-1])), c)
+        low = up
+    return out
+
 YEAR_CSS = """
 /* Activities and Content groups (_tools/sports.py) */
 .cat{font:300 clamp(48px,7.5vw,92px)/1 var(--font-display);letter-spacing:-.01em;margin-top:clamp(64px,9vw,112px);scroll-margin-top:80px}
@@ -153,6 +197,11 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
         s = s.replace('<h3>Activities</h3>', '<h3>Every sport</h3>', 1)
         i = s.index('<a class="row" href="%sconcerts/">' % base)
         s = s[:i] + '<h2 class="cat" id="content">Content</h2>\n' + mo + s[i:]
+    act = re.search(r'<a class="row" href="[^"]*activities/">.*?</a>', s, re.S)[0]
+    new = re.sub(r'\d+ hours over \d+ activities', TOTAL, act)
+    new = re.sub(r'<path d="M[^"]*Z" fill="[^"]*"/>(?:\s*<path d="M[^"]*Z" fill="[^"]*"/>)*', stack(), new, count=1)
+    for name, _ in SPORTS: new = re.sub(r'%s \d+ h<' % name, '%s %d h<' % (name, round(D['sport'][name][-1])), new)
+    s = s.replace(act, new)
     s = re.sub(r'<a class="row" href="[^"]*(?:skiing|running|hiking)/">.*?</a>\n', '', s, flags=re.S)
     row = ('<a class="row" href="%sskiing/"><header><h3>Skiing</h3><p>%s runs over %s days at %s mountains</p></header>'
            '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg>%s</a>\n'
@@ -390,7 +439,8 @@ print('running: %d runs, %.1f mi, %s ft, %.1f h' % (len(RUNS), rmiles, fmt(rft),
 
 # ---------- Hiking page ----------
 hrs = sum(x['seconds'] for x in HIKES) / 3600
-for x in HIKES: x['hi'] = max(x['elev'])
+for x in HIKES: x['hi'] = max(x['elev'] or [0])
+flat = [x['name'] for x in HIKES if not x['elev']]
 longest, steep, high = (max(HIKES, key=lambda x: x[k]) for k in ('miles', 'ft', 'hi'))
 grade = max((x for x in HIKES if x['miles'] >= 3), key=lambda x: x['ft'] / x['miles'])
 best = ''.join('<div><p>%s</p><b>%s<small>%s</small></b><span>%s</span></div>' % x for x in [
@@ -484,7 +534,7 @@ body = f'''<h1>Hike log</h1>
 <section>
   <h2>Highest points</h2>
   {highs}
-  <p class="note">Feet above sea level, from the GPS recording. Overnight trips count once.</p>
+  <p class="note">Feet above sea level, from the GPS recording. Overnight trips count once. {' and '.join(flat)} has no elevation profile, so it isn’t ranked.</p>
 </section>
 
 <section>
@@ -506,7 +556,7 @@ body = f'''<h1>Hike log</h1>
   <p class="note">2023 starts in April, when I started using Strava.</p>
 </section>
 
-<p class="note src">Hikes come from Strava. Nights out come from my own trip list. Steepest only counts hikes of 3 miles or more.</p>'''
+<p class="note src">Hikes come from Strava, except Chihuahua Lake, which comes from my Apple Watch. Nights out come from my own trip list. Steepest only counts hikes of 3 miles or more.</p>'''
 def dur(s):
     h, m = divmod(round(s / 60), 60)
     return ('%d h %d min' % (h, m) if h else '%d min' % m) + ' moving'
