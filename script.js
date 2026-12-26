@@ -962,6 +962,17 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    // Been there, no photos here yet: a small grey dot, always underneath the photo pins.
+    (window.SITE_CONFIG?.places || []).forEach(([name, lat, lng, what]) => {
+      const icon = L.divIcon({ className: '', html: '<div class="map__dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] });
+      L.marker([lat, lng], { icon, alt: name, zIndexOffset: -10000 }).addTo(map).bindPopup(`
+        <div class="map-popup map-popup--dot">
+          <div class="map-popup__title">${name.replace('&', '&amp;')}</div>
+          <p>${what ? what + '. ' : ''}No photos here yet</p>
+        </div>
+      `, { closeButton: true, minWidth: 160 });
+    });
+
     map.on('popupopen', (e) => {
       const popupEl = e.popup.getElement();
       popupEl.querySelectorAll('.map-popup__item').forEach(btn => {

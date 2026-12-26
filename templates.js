@@ -169,6 +169,10 @@ const templates = (() => {
       <section id="map-section" class="section map-section">
         <p class="section__label">Map</p>
         <div id="map" class="map"></div>
+        <div class="map__key">
+          <span><i class="map__pin" style="background:#b5603c"></i>Photos</span>
+          <span><i class="map__dot"></i>Been there, no photos yet</span>
+        </div>
       </section>
     `;
   }
