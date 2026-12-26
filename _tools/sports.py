@@ -1357,12 +1357,14 @@ s = re.sub(r'<rect class="hit"[^>]*/>', '', rd(T, '2026/music/index.html'))
 s = re.sub(r'<figure(?: data-h="[^"]*")?>(<img src="artists/[^>]*><figcaption><b>)(.*?)</b><span>([\d,]+ plays)</span><em>(.*?)</em>', lambda m: '<figure data-h="%s|%s in 2026|Most played: %s">%s%s</b><span>%s</span><em>%s</em>' % (
     m[2], m[3], m[4].replace('"', '&quot;'), m[1], m[2], m[3], m[4]), s)
 def plays(m):
-    name, svg, top = html.unescape(m[2]), m[3], int(re.search(r'<span>([\d,]+) the week', m[4])[1].replace(',', ''))
-    out = ''
+    name, svg, top = html.unescape(m[2]), m[3], int(re.search(r'<span(?: data-top="|>)([\d,]+)(?:"| the week)', m[4])[1].replace(',', ''))      # the biggest week, which the bars are drawn to
+    out, sum_ = '', 0
     for x, h in re.findall(r'<rect x="([\d.]+)" y="[\d.]+" width="[\d.]+" height="([\d.]+)"', svg):
         a = dt.date(2026, 1, 1) + dt.timedelta(round(float(x) - .8)); b = min(a + dt.timedelta(6), dt.date(2026, 12, 31))
+        sum_ += round(float(h) / 40 * top)
         out += '<rect class="hit" x="%.1f" y="0" width="7" height="40" fill="none" pointer-events="all"%s/>' % (float(x) - .8, H(name, when_(a, b), many(round(float(h) / 40 * top), 'play')))
-    return m[1] + svg.replace('</svg>', out + '</svg>') + m[4]
+    wall = re.search(r'<figure data-h="%s\|([\d,]+) plays' % re.escape(m[2]), s); assert not wall or int(wall[1].replace(',', '')) == sum_, (name, sum_)
+    return m[1] + svg.replace('</svg>', out + '</svg>') + re.sub(r'<span[^>]*>[^<]*</span></div>$', '<span data-top="%d">%s plays</span></div>' % (top, fmt(sum_)), m[4])      # the year's total (Ben), not the biggest week
 s, n = re.subn(r'(<div class="wk"><img src="[^"]*" alt="([^"]*)"[^>]*><b>[^<]*</b><div class="g">)(<svg.*?</svg>)(.*?</span></div>)', plays, s); assert n > 5
 s = re.sub(r'(<div class="lv"><img src="[^"]*" alt="(?P<n>[^"]*)".*?)<div class="bb"(?: data-h="[^"]*")?>(.*?<em>([\d,]+)</em>.*?<em>([\d,]+)</em>)',
            lambda m: (lambda a, b: m[1] + '<div class="bb"%s>' % H(html.unescape(m['n']), many(a, 'play') + ' in the 30 days before', many(b, 'play') + ' in the 30 days after', '%.1f times as many' % (b / a) if a else '') + m[3])(int(m[4].replace(',', '')), int(m[5].replace(',', ''))), s)
@@ -1409,7 +1411,7 @@ for x in json.loads(rd(HERE, 'concerts_after.json')):      # its blue dot under 
 s = re.sub(r'<section id="covers">.*?</section>\n', '', s, flags=re.S); i = s.index('</section>', s.index('<div id="y2026">')) + 10      # in place of Album of the month (Ben); music.js puts the year's top albums above it
 s = s[:i] + '\n<section id="covers"><h2>Albums each month</h2><p class="sub">Ten most played. Bigger cover, more plays.</p>%s</section>\n' % month_covers('../../../') + s[i:].lstrip('\n')
 wr(rd(HERE, 'music.js'), T, 'assets/music.js')
-c = rd(T, 'assets/music.css').split('\n/* switch */')[0].rstrip('\n'); wr(c + '\n/* switch */\n' + SWITCH_CSS + ':root{--live:#1f6fd6}:root[data-theme="dark"]{--live:#5aa2ff}.key .k2,.g i{background:var(--live)}.g i{width:11px;height:11px;margin-left:-5.5px;top:-1px}[hidden]{display:none!important}.nopic{display:block;background:var(--s-line)}.wk .nopic{width:44px;height:44px}.sg .nopic{width:48px;height:48px}.wall .nopic,.new .nopic{aspect-ratio:1}@media(max-width:760px){.ax span{min-width:0;letter-spacing:.04em}.ax span:nth-child(even){overflow:hidden}}\n' + ALBUM_CSS + css_('.mu') + '\n.mu{margin-top:26px}', T, 'assets/music.css')
+c = rd(T, 'assets/music.css').split('\n/* switch */')[0].rstrip('\n'); wr(c + '\n/* switch */\n' + SWITCH_CSS + ':root{--live:#1f6fd6}:root[data-theme="dark"]{--live:#5aa2ff}.key .k2,.g i{background:var(--live)}.g i{width:11px;height:11px;margin-left:-5.5px;top:-1px}[hidden]{display:none!important}.nopic{display:block;background:var(--s-line)}.wk .nopic{width:44px;height:44px}@media(min-width:761px){.wk{grid-template-columns:44px 170px 1fr}.ax{margin-right:0}.wk{row-gap:2px}.wk>:first-child,.wk>.g{grid-row:1/3}.wk>b{align-self:end}.wk>span:last-child{grid-column:2;grid-row:2;align-self:start;text-align:left}}.sg .nopic{width:48px;height:48px}.wall .nopic,.new .nopic{aspect-ratio:1}@media(max-width:760px){.ax span{min-width:0;letter-spacing:.04em}.ax span:nth-child(even){overflow:hidden}}\n' + ALBUM_CSS + css_('.mu') + '\n.mu{margin-top:26px}', T, 'assets/music.css')
 s = re.sub(r'<section><h2>(?:What a concert does|New to me)</h2>.*?</section>\n?', '', s, flags=re.S).replace(', and what a concert does.', '.')      # Ben had these taken out
 s = s.replace('<h1>Music</h1>', '<h1>Music log</h1>').replace('<h2>Who I played most</h2>', '<h2>Most played artists</h2>').replace('Saw them live', 'Seen live')      # not in first person (Ben)
 assert 'What a concert does' not in s and 'New to me' not in s

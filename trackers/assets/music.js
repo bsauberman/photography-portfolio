@@ -11,7 +11,7 @@ function over(y,o){
     return '<rect x="'+(i*w+gap)+'" y="'+(40-h).toFixed(1)+'" width="'+(w-2*gap)+'" height="'+h.toFixed(1)+'"'+(i===pk?' class="pk"':'')+'/><rect x="'+i*w+'" y="0" width="'+w+'" height="40" fill="none" pointer-events="all" data-h="'+E(o[0])+'|'+name(i)+'|'+many(v,'play')+'"/>'}).join('')+'</svg>'+
     (SAW[o[1]]||[]).filter(function(d){return all||d.slice(0,4)===y}).map(function(d){var t=new Date(d+'T12:00'),x=all?(t.getFullYear()-2015+.5)/12:(t-new Date(+y,0,1))/864e5/W;
       return '<i style="left:'+(x*100).toFixed(2)+'%" data-h="Seen live|'+day(t,{month:'long',day:'numeric',year:'numeric'})+'"></i>'}).join('')+
-    '</div><span>'+n(mx)+(all?' in '+name(pk):' the week of '+day(date(+y,pk*7),{month:'short',day:'numeric'}))+'</span></div>';
+    '</div><span>'+many(o[2].reduce(function(a,b){return a+b},0),'play')+'</span></div>';
 }
 // Albums, from _tools/music_albums.json: most played, and the top one each month
 function albums(y){
