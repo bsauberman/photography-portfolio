@@ -326,13 +326,14 @@ def calendar(y=2026, a=1, b=12):                      # a to b: the months to dr
                                 ' style="--c:%s"' % split(c, pin) if c else '', ' data-w="%s"' % c['date'] if c else '',
                                 ' data-s="%s"' % ''.join(str([k for k, _ in SPORTS].index(x)) for x in sports_(c)) if c else '')      # the date is swapped for what I did near the end
     return len(got), out
-def halves(y=2026):                                     # the main calendar in two rows, January to June over July to December, so its squares stay big beside the earlier years
+def halves(y=2026, months=True):                                     # the main calendar in two rows, January to June over July to December, so its squares stay big beside the earlier years
     out = ''
     for a, b in ((1, 6), (7, 12)):
         first = dt.date(y, a, 1); col = lambda m: ((dt.date(y, m, 1) - first).days + first.weekday()) // 7 + 1
         cols = ((dt.date(y, b, 30 if b == 6 else 31) - first).days + first.weekday()) // 7 + 1
-        out += ('<div class="cm" style="--n:%d" aria-hidden="true">%s</div><div class="cal" data-y="%d" data-from="%d" style="--n:%d" role="img" aria-label="Every day from %s to %s %d, colored by every sport I did that day">%s</div>' % (
-            cols, ''.join('<span style="grid-column:%d">%s</span>' % (col(m), dt.date(y, m, 1).strftime('%b')) for m in range(a, b + 1)), y, (first - dt.date(y, 1, 1)).days, cols, first.strftime('%B'), dt.date(y, b, 1).strftime('%B'), y, calendar(y, a, b)[1]))
+        assert cols < 28; cols = 27      # the same in every half, so the squares match
+        out += ('<div class="cm" style="--n:%d" aria-hidden="true">%s</div>' % (cols, ''.join('<span style="grid-column:%d">%s</span>' % (col(m), dt.date(y, m, 1).strftime('%b')) for m in range(a, b + 1))) if months else '') + ('<div class="cal" data-y="%d" data-from="%d" style="--n:%d" role="img" aria-label="Every day from %s to %s %d, colored by every sport I did that day">%s</div>' % (
+            y, (first - dt.date(y, 1, 1)).days, cols, first.strftime('%B'), dt.date(y, b, 1).strftime('%B'), y, calendar(y, a, b)[1]))
     return out
 # Under it, a small one per sport: the pieces of the calendar, and its key (Ben asked for the calendar to be the main graph)
 def subs(base):
@@ -414,9 +415,9 @@ YEAR_CSS = """
 @media(max-width:860px){.subs{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.subs{grid-template-columns:1fr;gap:26px}}
 /* hours chart, earlier calendars, music by month */
 .hc{position:relative}.row .hc svg{height:clamp(170px,23vw,270px);border-bottom:1px solid var(--s-faint)}.hc b{position:absolute;left:0;font:400 11px/1 var(--font-body);color:var(--s-dim);transform:translateY(-50%)}
-.cals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(28px,4vw,56px);margin-bottom:44px}.cals>:first-child{grid-column:span 2}.subs+.nt{margin-bottom:28px}.cm,.hm{display:grid;font-size:11px;line-height:1.3;color:var(--s-dim)}.cm{grid-template-columns:repeat(var(--n),1fr);gap:clamp(1px,.25vw,3px);margin-bottom:8px}.cm span{width:0}.cal+.cm{margin-top:20px}.hm{grid-template-columns:repeat(12,1fr);margin-top:8px}
-.old{display:flex;flex-direction:column;justify-content:space-between;gap:22px}.old p{font-size:13px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline}.old b{font:300 24px/1.1 var(--font-display);color:var(--s-text)}.old .cal{gap:1px}
-@media(max-width:860px){.cals{grid-template-columns:minmax(0,1fr);gap:34px}.cals>:first-child{grid-column:auto}}
+.cals{display:grid;grid-template-columns:minmax(0,3.2fr) minmax(0,1fr);gap:0 clamp(28px,4vw,56px);margin-bottom:44px}.subs+.nt{margin-bottom:28px}.cm,.hm{display:grid;font-size:11px;line-height:1.3;color:var(--s-dim)}.cm{grid-template-columns:repeat(var(--n),1fr);gap:clamp(1px,.25vw,3px);margin-bottom:8px}.cm span{width:0}.cal+.cm{margin-top:20px}.hm{grid-template-columns:repeat(12,1fr);margin-top:8px}
+.old{display:flex;flex-direction:column;justify-content:space-between;gap:22px}.old p{font-size:13px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline}.old b{font:300 24px/1.1 var(--font-display);color:var(--s-text)}.old .cal{gap:1px}.old .cal+.cal{margin-top:7px}
+@media(max-width:860px){.cals{grid-template-columns:minmax(0,1fr);gap:34px}.old{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.old{grid-template-columns:minmax(0,1fr)}}
 .pk{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:26px 4px;align-items:end;--u:clamp(4.6px,.62vw,7.4px)}.pk>div{display:flex;flex-direction:column;gap:3px;min-width:0}.pk img{display:block;width:100%;height:calc(var(--n)*var(--u));object-fit:cover;object-position:50% 28%}
 .pv{font-size:14px;color:var(--s-dim);margin-bottom:16px}.pk+.pv{margin-top:26px}
 .pk p{height:62px;margin-top:7px;font-size:12px;line-height:1.3;overflow-wrap:break-word}.pk b{display:block;font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--s-faint)}
@@ -444,7 +445,7 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = re.sub(r'<a class="row" href="[^"]*(?:climbing|skiing|running|hiking|biking|lifting|books|flights)/">.*?</a>\n', '', s, flags=re.S)
     s = re.sub(r'(id="activities">Activities</h2>\n)<div class="mo".*?</div>\n', r'\1', s, flags=re.S)      # the months are on the graphs themselves
     cal = ('<a class="row main" href="%sactivities/"><div class="cals"><div><header><h3>Calendar</h3><p>%d days with at least one activity</p></header>%s</div><div class="old">%s</div></div></a>\n' % (base, calendar()[0], halves(), ''.join(
-        '<div><p><b>%d</b>%d days</p><div class="cal" data-y="%d" role="img" aria-label="Every day of %d, colored the same way">%s</div></div>' % (y, k, y, y, c) for y in (2025, 2024, 2023) for k, c in [calendar(y)])))
+        '<div><p><b>%d</b>%d days</p>%s</div>' % (y, calendar(y)[0], halves(y, False)) for y in (2025, 2024, 2023))))
     i = s.index('<h2 class="cat" id="content">'); s = s[:i] + cal + subs(base) + CAL_JS.replace('LAST', str(yday(D['headline'][0]['through']) + 1)) + '\n' + hours_chart(base) + s[i:]
     F26 = [x for x in FL if x['year'] == 2026]; weekly(F26, 'miles')
     end = ('<a class="row" href="%sbooks/"><header><h3>Books</h3><p>%d books</p></header><div class="bk">%s</div></a>\n'
