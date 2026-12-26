@@ -151,7 +151,7 @@ for k in ('activities-draw.js', 'activities.css', 'dash.js'):
 
 # ---------- Shared bar: two groups ----------
 GROUPS = [[('#activities', 'Activities'), ('climbing', 'Climbing'), ('skiing', 'Skiing'), ('running', 'Running'), ('hiking', 'Hiking'), ('biking', 'Biking'), ('lifting', 'Lifting')],
-          [('#content', 'Entertainment'), ('concerts', 'Concerts'), ('movies', 'Movies'), ('music', 'Music'), ('books', 'Books'), ('flights', 'Flights'), ('games', 'Games')]]
+          [('#content', 'Entertainment'), ('concerts', 'Concerts'), ('movies', 'Movies'), ('music', 'Music'), ('books', 'Books'), ('games', 'Games'), ('flights', 'Flights')]]
 def bar(up, cur=None):
     out = ''
     for g in GROUPS:
@@ -426,14 +426,14 @@ def hops(base, up, F):
             rows[-1] += t; k += len(t)
         out, y = '', 0
         for r in rows:
-            top = max(x['miles'] for t, x in r) / far * 116; y += top + 14
+            top = max(x['miles'] for t, x in r) / far * 70; y += top + 14
             cuts = sum(a[1]['b'] != b[1]['a'] for a, b in zip(r, r[1:])); room = W - 28 - cuts * 26 - len(r) * 27; per = min(room / sum(x['miles'] ** .5 for t, x in r), .6); assert room > 0, (cls, room)
             X, was, trip = 14, None, None; out += '<g transform="translate(0 %.1f)">' % y
             stop = lambda k: '<text x="%.1f" y="15"%s>%s</text><circle cx="%.1f" cy="0" r="2"/>' % (X, ' class="home"' * (k == 'DEN'), k, X)
             for t, x in r:
                 if x['a'] != was: X += 26 * (was is not None); out += stop(x['a'])
                 if t is not trip: out += '<text class="mo" x="%.1f" y="30">%s</text>' % (X, '{0:%b}'.format(dt.date.fromisoformat(x['date'])).upper()); trip = t
-                w, h = 27 + per * x['miles'] ** .5, x['miles'] / far * 116; tip = html.escape('|'.join(['%s to %s' % (town(x['a']), town(x['b'])), nice(x['date']), '%s miles, %.1f hours' % (fmt(x['miles']), x['hours']), 'Trip to ' + t['name']]))
+                w, h = 27 + per * x['miles'] ** .5, x['miles'] / far * 70; tip = html.escape('|'.join(['%s to %s' % (town(x['a']), town(x['b'])), nice(x['date']), '%s miles, %.1f hours' % (fmt(x['miles']), x['hours']), 'Trip to ' + t['name']]))
                 out += ('<g style="color:%s"><path class="hp" d="M%.1f 0a%.2f %.2f 0 0 1 %.2f %.2fa%.2f %.2f 0 0 1 %.2f %.2f"/><path class="pl" transform="translate(%.1f %.1f)" d="%s"/><rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" data-h="%s"/></g>'
                         % (t['color'], X, w / 2, h, w / 2, -h, w / 2, h, w / 2, h, X + w / 2, -h, PLANE, X, -top - 8, w, top + 26, tip))
                 X += w; was = x['b']; out += stop(was)
@@ -442,8 +442,8 @@ def hops(base, up, F):
     return ('<a class="row" href="%sflights/"><header><h3>Flights</h3><p>%d flights, %s miles</p></header><p class="pv">Every flight in order. The higher the hop, the longer the flight.</p><div class="hop">%s</div></a>\n'
             % (base, len(F), fmt(sum(x['miles'] for x in F)), draw('h1', 1104, 1) + draw('h2', 640, 2) + draw('h3', 342, 4)))
 # Under it, a plane flying them all over a world map (Ben's idea). fly.js moves it; without it, or with motion turned off, the finished map shows
-def fly(up, F):                                         # drawn at 60% of its height (Ben), so everything on it goes through flat()
-    flat = lambda y: 14 + (y - 14) * .6; low = lambda d: re.sub(r'([ML][\d.-]+) ([\d.-]+)', lambda m: '%s %.1f' % (m[1], flat(float(m[2]))), d); spot = lambda k: (lambda p: (p[0], flat(p[1])))(sky(*AIR['airports'][k][2:]))
+def fly(up, F):                                         # drawn at 42% of its height (Ben), so everything on it goes through flat()
+    flat = lambda y: 14 + (y - 14) * .42; low = lambda d: re.sub(r'([ML][\d.-]+) ([\d.-]+)', lambda m: '%s %.1f' % (m[1], flat(float(m[2]))), d); spot = lambda k: (lambda p: (p[0], flat(p[1])))(sky(*AIR['airports'][k][2:]))
     G = json.loads(rd(HERE, 'trips_2026.json')); town = lambda k: re.sub(r' (Ezeiza|Aeroparque)$', '', AIR['airports'][k][0]); out, was, ends = '', None, {}
     for n, x in enumerate(F):
         c = [t for t in G if t['date'] <= x['date']][-1]['color']
@@ -452,7 +452,7 @@ def fly(up, F):                                         # drawn at 60% of its he
         out += '<path class="lg" style="color:%s" data-a="%s" data-b="%s" data-mi="%d" data-no="%d" data-w="%s" data-n="%s to %s" d="%s"/>' % (c, x['a'], x['b'], x['miles'], n, nice(x['date']), town(x['a']), town(x['b']), d); was = x['b']
         for k in (x['a'], x['b']): ends.setdefault(k, []).append(n)
     dots = ''.join('<g data-h="%s (%s)|%d flight%s in or out"><circle class="ap" data-k="%s" cx="%.1f" cy="%.1f" r="1"/><circle class="near" cx="%.1f" cy="%.1f" r="1"/></g>' % ((town(k), k, len(ns), 's' * (len(ns) > 1), k) + spot(k) * 2) for k, ns in ends.items())
-    return ('<!--fly--><div class="fly" data-n="%d" data-end="All of 2026"><svg viewBox="0 14 1000 274" role="img" aria-label="World map of every flight of 2026"><path class="land" transform="matrix(1 0 0 .6 0 5.6)" d="%s"/>%s%s<text class="la"></text><text class="lb"></text><g class="jet"><path d="%s"/></g></svg><input type="range" min="0" max="1" step="any" value="0" aria-label="Slide through the year’s flights">'
+    return ('<!--fly--><div class="fly" data-n="%d" data-end="All of 2026"><svg viewBox="0 14 1000 192" role="img" aria-label="World map of every flight of 2026"><path class="land" transform="matrix(1 0 0 .42 0 8.12)" d="%s"/>%s%s<text class="la"></text><text class="lb"></text><g class="jet"><path d="%s"/></g></svg><input type="range" min="0" max="1" step="any" value="0" aria-label="Slide through the year’s flights">'
             '<div class="ff"><b class="fn">All of 2026</b><span class="fw">%d flights</span><span class="fm">%s miles</span><button type="button">Pause</button></div></div><script src="%strackers/assets/fly.js"></script><!--/fly-->\n' % (len(F), AIR['land'], out, dots, PLANE, len(F), fmt(sum(x['miles'] for x in F)), up))
 CAL_JS = '''<script>(function(){var c=document.querySelector('.cals'),k=[],n=[].slice.call(c.querySelectorAll('.cn'));n.forEach(function(p){p.dataset.t=p.textContent});
 c.querySelectorAll('.cal').forEach(function(l){var y=+l.dataset.y,f=+(l.dataset.from||0);[].forEach.call(l.children,function(e,i){i+=f;k.push(e);e.y=y;
@@ -494,7 +494,7 @@ YEAR_CSS = """
 .mu p{margin-top:9px;font-size:12px;line-height:1.3}.mu b{display:block;font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--s-faint)}@media(max-width:760px){.mu{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .hop svg{display:none;width:100%;height:auto;overflow:visible}.hop .h1{display:block}.hop text{font:400 10px/1 var(--font-body);text-anchor:middle;fill:var(--s-dim)}.hop .home{fill:var(--s-text);font-weight:500}.hop .mo{font-size:9px;letter-spacing:.1em;fill:var(--s-faint)}
 .hop circle{fill:var(--s-text)}.hop .hp{fill:currentColor;fill-opacity:.14;stroke:currentColor;stroke-width:1.8}.hop .pl{fill:currentColor;stroke:var(--s-bg);stroke-width:1.6;paint-order:stroke}.hop rect{fill:none;pointer-events:all}.hop g:hover>.hp,.hop .on>.hp{fill-opacity:.4}
-.fly{margin:4px 0 56px;--z:1}.fly svg{display:block;width:100%;height:auto;overflow:hidden}.fly .land{fill:var(--s-soft)}.fly .lg{fill:none;stroke:currentColor;stroke-width:calc(1.6px*var(--z));stroke-linecap:round}.fly .gap{stroke:var(--s-faint);stroke-width:calc(1.2px*var(--z));stroke-dasharray:calc(1px*var(--z)) calc(5px*var(--z))}
+.fly{margin:-8px 0 48px;--z:1}.fly svg{display:block;width:100%;height:auto;overflow:hidden}.fly .land{fill:var(--s-soft)}.fly .lg{fill:none;stroke:currentColor;stroke-width:calc(1.6px*var(--z));stroke-linecap:round}.fly .gap{stroke:var(--s-faint);stroke-width:calc(1.2px*var(--z));stroke-dasharray:calc(1px*var(--z)) calc(5px*var(--z))}
 .fly .ap{r:calc(2px*var(--z));fill:var(--s-faint)}.fly .ap.in{r:calc(3px*var(--z));fill:var(--s-text)}.fly .near{r:calc(9px*var(--z));fill:transparent}.fly .jet{fill:currentColor;stroke:var(--s-bg);stroke-width:1.2;paint-order:stroke;pointer-events:none;visibility:hidden}
 .fly text{font:500 calc(12px*var(--z))/1 var(--font-body);fill:var(--s-text);stroke:var(--s-bg);stroke-width:calc(3px*var(--z));paint-order:stroke;pointer-events:none}
 .fly input{appearance:none;-webkit-appearance:none;display:block;width:100%;height:28px;margin:10px 0 0;background:none;cursor:pointer}.fly input::-webkit-slider-runnable-track{height:1px;background:var(--s-faint)}.fly input::-moz-range-track{height:1px;background:var(--s-faint)}
@@ -1247,7 +1247,7 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = re.sub(r' data-k="(\w+) (\d+)"', wk, rd(T, f))
     s, n = re.subn(r'(<a class="row" href="[^"]*concerts/"><header>.*?</header>).*?</a>', lambda m: m[1] + gigs(up) + '</a>', s, flags=re.S); assert n == 1
     L = [x for x in GAMES if x['date'][:4] == '2026'][::-1]
-    s, n = re.subn(r'(<a class="row" href="([^"]*)flights/">.*?</a>\n(?:<!--fly-->.*?<!--/fly-->\n)?)', lambda m: m[1] + '<a class="row" href="%sgames/"><header><h3>Games</h3><p>%d games in %d stadiums</p></header><div class="tks up">%s</div></a>\n' % (m[2], len(L), len({x['venue'] for x in L}), ''.join(map(ticket, L))), s, flags=re.S); assert n == 1
+    s, n = re.subn(r'(<a class="row" href="([^"]*)flights/">)', lambda m: '<a class="row" href="%sgames/"><header><h3>Games</h3><p>%d games in %d stadiums</p></header><div class="tks up">%s</div></a>\n' % (m[2], len(L), len({x['venue'] for x in L}), ''.join(map(ticket, L))) + m[1], s, flags=re.S); assert n == 1
     s = re.sub(r'(id="content">Entertainment</h2>\n)<div class="mo".*?</div>\n', r'\1', s, flags=re.S)      # no row lines up with the months any more
     s = re.sub(r'<div class="mo in".*?</div>', '', s, flags=re.S)
     wr(s, T, f)
@@ -1397,6 +1397,8 @@ print('movies: %d in 2026, %d in all' % (len(once(M26)), len(once(FILMS))))
 for f in ('index.html', '2026/index.html'):
     s = rd(T, f); d_ = '2026/movies/posters/' if f == 'index.html' else 'movies/posters/'
     for x in [x for x in AFTER if 'data-t="%s"' % html.escape(x['t']) not in s]: s = s.replace('</div><div class="cap" aria-hidden="true">', '<i data-t="%s" data-d="%s" data-r="%s" style="background-image:url(%s%s.webp)"></i></div><div class="cap" aria-hidden="true">' % (html.escape(x['t']), nice(x['d']), st_(x['r']), d_, x['s']), 1)
+    AT = {(html.escape(x['t']), nice(x['d'])): saw(x) for x in F_}; tags = lambda m: (lambda t, d: '<i%sdata-t="%s" data-d="%s"' % (m[1], m[2], d + (', ' + AT[html.escape(t), d] if AT[html.escape(t), d] else '')))(html.unescape(m[2]), m[3].split(', ')[0])
+    s, n = re.subn(r'<i\b([^>]*?)data-t="([^"]*)" data-d="([^"]*)"', tags, s); assert n == len(F_), n          # where he watched it, as on the Movies page
     s, n = re.subn(r'\d+ films in the order I watched them, \d+ hours', '%d films in the order I watched them, %d hours' % (len(F_), round(sum(x['m'] for x in F_) / 60)), s); assert n == 1 and len(re.findall(r'<i\b[^>]*data-t=', s)) == len(F_), len(re.findall(r'<i\b[^>]*data-t=', s)); wr(s, T, f)
 # climbing: areas
 s = rd(T, '2026/climbing/index.html')
