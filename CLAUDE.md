@@ -832,6 +832,11 @@ while regardless.
 **This is not automatic.** A new route needs its OG JPEG generated and its dimension tags
 written, or the link will share with no image.
 
+### Site icon
+A Fujifilm camera with a B and mountains in the lens (Ben's idea, Dec 26 2026). `images/icon-camera.svg` is the drawing behind `apple-touch-icon.png` (180px), `images/icon-192.png` and `icon-512.png`;
+the browser tab is too small for a camera, so `favicon.svg` and `favicon.ico` are a close-up of the lens. Every page has the same four `<link>` lines at the end of its head, and `sports.py` copies them from the root `index.html` onto the tracker pages.
+The PNGs and the `.ico` are screenshots of the SVGs, so remake them after a change. A new route copied from an existing one already has the lines.
+
 ### `images/hero.webp` is vestigial
 It is no longer the `og:image` for anything, and it is not in the hero rotation. The only
 thing still pointing at it is the dead `id: "hero"` entry in `photos.json`, which every

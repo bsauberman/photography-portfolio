@@ -1526,10 +1526,12 @@ if os.path.exists(os.path.join(T, 'assets/places.js')): os.remove(os.path.join(T
 
 # ---------- Every page: tag each stylesheet and script with its contents, so a browser never mixes a new page with an old file ----------
 import glob, hashlib
+ICONS = ''.join(re.findall(r'  <link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>\n', open(os.path.join(HERE, '..', 'index.html'), encoding='utf-8').read())); assert ICONS.count('<link') == 4      # the site's icon, same lines as every other page
 for f in glob.glob(os.path.join(T, '**', 'index.html'), recursive=True):
     def tag(m):
         own = os.path.normpath(os.path.join(os.path.dirname(f), m[2]))
         if not os.path.exists(own): own = os.path.join(T, 'assets', os.path.basename(m[2]))
         return '%s"%s?v=%s"' % (m[1], m[2], hashlib.md5(open(own, 'rb').read()).hexdigest()[:8])
     s = open(f, encoding='utf-8').read()
+    if 'rel="icon"' not in s: s = s.replace('</head>', ICONS + '</head>', 1)
     wr(re.sub(r'(href=|src=)"((?!https?:)[^"?]+\.(?:css|js))(?:\?v=\w+)?"', tag, s), f)
