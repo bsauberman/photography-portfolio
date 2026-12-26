@@ -158,6 +158,10 @@ button:focus-visible,input:focus-visible{outline:1px solid var(--s-text);outline
 @media(max-width:720px){.cap b{display:block;overflow:hidden;text-overflow:ellipsis}.slits{height:180px}.slits i.on{flex-basis:120px}.mos{grid-template-columns:repeat(6,minmax(0,1fr));gap:26px 10px}.vs{grid-template-columns:32px minmax(0,1fr) 30% 34px;gap:10px}}
 .cap span{display:block;margin-top:2px;font-size:13px}.fy .cap span{display:none}#day .fly{margin:20px 0 0}
 /* end movies */
+/* five totals: days first, on a line of its own on a phone */
+@media(min-width:900px){.tot:has(>:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr));gap:22px}.tot:has(>:nth-child(5)) b{font-size:clamp(40px,4.8vw,60px)}}
+@media(max-width:899px){.tot:has(>:nth-child(5)){grid-template-columns:1fr 1fr;gap:32px 20px}.tot>:first-child:nth-last-child(5){grid-column:1/-1}}
+.ny{font:400 13px/1 var(--font-body);letter-spacing:.15em;color:var(--s-dim);margin-top:34px;padding-bottom:12px;border-bottom:1px solid var(--s-line)}.ny+.nights{margin-top:26px}.ny~.ny{margin-top:68px}
 :root{--gold:#e2a21b;--star:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z%27 fill=%27%23f0b429%27 stroke=%27%231a1a1a%27 stroke-width=%271.6%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")}.fv{position:relative}.fv::after{content:"";position:absolute;top:5px;right:5px;width:22px;height:22px;background:var(--star) center/contain no-repeat}.slits i{position:relative}.slits i[data-r="★★★★★"]::after{content:"";position:absolute;top:6px;left:50%;width:16px;height:16px;margin-left:-8px;z-index:2;background:var(--star) center/contain no-repeat}.slits i.on[data-r]::after{left:auto;right:8px;top:8px;width:26px;height:26px}.list h3 .star{display:inline-block;width:.82em;height:.82em;margin-left:.36em;vertical-align:-.06em;background:var(--star) center/contain no-repeat}.dot.fav{border-radius:0;box-shadow:none;background:var(--star) center/contain no-repeat;transform:scale(1.35)}
 
 /* the same graph as on the year page */

@@ -660,8 +660,10 @@ def check(L, pre, unit='mi', key='miles'):              # each year has to agree
 ABROAD = {'Canada', 'Slovenia', 'South Korea', 'Argentina', 'Switzerland'}
 def spots(L):
     r = {x['place'].split(', ')[-1] for x in L if x['place']} - {'Indoors'}; a = len(r & ABROAD)
-    if not r: return '%d days' % len({x['date'] for x in L})
-    return ('%d days, %d states%s' % (len({x['date'] for x in L}), len(r) - a, ', %d countries' % (a + 1) if a else '')).replace(' 1 states', ' 1 state')
+    if not r: return ''
+    return many(len(r) - a, 'state') + (', %d countries' % (a + 1) if a else '')
+def daytot(L, v):                                       # how many days had that sport, first on every page (Ben)
+    n = len({x['date'] for x in L}); return ('Days', fmt(n), 'Since %s' % L[0]['date'][:4] if v == 'all' else '%.0f%% of the year' % (n / 365 * 100))
 def dump(L): return json.dumps(L, ensure_ascii=False, separators=(',', ':'))
 def barlist(L, wide='', color=lambda n: '--s-text'):                                # (name, value, text, more to show on hover)
     return ''.join('<div class="mt one%s"%s><span>%s</span><div><i style="width:%.2f%%;background:var(%s)"></i></div><b>%s</b></div>' % (wide, ' data-h="%s"' % html.escape('|'.join([n] + m[0])) if m else '', html.escape(n), x / L[0][1] * 100, color(n), t) for n, x, t, *m in L)
@@ -760,10 +762,10 @@ KIND[None] = ('No route saved', '--pin6')
 check([x for x in RAN if x['trail']], 'trail'); check([x for x in RAN if x['trail']], 'trail', 'ft', 'ft'); check([x for x in RAN if x['trail'] is False], 'roadrun')
 def runtot(v):
     L = inview(RAN, v); m, f, s = (sum(x[k] for x in L) for k in ('miles', 'ft', 'seconds'))
-    if f == 0: return tot([('Miles', fmt(m), '%.1f a run on average' % (m / len(L))), ('Runs', len(L), spots(L)), ('Longest run', '%.1f<small class="u"> mi</small>' % max(x['miles'] for x in L), nice(max(L, key=lambda x: x['miles'])['date'])),
+    if f == 0: return tot([daytot(L, v), ('Miles', fmt(m), '%.1f a run on average' % (m / len(L))), ('Runs', len(L), spots(L)), ('Longest run', '%.1f<small class="u"> mi</small>' % max(x['miles'] for x in L), nice(max(L, key=lambda x: x['miles'])['date'])),
                                ('Hours', fmt(s / 3600), '%s a mile on average' % pace(dict(seconds=s, miles=m)))])
     trail = sum(x['miles'] for x in L if x['trail'])
-    return tot([('Miles', fmt(m), '%s of them on trails' % fmt(trail) if trail else 'All on roads and tracks'), ('Runs', len(L), '%d days' % len({x['date'] for x in L}) if v == 'all' else spots(L)),
+    return tot([daytot(L, v), ('Miles', fmt(m), '%s of them on trails' % fmt(trail) if trail else 'All on roads and tracks'), ('Runs', len(L), spots(L)),
                 ('Feet climbed', fmt(f), 'Since 2023' if v == 'all' else '≈ %.1f Everests' % (f / 29032)), ('Hours', fmt(s / 3600), '%s a mile on average' % pace(dict(seconds=s, miles=m)))])
 # Ben: Sage, Eagle and Left Hand are part of Boulder Valley Ranch. Left Hand Canyon is somewhere else.
 TRAILS = [('Mesa Trail', r'(?<!Marshall )Mesa'), ('Boulder Valley Ranch', r'Boulder Valley Ranch|Sage|Eagle|Left Hand(?! Canyon)'), ('North Sky', 'North Sky'), ('Boulder Creek and Canyon', r'(?<!South )Boulder (?:Creek|Canyon)'),
@@ -814,8 +816,8 @@ def hiketot(v):
     L = inview(HIKED, v); m, f, s = (sum(x[k] for x in L) for k in ('miles', 'ft', 'seconds')); n = [t for t in D['overnight_trips'] if v in ('all', t['year'])]
     far = max(L, key=lambda x: x['miles'])
     if v != '2022': assert sum(int(t['nights']) for t in n) == total_('nights', v)
-    return tot([('Feet climbed', fmt(f), '≈ %.1f Everests' % (f / 29032)), ('Miles', fmt(m), '%s hours moving' % fmt(s / 3600)), ('Hikes', len(L), spots(L)),
-                ('Nights out', total_('nights', v), '%d backpacking%s trips' % (len(n), ' and hut' if any('hut' in t['trip'] for t in n) else '')) if n else ('Longest hike', '%.1f<small class="u"> mi</small>' % far['miles'], far['name'])])
+    return tot([daytot(L, v), ('Feet climbed', fmt(f), '≈ %.1f Everests' % (f / 29032)), ('Miles', fmt(m), '%s hours moving' % fmt(s / 3600)), ('Hikes', len(L), spots(L)),
+                ('Nights', total_('nights', v), '%d backpacking%s trips' % (len(n), ' and hut' if any('hut' in t['trip'] for t in n) else '')) if n else ('Longest hike', '%.1f<small class="u"> mi</small>' % far['miles'], far['name'])])
 
 # Overnight trips (Ben found the old version empty and slow to read): three photos beside the trail's profile, with every day labeled and a tent or hut at each night
 NIGHTS = {'Chicago Basin': ['cb-alpine-sunset', 'cb-camp-2', 'cb-glacial-lake'],
@@ -827,7 +829,9 @@ NIGHTS = {'Chicago Basin': ['cb-alpine-sunset', 'cb-camp-2', 'cb-glacial-lake'],
 PH = {p['id']: p for p in json.loads(rd(ROOT, 'photos.json'))}
 TENT = '<path d="M11 1.5 21 17H1z"/><path class="d" d="M11 8.5 14.6 17H7.4z"/>'; HUT = '<path d="M11 1.5 21.5 9H19v8H3V9H.5z"/><path class="d" d="M8.7 11h4.6v6H8.7z"/>'
 def trips(v):
-    if v in ('all', '2022'): return ''
+    if v == '2022': return ''
+    if v == 'all':                                      # every trip there is, newest first (Ben)
+        return '\n  <h2>Backpacking</h2>\n' + ''.join('  <h3 class="ny">%s</h3>\n  <div class="nights">%s</div>\n' % (y, ''.join(map(trip, L))) for y in YEARS for L in [sorted((t for t in D['overnight_trips'] if t['year'] == y), key=lambda t: t['start'], reverse=True)] if L)
     return '\n  <h2>Backpacking</h2>\n  <div class="nights">%s</div>\n' % ''.join(map(trip, sorted((t for t in D['overnight_trips'] if t['year'] == v), key=lambda t: t['start'])))
 def trip(t):
     e = [f for x in t['days'] for f in x['elev']]; lo, hi, top = min(e), max(e), max(x['hi'] for x in t['days']); H_, at, svg, marks, peak = 156, 0, '', '', 0
@@ -911,7 +915,7 @@ RODE = dated(OLDER + PAST['ride'] + RIDES); use(2019, 2020, 2021, 2022, 2024, 20
 for k, pre in (('mountain', 'mtb'), ('gravel', 'gravel'), ('road', 'road')): check([x for x in RODE if x['kind'] == k], pre)
 def ridetot(v):
     L = inview(RODE, v); m, f, s = (sum(x[k] for x in L) for k in ('miles', 'ft', 'seconds'))
-    return tot([('Miles', fmt(m), (lambda k: 'Road, gravel and mountain' if 'gravel' in k else 'Road and mountain' if 'mountain' in k else 'All on roads')({x['kind'] for x in L})), ('Rides', len(L), spots(L)),
+    return tot([daytot(L, v), ('Miles', fmt(m), (lambda k: 'Road, gravel and mountain' if 'gravel' in k else 'Road and mountain' if 'mountain' in k else 'All on roads')({x['kind'] for x in L})), ('Rides', len(L), spots(L)),
                 ('Feet climbed', fmt(f), 'Chairlifts not counted' if v == '2026' else 'Not recorded before July 2021' if v in ('all', '2021') else '%s a ride on average' % fmt(f / len(L))) if f else ('Longest ride', '%.1f' % max(x['miles'] for x in L), 'Miles'),
                 ('Hours', fmt(s / 3600), '%.1f mph on average' % (m / s * 3600))])
 def kinds(v):
@@ -1107,6 +1111,14 @@ if 'id="y-2023"' not in s:
   if (!d.length) { drawTopo(); renderDow(); renderGoal(); renderNoPitches(); renderStates(d); renderCalendar(d); return; }
 """)
     wr(s, T, '2026/climbing/index.html')
+# days of climbing, inside and out, first in the totals
+s = rd(T, '2026/climbing/index.html'); s = s.replace("[['Days climbing', out", "[['Days', out")
+if "['', 'Days'," not in s:
+    a = "    ['', 'Pitches', d.length, days + ' days on rock'],"; assert s.count(a) == 1
+    s = s.replace(a, "    ['', 'Days', o.length + g.length, o.length + ' outside, ' + g.length + ' inside'],\n" + a)
+    a = "  const elcaps = (ft / 3000).toFixed(1);"; assert s.count(a) == 1
+    s = s.replace(a, "  const w = daySets(), o = Object.keys(w.out), g = Object.keys(w.ind);\n" + a)
+wr(s, T, '2026/climbing/index.html')
 # Pitches by week and grade, in the log's order. It was on the year page until the calendar became the main graph there.
 s = rd(T, '2026/climbing/index.html')
 if 'id="weeksPanel"' not in s:
@@ -1135,7 +1147,7 @@ if 'id="weeksPanel"' not in s:
     s = s.replace(a, '  renderWeeks(d); renderGrades(d); renderDonuts(d);')
     wr(s, T, '2026/climbing/index.html')
 c = rd(T, 'assets/climbing.css').split('\n/* years without pitches')[0].rstrip('\n')
-wr(c + '\n/* years without pitches (_tools/sports.py) */\n.nolog #latest,.nolog .panel:has(canvas),.nolog .panel:has(#areas),.nolog .panel:has(#favs),.nolog #weeksPanel{display:none}.wk{display:grid;grid-template-columns:repeat(52,1fr);gap:2px;border-bottom:1px solid var(--s-line)}.wk span{display:flex;flex-direction:column-reverse;gap:1px}.wk b{display:block;height:8px}#weeks p{font-size:13px;color:var(--s-dim);margin-top:18px}.wk-mo{display:grid;grid-template-columns:repeat(12,1fr);margin-top:8px;font-size:11px;color:var(--s-faint)}.legend.wk-key i{width:9px;height:9px}.toggle{flex-wrap:wrap}\n', T, 'assets/climbing.css')
+wr(c + '\n/* years without pitches (_tools/sports.py) */\n@media(min-width:900px){.headline:has(>:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}.headline:has(>:nth-child(5)) .v{font-size:clamp(40px,4.8vw,60px)}}@media(max-width:899px){.headline>:first-child:nth-last-child(5){grid-column:1/-1}}.nolog #latest,.nolog .panel:has(canvas),.nolog .panel:has(#areas),.nolog .panel:has(#favs),.nolog #weeksPanel{display:none}.wk{display:grid;grid-template-columns:repeat(52,1fr);gap:2px;border-bottom:1px solid var(--s-line)}.wk span{display:flex;flex-direction:column-reverse;gap:1px}.wk b{display:block;height:8px}#weeks p{font-size:13px;color:var(--s-dim);margin-top:18px}.wk-mo{display:grid;grid-template-columns:repeat(12,1fr);margin-top:8px;font-size:11px;color:var(--s-faint)}.legend.wk-key i{width:9px;height:9px}.toggle{flex-wrap:wrap}\n', T, 'assets/climbing.css')
 
 # ---------- What happened each day, for the calendars on the year page ----------
 OTHERS = json.loads(rd(HERE, 'others.json'))            # e-bike miles, and minutes of everything without its own page

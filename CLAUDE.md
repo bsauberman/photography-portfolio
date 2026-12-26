@@ -158,6 +158,8 @@ the default is that they don't.
 - **The map of each day sits beside its details on a wide screen** (`_tools/log.css`), so it isn't all you see when the page opens (Ben). He likes the map itself; keep it. Phones have it full width.
 - The Skiing page's first number is **Days** (Ben: how many days he's skied should be easy to find), with the runs under it.
 - The Northern Indian Peaks loop (July 27 to 29 2025) is one recording on Strava, but it was three days, so `past.json` has three entries. The miles are Ben's own; feet and hours come from the breaks in the recording. If `past.json` is ever rebuilt from Strava, split it again.
+- **Days is the first number on every sport page** (Ben, Dec 26 2026): `daytot()` in `sports.py`; Climbing counts inside and out. Hiking's All shows every backpacking trip, newest first under its year (Ben).
+  Open: Sep 24 2024 is "Rifle (day 2)" in Ben's climbing list but only a 12-minute lift in the calendar, so Climbing says 131 days in 2024 and the main page 130.
 - The Hiking page ends with **Longest hikes** (ten by miles, one row per day) and **Highest points**, half the width each (Ben, Dec 26 2026).
 - Titles are Climb log, Ski log, Bike log, Run log, Hike log (Ben: "not ing").
 - **One color per ski resort** (Ben's request; region groups felt arbitrary): `RESORTS` in `sports.py`, light and dark, on the skiing map, chart, key and Mountains list. A new resort needs a new pair.
