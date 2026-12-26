@@ -206,11 +206,17 @@ def count_(vals):
     for v in vals: c[v] = c.get(v, 0) + 1
     return sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))
 GAMES, TEAMC = (lambda g: (g['games'], g['colors']))(json.loads(rd(HERE, 'games.json')))      # from Ben's Momento screenshots; who he went with stays out
+BALL = {                                            # each sport's ball, 20x20 (Ben: a ticket didn't say which sport)
+    'Baseball': '<circle cx="10" cy="10" r="8.4"/><path d="M4.6 3.8c3 3.6 3 8.8 0 12.4M15.4 3.8c-3 3.6-3 8.8 0 12.4"/>',
+    'Football': '<path d="M1.6 10C5 4.4 15 4.4 18.4 10 15 15.6 5 15.6 1.6 10z"/><path d="M6.6 10h6.8M8.4 8.6v2.8M10 8.6v2.8M11.6 8.6v2.8"/>',
+    'Basketball': '<circle cx="10" cy="10" r="8.4"/><path d="M1.6 10h16.8M10 1.6v16.8M4.2 4c3.4 3.2 3.4 8.8 0 12M15.8 4c-3.4 3.2-3.4 8.8 0 12"/>',
+    'Soccer': '<circle cx="10" cy="10" r="8.4"/><path d="M10 6.4l3.5 2.5-1.3 4.1H7.8L6.5 8.9zM10 6.4V1.8M13.5 8.9l4.5-1.4M12.2 13l2.8 3.7M7.8 13L5 16.7M6.5 8.9L2 7.5"/>',
+    'Hockey': '<path d="M2 8v4.6c0 1.5 3.6 2.7 8 2.7s8-1.2 8-2.7V8"/><ellipse cx="10" cy="7.6" rx="8" ry="2.9"/>'}
 def ticket(x):                                       # a stub in the home team's colors with the score, then the date and stadium
     a, b = x['teams']; c = TEAMC[x['color'] if x['home'] is None else x['teams'][x['home']][1]]; d = dt.date.fromisoformat(x['date'])
     side = lambda t, o: '<span%s><b>%d</b><em>%s</em></span>' % (' class="lo"' if t[2] < o[2] else '', t[2], t[0])
     say = '|'.join(['%s %d, %s %d' % (a[1], a[2], b[1], b[2]), '{0:%A}, {0:%B} {0.day}, {0.year}'.format(d), '%s, %s' % (x['venue'], x['place']), x['league'] + ('' if x['league'] == 'Friendly' else ' ' + x['sport'].lower())])
-    return '<div class="tk" style="--a:%s;--b:%s" data-h="%s"><div>%s%s</div><p><strong>%s</strong><span>%s</span></p></div>' % (*c, html.escape(say), side(a, b), side(b, a), '{0:%b} {0.day}'.format(d), html.escape(x['venue']))
+    return '<div class="tk" style="--a:%s;--b:%s" data-h="%s"><div>%s%s</div><p><strong>%s</strong><span class="sp"><svg viewBox="0 0 20 20" aria-hidden="true">%s</svg>%s</span><span>%s</span></p></div>' % (*c, html.escape(say), side(a, b), side(b, a), '{0:%b} {0.day}'.format(d), BALL[x['sport']], x['sport'], html.escape(x['venue']))
 BOOKS = json.loads(rd(HERE, 'books_2026.json'))
 AIR = json.loads(rd(HERE, 'flights.json'))
 FL = [dict(date=d, year=int(d[:4]), a=a, b=b, line=l, miles=m, hours=h) for d, a, b, l, m, h in AIR['flights']]
@@ -436,16 +442,17 @@ def hops(base, up, F):
     return ('<a class="row" href="%sflights/"><header><h3>Flights</h3><p>%d flights, %s miles</p></header><p class="pv">Every flight in order. The higher the hop, the longer the flight.</p><div class="hop">%s</div></a>\n'
             % (base, len(F), fmt(sum(x['miles'] for x in F)), draw('h1', 1104, 1) + draw('h2', 640, 2) + draw('h3', 342, 4)))
 # Under it, a plane flying them all over a world map (Ben's idea). fly.js moves it; without it, or with motion turned off, the finished map shows
-def fly(up, F):
+def fly(up, F):                                         # drawn at 60% of its height (Ben), so everything on it goes through flat()
+    flat = lambda y: 14 + (y - 14) * .6; low = lambda d: re.sub(r'([ML][\d.-]+) ([\d.-]+)', lambda m: '%s %.1f' % (m[1], flat(float(m[2]))), d); spot = lambda k: (lambda p: (p[0], flat(p[1])))(sky(*AIR['airports'][k][2:]))
     G = json.loads(rd(HERE, 'trips_2026.json')); town = lambda k: re.sub(r' (Ezeiza|Aeroparque)$', '', AIR['airports'][k][0]); out, was, ends = '', None, {}
     for n, x in enumerate(F):
         c = [t for t in G if t['date'] <= x['date']][-1]['color']
-        if was and was != x['a']: out += '<path class="lg gap" data-a="%s" data-b="%s" d="%s"/>' % (was, x['a'], arc(was, x['a']))
-        d = arc(x['a'], x['b']); assert d.count('M') == 1, x      # a route over the map's edge would need two pieces
+        if was and was != x['a']: out += '<path class="lg gap" data-a="%s" data-b="%s" d="%s"/>' % (was, x['a'], low(arc(was, x['a'])))
+        d = low(arc(x['a'], x['b'])); assert d.count('M') == 1, x      # a route over the map's edge would need two pieces
         out += '<path class="lg" style="color:%s" data-a="%s" data-b="%s" data-mi="%d" data-no="%d" data-w="%s" data-n="%s to %s" d="%s"/>' % (c, x['a'], x['b'], x['miles'], n, nice(x['date']), town(x['a']), town(x['b']), d); was = x['b']
         for k in (x['a'], x['b']): ends.setdefault(k, []).append(n)
-    dots = ''.join('<g data-h="%s (%s)|%d flight%s in or out"><circle class="ap" data-k="%s" cx="%.1f" cy="%.1f" r="1"/><circle class="near" cx="%.1f" cy="%.1f" r="1"/></g>' % ((town(k), k, len(ns), 's' * (len(ns) > 1), k) + sky(*AIR['airports'][k][2:]) * 2) for k, ns in ends.items())
-    return ('<!--fly--><div class="fly" data-n="%d" data-end="All of 2026"><svg viewBox="0 14 1000 456" role="img" aria-label="World map of every flight of 2026"><path class="land" d="%s"/>%s%s<text class="la"></text><text class="lb"></text><g class="jet"><path d="%s"/></g></svg>'
+    dots = ''.join('<g data-h="%s (%s)|%d flight%s in or out"><circle class="ap" data-k="%s" cx="%.1f" cy="%.1f" r="1"/><circle class="near" cx="%.1f" cy="%.1f" r="1"/></g>' % ((town(k), k, len(ns), 's' * (len(ns) > 1), k) + spot(k) * 2) for k, ns in ends.items())
+    return ('<!--fly--><div class="fly" data-n="%d" data-end="All of 2026"><svg viewBox="0 14 1000 274" role="img" aria-label="World map of every flight of 2026"><path class="land" transform="matrix(1 0 0 .6 0 5.6)" d="%s"/>%s%s<text class="la"></text><text class="lb"></text><g class="jet"><path d="%s"/></g></svg><input type="range" min="0" max="1" step="any" value="0" aria-label="Slide through the year’s flights">'
             '<div class="ff"><b class="fn">All of 2026</b><span class="fw">%d flights</span><span class="fm">%s miles</span><button type="button">Pause</button></div></div><script src="%strackers/assets/fly.js"></script><!--/fly-->\n' % (len(F), AIR['land'], out, dots, PLANE, len(F), fmt(sum(x['miles'] for x in F)), up))
 CAL_JS = '''<script>(function(){var c=document.querySelector('.cals'),k=[],n=[].slice.call(c.querySelectorAll('.cn'));n.forEach(function(p){p.dataset.t=p.textContent});
 c.querySelectorAll('.cal').forEach(function(l){var y=+l.dataset.y,f=+(l.dataset.from||0);[].forEach.call(l.children,function(e,i){i+=f;k.push(e);e.y=y;
@@ -490,7 +497,9 @@ YEAR_CSS = """
 .fly{margin:4px 0 56px;--z:1}.fly svg{display:block;width:100%;height:auto;overflow:hidden}.fly .land{fill:var(--s-soft)}.fly .lg{fill:none;stroke:currentColor;stroke-width:calc(1.6px*var(--z));stroke-linecap:round}.fly .gap{stroke:var(--s-faint);stroke-width:calc(1.2px*var(--z));stroke-dasharray:calc(1px*var(--z)) calc(5px*var(--z))}
 .fly .ap{r:calc(2px*var(--z));fill:var(--s-faint)}.fly .ap.in{r:calc(3px*var(--z));fill:var(--s-text)}.fly .near{r:calc(9px*var(--z));fill:transparent}.fly .jet{fill:currentColor;stroke:var(--s-bg);stroke-width:1.2;paint-order:stroke;pointer-events:none;visibility:hidden}
 .fly text{font:500 calc(12px*var(--z))/1 var(--font-body);fill:var(--s-text);stroke:var(--s-bg);stroke-width:calc(3px*var(--z));paint-order:stroke;pointer-events:none}
-.ff{display:flex;align-items:baseline;gap:6px 20px;margin-top:16px;font-size:14px;color:var(--s-dim);font-variant-numeric:tabular-nums}.ff b{font:300 24px/1.2 var(--font-display);color:var(--s-text)}.ff .fm{margin-left:auto}.ff button{font:inherit;color:inherit;background:none;border:0;padding:0;min-width:46px;text-align:right;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.ff button:hover{color:var(--s-text)}
+.fly input{appearance:none;-webkit-appearance:none;display:block;width:100%;height:28px;margin:10px 0 0;background:none;cursor:pointer}.fly input::-webkit-slider-runnable-track{height:1px;background:var(--s-faint)}.fly input::-moz-range-track{height:1px;background:var(--s-faint)}
+.fly input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-7.5px;border:0;border-radius:50%;background:var(--s-text)}.fly input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--s-text)}.fly input:focus-visible{outline:1px solid var(--s-text);outline-offset:2px}
+.ff{display:flex;align-items:baseline;gap:6px 20px;margin-top:6px;font-size:14px;color:var(--s-dim);font-variant-numeric:tabular-nums}.ff b{font:300 24px/1.2 var(--font-display);color:var(--s-text)}.ff .fm{margin-left:auto}.ff button{font:inherit;color:inherit;background:none;border:0;padding:0;min-width:46px;text-align:right;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.ff button:hover{color:var(--s-text)}
 @media(max-width:600px){.ff{display:grid;grid-template-columns:1fr auto}.ff .fw{order:1}.ff .fm{order:2;margin:0;text-align:right}}
 @media(max-width:1000px){.hop .h1{display:none}.hop .h2{display:block}}@media(max-width:600px){.hop .h2{display:none}.hop .h3{display:block}}
 .cal{position:relative}
@@ -782,7 +791,7 @@ wr(page('running', 'Running', 'running', desc, body, rjs, 'sport'), T, '2026/run
 print('running:', {y: '%d runs, %.1f mi' % (len(inview(RAN, y)), sum(x['miles'] for x in inview(RAN, y))) for y in VIEWS[1:]})
 
 # ---------- Hiking page ----------
-for x in HIKES: x['hi'] = max(x['elev'] or [0])
+for x in HIKES: x['hi'] = x.get('hi') or max(x['elev'] or [0])                # Chihuahua Lake's is typed in: the lake's own elevation, 12,175 from the Forest Service
 HIKED = dated(EARLY['hike'] + PAST['hike'] + HIKES); use(2022, 2023, 2024, 2025, 2026)
 check(HIKED, 'hike'); check(HIKED, 'hike', 'ft', 'ft')
 for t in D['overnight_trips']:
@@ -796,33 +805,44 @@ def hiketot(v):
     return tot([('Feet climbed', fmt(f), '≈ %.1f Everests' % (f / 29032)), ('Miles', fmt(m), '%s hours moving' % fmt(s / 3600)), ('Hikes', len(L), spots(L)),
                 ('Nights out', total_('nights', v), '%d backpacking%s trips' % (len(n), ' and hut' if any('hut' in t['trip'] for t in n) else '')) if n else ('Longest hike', '%.1f<small class="u"> mi</small>' % far['miles'], far['name'])])
 
-# Overnight trips, every day joined end to end, all of a year at one scale
+# Overnight trips (Ben found the old version empty and slow to read): three photos beside the trail's profile, with every day labeled and a tent or hut at each night
+NIGHTS = {'Chicago Basin': ['cb-alpine-sunset', 'cb-camp-2', 'cb-glacial-lake'],
+    'Appleton Pass and Seven Lakes Basin': ['op-1246', 'op-1440', 'op-1494'],
+    'Missouri Lakes': ['ml-emerald', 'ml-sunset-camp', 'ml-from-pass'],
+    'Seven Lakes hut to hut': ['sl-alpenglow', 'sl-high-hut', 'sl-emerald'],
+    'Willow Lakes': ['wl-first-lake', 'wl-spires', 'wl-cirque'],
+    'Los Glaciares': ['lt-alpenglow', 'ldt-fitz-roy', 'pf-bridge']}
+PH = {p['id']: p for p in json.loads(rd(ROOT, 'photos.json'))}
+TENT = '<path d="M11 1.5 21 17H1z"/><path class="d" d="M11 8.5 14.6 17H7.4z"/>'; HUT = '<path d="M11 1.5 21.5 9H19v8H3V9H.5z"/><path class="d" d="M8.7 11h4.6v6H8.7z"/>'
 def trips(v):
     if v in ('all', '2022'): return ''
-    TS = sorted((t for t in D['overnight_trips'] if t['year'] == v), key=lambda t: t['start'])
-    for t in TS:
-        e = [f for x in t['days'] for f in x['elev']]; t['lo'], t['hi'] = min(e), max(x['hi'] for x in t['days'])
-    long_, tall = max(sum(x['miles'] for x in t['days']) for t in TS), max(t['hi'] - t['lo'] for t in TS)
-    return '\n  <h2>Nights out</h2>\n  %s\n  <p class="note">All drawn to the same scale. Shading changes with each day.</p>\n' % (
-        ''.join(trip(t, long_, tall) for t in TS))
-def trip(t, long_, tall):
-    at, svg = 0, ''
-    H = round((t['hi'] - t['lo']) / tall * 150 + 6)
-    total = sum(x['miles'] for x in t['days'])
+    return '\n  <h2>Nights out</h2>\n  <div class="nights">%s</div>\n' % ''.join(map(trip, sorted((t for t in D['overnight_trips'] if t['year'] == v), key=lambda t: t['start'])))
+def trip(t):
+    e = [f for x in t['days'] for f in x['elev']]; lo, hi, top = min(e), max(e), max(x['hi'] for x in t['days']); H_, at, svg, marks, peak = 156, 0, '', '', 0
+    total = sum(x['miles'] for x in t['days']); dates = list(dict.fromkeys(x['date'] for x in t['days'])); hut = 'hut' in t['trip']
+    assert len(dates) == int(t['nights']) + 1, t['trip']
+    Y = lambda f: H_ - 2 - (f - lo) / (hi - lo) * 150
     for n, x in enumerate(t['days']):
-        pts = 'L'.join('%.1f %.1f' % ((at + x['miles'] * j / (len(x['elev']) - 1)) / total * 1000, H - 2 - (f - t['lo']) / tall * 150) for j, f in enumerate(x['elev']))
-        x0, x1 = at / total * 1000, (at + x['miles']) / total * 1000
-        svg += '<path class="fill%s" d="M%.1f %dL%sL%.1f %dZ"/><path d="M%s"/>' % (' alt' if n % 2 else '', x0, H, pts, x1, H, pts)
+        X = lambda j: (at + x['miles'] * j / (len(x['elev']) - 1)) / total * 1000
+        pts = 'L'.join('%.1f %.1f' % (X(j), Y(f)) for j, f in enumerate(x['elev'])); k = dates.index(x['date'])
+        svg += '<path class="fill%s" d="M%.1f %dL%sL%.1f %dZ"/><path d="M%s"/>' % (' alt' if k % 2 else '', X(0), H_, pts, X(len(x['elev']) - 1), H_, pts)
+        if hi in x['elev']: peak = X(x['elev'].index(hi)) / 10
         at += x['miles']
-    links = list(dict.fromkeys(x['photos'] for x in t['days'] if x.get('photos')))
-    a = dt.date.fromisoformat(t['start']); b = max(dt.date.fromisoformat(t['days'][-1]['date']), a + dt.timedelta(int(t['nights'])))
+        if n + 1 < len(t['days']) and t['days'][n + 1]['date'] != x['date']:
+            marks += '<svg class="tent%s" style="left:%.1f%%;top:%.1fpx" viewBox="0 0 22 18" data-h="%s">%s</svg>' % (' in' if Y(x['elev'][-1]) < 30 else '', at / total * 100, 20 + Y(x['elev'][-1]) / H_ * 112, 'Night %d%s|%s|%s ft' % (k + 1, ', in a hut' if hut else '', nice(x['date']), fmt(x['elev'][-1])), HUT if hut else TENT)
+    a, b = (dt.date.fromisoformat(d) for d in (dates[0], dates[-1]))
     when = '{0:%B} {0.day} to {1}'.format(a, b.day if a.month == b.month else '{0:%B} {0.day}'.format(b))
-    pics = ''.join('<a href="../../../%s/"><img src="../../../%s" alt="Photos from %s" width="400" height="600" loading="lazy"></a>' % (c, COVER[c][1], html.escape(COVER[c][0])) for c in links)
-    return ('<div class="trip"><div class="ti"><h3>%s</h3><p>%s · %s · %s night%s</p>'
-            '<svg viewBox="0 0 1000 %d" preserveAspectRatio="none" style="width:%.1f%%;height:%dpx" role="img" aria-label="Elevation, %s to %s feet" data-prof="%s">%s</svg>'
-            '<p>%.1f miles, %s ft climbed, high point %s ft</p></div><div class="pics">%s</div></div>') % (
-        html.escape(t['trip']), html.escape(t['where']), when, t['nights'], '' if t['nights'] == '1' else 's', H, total / long_ * 100, H,
-        fmt(t['lo']), fmt(t['hi']), html.escape(dump(dict(lo=t['lo'], tall=tall, h=H, miles=round(total, 2), days=[('Day %d, ' % (n + 1) if len(t['days']) > 1 else '') + nice(x['date']) for n, x in enumerate(t['days'])]))), svg, total, fmt(sum(x['ft'] for x in t['days'])), fmt(t['hi']), pics)
+    days = ''
+    for k, d in enumerate(dates):
+        L = [x for x in t['days'] if x['date'] == d]
+        days += '<div style="flex:%.2f 1 0"><b>Day %d</b>%.1f miles<br>%s ft up</div>' % (sum(x['miles'] for x in L), k + 1, sum(x['miles'] for x in L), fmt(sum(x['ft'] for x in L)))
+    pics = ''.join('<a href="../../../%s/" style="flex:%.3f 1 0" data-h="%s"><img src="../../../images/trackers/nights/%s.webp" alt="%s" loading="lazy"></a>' % (
+        PH[i]['collection'], 2 / 3 if PH[i]['size'] == 'tall' else 1.5, html.escape(PH[i]['title'] + '|' + PH[i]['date'][:-5]), i, html.escape(PH[i]['title'])) for i in NIGHTS.get(t['trip'], []) if t['year'] == '2026')
+    prof = dict(lo=lo, tall=hi - lo, h=H_, miles=round(total, 2), days=['Day %d, ' % (dates.index(x['date']) + 1) + nice(x['date']) for x in t['days']])
+    return ('<div class="trip%s"><h3>%s</h3><p>%s · %s · %.1f miles, %s ft climbed</p>%s<div class="pf"><div class="pw"><svg class="pl" viewBox="0 0 1000 %d" preserveAspectRatio="none" role="img" aria-label="Elevation, %s to %s feet" data-prof="%s">%s</svg>'
+            '<span class="hp" style="left:%.1f%%">%s ft</span>%s</div><div class="dy">%s</div></div></div>') % (
+        '' if pics else ' nop', html.escape(t['trip']), html.escape(t['where']), when, total, fmt(sum(x['ft'] for x in t['days'])), '<div class="pics">%s</div>' % pics if pics else '',
+        H_, fmt(lo), fmt(hi), html.escape(dump(prof)), svg, min(93, max(7, peak)), fmt(top), marks, days)
 COVER = {}
 for l in rd(ROOT, 'site-config.js').splitlines():
     f = {k: a or b for k, a, b in re.findall(r"""(\w+):\s*(?:'([^']*)'|"([^"]*)")""", l)}
@@ -833,8 +853,7 @@ def highs(v):
     best = {x['trip'] or x['name']: x for x in sorted(L, key=lambda x: x.get('hi') or 0)}      # one per trip
     best = sorted(best.items(), key=lambda p: -(p[1].get('hi') or 0))[:10]
     best = [b for b in best if b[1].get('hi')]
-    return barlist([(n, x['hi'], fmt(x['hi']), ['%s ft above sea level' % fmt(x['hi']), nice(x['date']) + ', ' + x['date'][:4], '%.1f miles, %s ft climbed' % (x['miles'], fmt(x['ft']))]) for n, x in best], ' wide') + '<p class="note">Feet above sea level. Each place counts once.%s</p>' % (
-        ' Chihuahua Lake isn’t ranked, since it has no elevation recorded.' if v in ('all', '2026') else '')
+    return barlist([(n, x['hi'], fmt(x['hi']), ['%s ft above sea level' % fmt(x['hi']), nice(x['date']) + ', ' + x['date'][:4], '%.1f miles, %s ft climbed' % (x['miles'], fmt(x['ft']))]) for n, x in best], ' wide') + '<p class="note">Feet above sea level. Each place counts once.</p>'
 def longest(v):                                         # one row per day, so a day of a trip counts on its own
     best = sorted(inview(HIKED, v), key=lambda x: -x['miles'])[:10]
     return barlist([(x['name'], x['miles'], '%.1f' % x['miles'], [nice(x['date']) + ', ' + x['date'][:4], x['place'], '%.1f miles' % x['miles'] + (', %s ft climbed' % fmt(x['ft']) if x['ft'] else '')]) for x in best], ' wide') + '<p class="note">Miles in one day.</p>'
@@ -1204,7 +1223,10 @@ SH = json.JSONDecoder().raw_decode(*(lambda s: (s, s.index('const SHOWS=') + 12)
 VENUES = json.loads(rd(HERE, 'venues.json'))              # a little drawing of each concert venue in its own color: p is pale, l lit up, q a shaded line, k a light line, s a line, w water
 def pic(v): return '<svg class="ven" style="--v:%s" viewBox="0 0 80 60" role="img" aria-label="%s" data-h="%s">%s</svg>' % (VENUES[v]['color'], html.escape(v), html.escape(v), VENUES[v]['art']) if v in VENUES else ''
 VEN_CSS = '.gigs figure{display:flex;flex-direction:column}.gigs>div{display:flex;flex-direction:column}.gigs>div>div{flex:1}.gigs figcaption{flex:1;display:flex;flex-direction:column;align-items:flex-start}.list time{grid-row:1/span 2}.list li{grid-template-rows:auto 1fr}.gigs figcaption .ven{flex:none;align-self:flex-start;height:auto;aspect-ratio:4/3;max-width:60px;margin-top:auto;padding-top:3px;box-sizing:content-box}@media(max-width:860px){.gigs>div,.gigs>div>div{display:contents}}.ven{display:block;width:100%;max-width:72px;height:auto;margin-top:9px;overflow:visible}.ven{color:var(--v)}.ven path,.ven circle{fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.ven .p{opacity:.32}.ven .l{fill:#fff4dc;stroke:#fff4dc;stroke-width:.6}.ven .q{fill:none;stroke:#1a1a1a;stroke-opacity:.38;stroke-width:1.8}.ven .k{fill:none;stroke:#fff4dc;stroke-width:1.8}.ven .s{fill:none;stroke-width:2.2}.ven .w{fill:none;stroke:#3f9fd6;stroke-width:2.2}.ven .w2{fill:#eda91f;stroke:#eda91f;stroke-width:.8}.ven .w3{fill:#f0691f;stroke:#f0691f;stroke-width:1}.ven .b{fill:#eda91f;stroke:#eda91f}.ven .b2{fill:none;stroke:#eda91f;stroke-width:2.4}.ven text{font-family:var(--font-body);font-weight:700;fill:currentColor;text-anchor:middle}.ven .t,.ven .t text{fill:#fff4dc}\n'
-for f_ in ('year.css', 'concerts.css'): wr(rd(T, 'assets/' + f_).split('/* venues */')[0] + '/* venues */\n' + VEN_CSS, T, 'assets/' + f_)
+STAR = '--gold:#e2a21b;--star:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z%27 fill=%27%23f0b429%27 stroke=%27%231a1a1a%27 stroke-width=%271.6%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")'      # a gold star on Ben's favorites (his ask)
+STAR_CSS = ':root{%s}.fv{position:relative}.fv::after{content:"";position:absolute;top:5px;right:5px;width:22px;height:22px;background:var(--star) center/contain no-repeat}.slits i{position:relative}.slits i[data-r="★★★★★"]::after{content:"";position:absolute;top:6px;left:50%%;width:16px;height:16px;margin-left:-8px;z-index:2;background:var(--star) center/contain no-repeat}.slits i.on[data-r]::after{left:auto;right:8px;top:8px;width:26px;height:26px}.list h3 .star{display:inline-block;width:.82em;height:.82em;margin-left:.36em;vertical-align:-.06em;background:var(--star) center/contain no-repeat}.dot.fav{border-radius:0;box-shadow:none;background:var(--star) center/contain no-repeat;transform:scale(1.35)}\n' % STAR
+wr(rd(HERE, 'log.css') + STAR_CSS, T, 'assets/log.css')
+for f_ in ('year.css', 'concerts.css'): wr(rd(T, 'assets/' + f_).split('/* venues */')[0] + '/* venues */\n' + VEN_CSS + STAR_CSS, T, 'assets/' + f_)
 c_ = rd(HERE, 'concerts.js').replace('/*VENUES*/', dump({v: pic(v) for v in VENUES})); assert 'aria-label' in c_; wr(c_, T, 'assets/concerts.js')
 assert not {x['venue'] for x in SH} - set(VENUES), 'a venue has no drawing'
 def gig(x, up):                                         # one show: the artist's photo, name and day
@@ -1212,8 +1234,8 @@ def gig(x, up):                                         # one show: the artist's
     src = '%strackers/2026/music/artists/' % up if os.path.exists(os.path.join(T, '2026/music/artists', f)) else '%simages/trackers/artists/' % up
     assert os.path.exists(os.path.join(ROOT, src[len(up):], f)), 'no photo of ' + x['act']
     d = dt.date.fromisoformat(x['d'])
-    return '<figure%s><img src="%s%s" alt="" loading="lazy"><figcaption><b>%s</b>%s%s</figcaption></figure>' % (
-        H(x['act'], nice(x['d']), '%s, %s' % (x['venue'], x['state']), 'With ' + ', '.join(x['op'][:5]) + (' and %d more' % (len(x['op']) - 5) if len(x['op']) > 5 else '') if x['op'] else '', 'Festival day' if x['fest'] else '', 'A favorite' if x['fav'] else ''), src, f, html.escape(x['act']), '{0:%b} {0.day}'.format(d), pic(x['venue']))
+    return '<figure%s%s><img src="%s%s" alt="" loading="lazy"><figcaption><b>%s</b>%s%s</figcaption></figure>' % (
+        H(x['act'], nice(x['d']), '%s, %s' % (x['venue'], x['state']), 'With ' + ', '.join(x['op'][:5]) + (' and %d more' % (len(x['op']) - 5) if len(x['op']) > 5 else '') if x['op'] else '', 'Festival day' if x['fest'] else '', 'A favorite' if x['fav'] else ''), ' class="fv"' if x['fav'] else '', src, f, html.escape(x['act']), '{0:%b} {0.day}'.format(d), pic(x['venue']))
 def gigs(up):                                           # 2026's shows in order, grouped by month (Ben: dots on a timeline looked silly with so few)
     by = {}
     for x in SH:
@@ -1225,7 +1247,7 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = re.sub(r' data-k="(\w+) (\d+)"', wk, rd(T, f))
     s, n = re.subn(r'(<a class="row" href="[^"]*concerts/"><header>.*?</header>).*?</a>', lambda m: m[1] + gigs(up) + '</a>', s, flags=re.S); assert n == 1
     L = [x for x in GAMES if x['date'][:4] == '2026'][::-1]
-    s, n = re.subn(r'(<a class="row" href="([^"]*)flights/">.*?</a>\n)', lambda m: m[1] + '<a class="row" href="%sgames/"><header><h3>Games</h3><p>%d games in %d stadiums</p></header><div class="tks up">%s</div></a>\n' % (m[2], len(L), len({x['venue'] for x in L}), ''.join(map(ticket, L))), s, flags=re.S); assert n == 1
+    s, n = re.subn(r'(<a class="row" href="([^"]*)flights/">.*?</a>\n(?:<!--fly-->.*?<!--/fly-->\n)?)', lambda m: m[1] + '<a class="row" href="%sgames/"><header><h3>Games</h3><p>%d games in %d stadiums</p></header><div class="tks up">%s</div></a>\n' % (m[2], len(L), len({x['venue'] for x in L}), ''.join(map(ticket, L))), s, flags=re.S); assert n == 1
     s = re.sub(r'(id="content">Entertainment</h2>\n)<div class="mo".*?</div>\n', r'\1', s, flags=re.S)      # no row lines up with the months any more
     s = re.sub(r'<div class="mo in".*?</div>', '', s, flags=re.S)
     wr(s, T, f)
@@ -1288,59 +1310,91 @@ c = rd(T, 'assets/music.css').split('\n/* switch */')[0].rstrip('\n'); wr(c + '\
 s = re.sub(r'<section><h2>(?:What a concert does|New to me)</h2>.*?</section>\n?', '', s, flags=re.S).replace(', and what a concert does.', '.')      # Ben had these taken out
 assert 'What a concert does' not in s and 'New to me' not in s
 wr(s, T, '2026/music/index.html')
-# movies: the ones watched after publish.py's data ends (movies_after.json). w is where: t theater, i IMAX, x 70mm IMAX, p plane, h home; empty when Ben hasn't said, and then it isn't in the places drawing
-s = rd(T, '2026/movies/index.html'); F_, e_ = json.JSONDecoder().raw_decode(s, s.index('const F=') + 8); new_ = [f for f in json.loads(rd(HERE, 'movies_after.json')) if f['s'] not in {x['s'] for x in F_}]
-def filmfacts(F): return [(p, t % v) for p, t, v in (                # every count written into the page's text
-    (r'%d films', '%d films', len(F)), (r'on %d of %d\.', 'on %d of %d.', (sum(f['r'] < f['a'] for f in F), len(F))), (r'My mean is %s stars, theirs for the same films is %s', 'My mean is %.1f stars, theirs for the same films is %.1f', tuple(sum(f[k] for f in F) / len(F) for k in 'ra')),
-    (r'%d of the %d landed on a Tuesday', '%d of the %d landed on a Tuesday', (sum(dt.date.fromisoformat(f['d']).weekday() == 1 for f in F), len(F))), (r'%d hours</span>', '%d hours</span>', round(sum(f['m'] for f in F) / 60)),
-    (r'%d of %d came out since 2020, %d of them this year', '%d of %d came out since 2020, %d of them this year', (sum(f['y'] >= 2020 for f in F), len(F), sum(f['y'] == 2026 for f in F))),
-    ('last', '%s on %s', (F[-1]['t'], nice(F[-1]['d']))), ('grey', "d>'%s'", F[-1]['d']))]
-if new_:
-    was_, now_ = filmfacts(F_), filmfacts(F_ + new_)
-    for (_, a), (_, b) in zip(was_, now_): assert a in s, a; s = s.replace(a, b)
-    i = s.index('const F=') + 8; e_ = json.JSONDecoder().raw_decode(s, i)[1]; s = s[:e_ - 1] + ''.join(',' + json.dumps(f, ensure_ascii=False, separators=(',', ':')) for f in new_) + s[e_ - 1:]
-    s = s.replace("s:'at a friend\\'s place'}[f.w])", "s:'at a friend\\'s place'}[f.w]||'')"); assert "[f.w]||''" in s; s = s.replace('${PL(f)}', '${PL(f).trimEnd()}')
-    wr(s, T, '2026/movies/index.html')
-for f in json.loads(rd(HERE, 'movies_after.json')): s = re.sub(r'(\{"s":"%s",[^{}]*"w":")\w?(")' % f['s'], r'\g<1>%s\2' % f['w'], s)      # where, once Ben says
-home_ = [f['m'] for f in json.JSONDecoder().raw_decode(s, s.index('const F=') + 8)[0] if f['w'] == 'h']
-s, n = re.subn(r'My home, \d+ films</h3><p>\d+ hours', 'My home, %d films</h3><p>%d hours' % (len(home_), round(sum(home_) / 60)), s); assert n == 1
-s, n = re.subn(r'Home still wins with \d+', 'Home still wins with %d' % sum(f['w'] == 'h' for f in json.JSONDecoder().raw_decode(s, s.index('const F=') + 8)[0]), s); assert n == 1; wr(s, T, '2026/movies/index.html')
-for f in json.loads(rd(HERE, 'movies_after.json')): shutil.copy(os.path.join(ROOT, 'images/trackers/posters', f['s'] + '.webp'), os.path.join(T, '2026/movies/posters'))
-F_ = json.JSONDecoder().raw_decode(s, s.index('const F=') + 8)[0]
+# ---------- Movies page ----------
+# Built like the other pages (Ben: the dashboard version was too wordy and too big; it is in git before Dec 26 2026). movies_2026.json is what publish.py's page held, movies_after.json what came later.
+# w is where: t theater, i IMAX, x 70mm IMAX, p plane, h home, o and s elsewhere; empty when Ben hasn't said
+s = rd(T, '2026/movies/index.html'); AFTER = json.loads(rd(HERE, 'movies_after.json')); PLACE = {'Cruise': 'Cruise ship', 'Banff AirBNB': 'Airbnb in Banff', 'Moab Tent': 'Tent in Moab', None: 'Someone else’s home'}
+if 'const F=' in s:
+    got_ = json.JSONDecoder().raw_decode(s, s.index('const F=') + 8)[0]
+    wr('[\n' + ',\n'.join(json.dumps({k: f[k] for k in ('s', 't', 'y', 'd', 'r', 'a', 'm', 'dir', 'w', 'o') if k in f}, ensure_ascii=False, separators=(',', ':')) for f in got_ if f['s'] not in {x['s'] for x in AFTER}) + '\n]\n', HERE, 'movies_2026.json')
+F_ = json.loads(rd(HERE, 'movies_2026.json')) + AFTER
+FILMS = [dict(f, date=f['d']) for f in json.loads(rd(HERE, 'movies_past.json')) + F_]; FILMS = dated(FILMS); use(2022, 2023, 2024, 2025, 2026)
+for f in FILMS:                                         # publish.py rewrites trackers/, so posters it doesn't make live in images/
+    here_ = os.path.exists(os.path.join(T, '2026/movies/posters', f['s'] + '.webp')) and f['s'] not in {x['s'] for x in AFTER}
+    f['src'] = ('posters/' if here_ else '../../../images/trackers/posters/') + f['s'] + '.webp'
+    assert here_ or os.path.exists(os.path.join(ROOT, 'images/trackers/posters', f['s'] + '.webp')), f['s']
+for f in AFTER: shutil.copy(os.path.join(ROOT, 'images/trackers/posters', f['s'] + '.webp'), os.path.join(T, '2026/movies/posters'))      # for the year page's strip
+def st_(r): return '★' * int(r) + '½' * (r % 1 > 0)
+def runs(m): return '%d h %d min' % divmod(m, 60) if m >= 60 else '%d min' % m
+once = lambda L: list({f['s']: f for f in L}.values())  # a film seen twice counts once
+def film(f): return H('%s (%d)' % (f['t'], f['y']), 'Watched ' + nice(f['d']) + ', ' + f['d'][:4], st_(f['r']) + (', Letterboxd says %.1f' % f['a'] if f.get('a') else ''), runs(f['m']) + (', directed by ' + ' and '.join(f['dir']) if f.get('dir') else ''))
+def poster(f, cls=''): return '<span class="po%s%s"%s><img src="%s" alt="%s" loading="lazy" width="300" height="450"></span>' % (cls, ' fv' if f['r'] == 5 else '', film(f), f['src'], html.escape(f['t']))
+def filmtot(v):
+    L = inview(FILMS, v); n = len(once(L)); R = [f for f in L if f.get('a')]; big = max(L, key=lambda f: f['m']); h = sum(f['m'] for f in L) / 60; before = str(int(v) - 1) if v != 'all' else ''
+    more = 'Since May 2022' if v in ('all', '2022') else '%d in %s' % (len(once(inview(FILMS, before))), before)
+    return tot([('Films', n, more), ('Hours', fmt(h), '%.1f full days' % (h / 24)), ('Average rating', '%.1f' % (sum(f['r'] for f in L) / len(L)), 'Letterboxd says %.1f' % (sum(f['a'] for f in R) / len(R))),
+                ('Longest', '%d<small class="u"> h </small>%d<small class="u"> min</small>' % divmod(big['m'], 60), html.escape(big['t']))])
+def strip_(L):
+    on = next((f for f in L if f['s'] == 'the-odyssey-2026'), None) if L[0]['d'][:4] == '2026' else None; on = on or max(L, key=lambda f: f['r'])
+    return '<div class="slits">%s</div><p class="cap" aria-hidden="true"></p>' % ''.join('<i%s data-t="%s" data-d="%s" data-r="%s" style="background-image:url(%s)"></i>' % (' class="on"' if f is on else '', html.escape(f['t']), nice(f['d']), st_(f['r']), f['src']) for f in L)
+def every(v):
+    if v == 'all': return '<h2>Every film</h2><div class="fy">%s</div>' % ''.join('<div><h3>%s <small>%d films</small></h3>%s</div>' % (y, len(once(inview(FILMS, y))), strip_(inview(FILMS, y))) for y in VIEWS[:0:-1])
+    return strip_(inview(FILMS, v))
+def bymonth(v):
+    if v == 'all': return ''
+    L = inview(FILMS, v); by = [[f for f in L if int(f['d'][5:7]) == m] for m in range(1, 13)]
+    return '<section><h2>By month</h2><div class="mos">%s</div></section>' % ''.join('<div><b>%s</b><div>%s</div><em>%s</em></div>' % (len(l) or '', ''.join(map(poster, l)), MO[m]) for m, l in enumerate(by))
+def rated(v):
+    L = inview(FILMS, v); steps = [x / 2 for x in range(1, 11)]; c = {r: [f for f in L if f['r'] == r] for r in steps}; mx = max(map(len, c.values())); assert sum(map(len, c.values())) == len(L)
+    some = lambda l: ', '.join(f['t'] for f in l[:6]) + (' and %d more' % (len(l) - 6) if len(l) > 6 else '')
+    bars = ''.join('<div%s%s><b>%s</b><i style="height:%.1fpx"></i><em>%s</em></div>' % (' class="five"' if r == 5 else '', H('%s, %d film%s' % (st_(r), len(c[r]), 's' * (len(c[r]) != 1)), some(c[r])) if c[r] else '', len(c[r]) or '', 140 * len(c[r]) / mx, ('%g' % r)) for r in steps)
+    best = max(f['r'] for f in L); B = once([f for f in L if f['r'] == best])
+    return '<section class="two"><div><h2>My ratings</h2><div class="hist">%s</div></div><div><h2>%s</h2><div class="bests" style="--n:%d">%s</div></div></section>' % (bars, 'Five stars' if best == 5 else 'My highest, ' + st_(best), max(4, min(6, len(B))), ''.join(map(poster, B)))
+def versus(v):
+    L = sorted((f for f in once(inview(FILMS, v)) if f.get('a')), key=lambda f: f['a'] - f['r'])
+    def row(f):
+        a, b = sorted((f['r'], f['a'])); return '<div class="vs"%s><img src="%s" alt="" loading="lazy" width="300" height="450"><span>%s</span><div><u style="left:%.1f%%;width:%.1f%%"></u><i style="left:%.1f%%"></i><i class="me" style="left:%.1f%%"></i></div><b>%s%.1f</b></div>' % (
+            film(f), f['src'], html.escape(f['t']), a * 20, (b - a) * 20, f['a'] * 20, f['r'] * 20, '+' if f['r'] > f['a'] else '−', b - a)
+    up, dn = [f for f in L if f['r'] > f['a']][:5], [f for f in L[::-1] if f['r'] < f['a']][:5]
+    return '<section class="two"><div><h2>Liked more than most</h2>%s</div><div><h2>Liked less than most</h2>%s</div><p class="note vk"><i class="me"></i>Me<i></i>Letterboxd’s average, both out of 5</p></section>' % (''.join(map(row, up)), ''.join(map(row, dn)))
+CAST = {'Zendaya': ['the-drama', 'the-odyssey-2026', 'dune-2021', 'spider-man-brand-new-day', 'dune-part-two', 'dune-part-three'], 'Ryan Gosling': ['project-hail-mary', 'crazy-stupid-love', 'half-nelson', 'the-notebook'],
+        'Steve Buscemi': ['fargo', 'the-only-living-pickpocket-in-new-york', 'wild-horse-nine', 'the-death-of-stalin']}      # 2026's actors with four or more
+def more_(v):
+    L = inview(FILMS, v); out = []; say = lambda l: [('%d films' % len(l) if len(l) > 1 else '1 film'), ', '.join(f['t'] for f in l[:7]) + (' and %d more' % (len(l) - 7) if len(l) > 7 else '')]
+    bars = lambda G: barlist([(k, len(l), str(len(l)), say(l)) for k, l in G])
+    if v == '2026':
+        W = {}
+        for f in L:
+            if f['w']: W.setdefault({'h': 'Home', 't': 'Theater', 'p': 'Plane', 'x': 'IMAX', 'i': 'IMAX'}.get(f['w'], 'Elsewhere'), []).append(f)
+        rows = sorted(W.items(), key=lambda p: (p[0] == 'Elsewhere', -len(p[1])))
+        out.append(('Where', barlist([(k, len(l), str(len(l)), [say(l)[0], ', '.join('%s (%s)' % (f['t'], PLACE[f.get('o')]) for f in l)] if k == 'Elsewhere' else say(l)) for k, l in rows])))
+    who = {}
+    for f in once(L):
+        for d in f.get('dir') or []: who.setdefault(d, []).append(f)
+    if v == '2026':
+        for k, l in CAST.items(): who[k] = [next(f for f in L if f['s'] == x) for x in l]
+    top_ = sorted(((k, l) for k, l in who.items() if len(l) > 1), key=lambda p: -len(p[1]))[:7]
+    if v == '2026': top_ = [p for p in top_ if len(p[1]) > 2]
+    if top_: out.append(('Who I saw most' if v == '2026' else 'Directors', bars(top_)))
+    dec = {}
+    for f in sorted(once(L), key=lambda f: -f['y']): dec.setdefault('%ds' % (f['y'] // 10 * 10) if f['y'] >= 1970 else 'Before 1970', []).append(f)
+    mx = max(map(len, dec.values()))
+    out.append(('When they came out', ''.join('<div class="mt one"%s><span>%s</span><div><i style="width:%.1f%%"></i></div><b>%d</b></div>' % (H(k, *say(l)), k, 100 * len(l) / mx, len(l)) for k, l in dec.items())))
+    return '<section class="tri">%s</section>' % ''.join('<div><h2>%s</h2>%s</div>' % x for x in out)
+M26 = inview(FILMS, '2026'); desc = '%d films I watched in 2026, with my rating for each, and every one since 2022.' % len(once(M26))
+body = f"""{top('Movies')}
+{views(filmtot, cls=' tot')}
+<section class="films" aria-label="Every film">
+{views(every)}</section>
+{views(bymonth)}{views(rated)}{views(versus)}{views(more_)}
+<p class="note src">Dates and ratings come from my Letterboxd. A star marks the films I gave five.</p>"""
+wr(page('movies', 'Movies', 'movie', desc, body, '0', 'movies'), T, '2026/movies/index.html'); wr(SWITCH_JS + rd(HERE, 'movies.js'), T, 'assets/movies.js')
+if os.path.exists(os.path.join(T, 'assets/movies.css')): os.remove(os.path.join(T, 'assets/movies.css'))
+print('movies: %d in 2026, %d in all' % (len(once(M26)), len(once(FILMS))))
 for f in ('index.html', '2026/index.html'):
     s = rd(T, f); d_ = '2026/movies/posters/' if f == 'index.html' else 'movies/posters/'
-    for x in [x for x in json.loads(rd(HERE, 'movies_after.json')) if 'data-t="%s"' % html.escape(x['t']) not in s]: s = s.replace('</div><div class="cap" aria-hidden="true">', '<i data-t="%s" data-d="%s" data-r="%s" style="background-image:url(%s%s.webp)"></i></div><div class="cap" aria-hidden="true">' % (html.escape(x['t']), nice(x['d']), '★' * int(x['r']) + '½' * (x['r'] % 1 > 0), d_, x['s']), 1)
+    for x in [x for x in AFTER if 'data-t="%s"' % html.escape(x['t']) not in s]: s = s.replace('</div><div class="cap" aria-hidden="true">', '<i data-t="%s" data-d="%s" data-r="%s" style="background-image:url(%s%s.webp)"></i></div><div class="cap" aria-hidden="true">' % (html.escape(x['t']), nice(x['d']), st_(x['r']), d_, x['s']), 1)
     s, n = re.subn(r'\d+ films in the order I watched them, \d+ hours', '%d films in the order I watched them, %d hours' % (len(F_), round(sum(x['m'] for x in F_) / 60)), s); assert n == 1 and len(re.findall(r'<i\b[^>]*data-t=', s)) == len(F_), len(re.findall(r'<i\b[^>]*data-t=', s)); wr(s, T, f)
-# movies: every poster and spine says when, how it rated and how long, except the strip on top, which has its own caption
-s = rd(T, '2026/movies/index.html')
-if 'const more=' not in s:
-    a = 'const btn=(f,css,inner)=>'; assert s.count(a) == 1 and s.count('title="${E(f.t)}"') == 1 and s.count('title="${E(f.t)} (${f.y})"') == 1 and s.count("F.map(f=>btn(f,bg(f))).join('');\nconst sl") == 1
-    s = s.replace("F.map(f=>btn(f,bg(f))).join('');\nconst sl", "F.map(f=>btn(f,bg(f)).replace(/ data-h=\"[^\"]*\"/,'')).join('');\nconst sl")
-    s = s.replace('title="${E(f.t)}"', 'data-h="${E(more(f))}"').replace('title="${E(f.t)} (${f.y})"', 'data-h="${E(more(f))}"')
-    s = s.replace(a, "const more=f=>[`${f.t} (${f.y})`,'Watched '+day(f.d,{weekday:'long',month:'long',day:'numeric'}),`${st(f.r)}, Letterboxd says ${f.a.toFixed(1)}`,(f.m<60?f.m+' min':Math.floor(f.m/60)+' h '+(f.m%60?f.m%60+' min':''))+(f.dir&&f.dir.length?', directed by '+f.dir.join(' and '):'')].join('|');\n" + a)
-    wr(s, T, '2026/movies/index.html')
-# movies: the years before 2026, and All (_tools/movies.js)
-s = rd(T, '2026/movies/index.html'); F_ = json.JSONDecoder().raw_decode(s, s.index('const F=') + 8)[0]
-MP = json.loads(rd(HERE, 'movies_past.json')) + [{k: f.get(k) or [] if k == 'dir' else f[k] for k in ('s', 't', 'y', 'a', 'm', 'dir', 'd', 'r')} for f in F_]
-MP.sort(key=lambda f: f['d'])
-for f in MP:                                            # publish.py rewrites trackers/, so the earlier years' posters live in images/
-    if not os.path.exists(os.path.join(T, '2026/movies/posters', f['s'] + '.webp')): assert os.path.exists(os.path.join(ROOT, 'images/trackers/posters', f['s'] + '.webp')), f['s']; f['o'] = 1
-s = re.sub('double last year’s \\d+', 'double last year’s %d' % len({f['s'] for f in MP if f['d'][:4] == '2025'}), s)
-if 'id="y2026"' not in s:
-    use(*range(2022, 2027)); i = s.index('<header class="hero">'); j = s.index('<dialog id="dlg"')
-    s = s[:i] + '<div class="in sw">%s</div>\n<div id="yr"></div>\n<div id="y2026">\n' % re.search(r'<div class="years".*?</div>', top(''), re.S)[0] + s[i:j].rstrip() + '\n</div>\n' + s[j:]
-s = re.sub(r'<script>const PAST=.*?</script>\n<script[^>]*></script>\n', '', s, flags=re.S)
-s = s.replace('</body>', '<script>const PAST=%s;</script>\n<script src="../../../trackers/assets/movies.js"></script>\n</body>' % json.dumps(MP, ensure_ascii=False, separators=(',', ':')))
-wr(rd(HERE, 'movies.js'), T, 'assets/movies.js'); wr(s, T, '2026/movies/index.html')
-c = rd(T, 'assets/movies.css').split('\n/* switch */')[0].rstrip('\n')
-def twin(sel, new):                                     # the 2026 page's own rules for one piece, for the other years
-    flat = re.sub(r'@media[^{]*\{((?:[^{}]*\{[^{}]*\})*)\}', '', c); return ''.join(''.join(m).replace(sel, new) for m in re.findall(r'([^{}]*%s[^{}]*)(\{[^{}]*\})' % sel, flat))
-wr(c + '\n/* switch */\n' + SWITCH_CSS + twin('#slits', '.slits') + twin('#piles', '.piles') + """
-.sw{padding:22px max(5vw,16px) 0;max-width:calc(1240px + 10vw)}.sw .years{padding:0}[hidden]{display:none!important}
-.rows{display:grid;gap:26px;margin-top:30px!important}.rows h2{font-size:30px}.rows small{font:300 13px var(--font-body);color:var(--s-dim);margin-left:8px}.rows .slits{height:150px;margin-top:10px}.rows .slits button.on{flex:0 0 100px}
-.best{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px clamp(10px,2vw,24px)}.best button{text-align:left;align-self:start;font-size:14px;color:var(--s-dim)}.best img{width:100%;aspect-ratio:2/3;object-fit:cover}.best b{display:block;margin-top:10px;font-weight:400;line-height:1.3;color:var(--s-text)}
-@media(max-width:760px){.piles{grid-template-columns:repeat(4,minmax(0,1fr))!important;row-gap:32px}.best{grid-template-columns:repeat(3,minmax(0,1fr))}.rows .slits{height:120px}.rows .slits button.on{flex-basis:80px}}
-""", T, 'assets/movies.css')
 # climbing: areas
 s = rd(T, '2026/climbing/index.html')
 if 'const inArea' not in s:
