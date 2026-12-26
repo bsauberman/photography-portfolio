@@ -1234,6 +1234,8 @@ iso = lambda t: str(dt.date(int(t[-4:]), MON.index(t.split()[0]) + 1, int(t.spli
 s = rd(T, '2026/skiing/index.html'); wr(re.sub(r' title="(\w+ \d+, \d{4})"', lambda m: H(m[1], *said.get((iso(m[1]), 'Skiing'), [])), s), T, '2026/skiing/index.html')
 # music
 s = re.sub(r'<rect class="hit"[^>]*/>', '', rd(T, '2026/music/index.html'))
+s = re.sub(r'<figure(?: data-h="[^"]*")?>(<img src="artists/[^>]*><figcaption><b>)(.*?)</b><span>([\d,]+ plays)</span><em>(.*?)</em>', lambda m: '<figure data-h="%s|%s in 2026|Most played: %s">%s%s</b><span>%s</span><em>%s</em>' % (
+    m[2], m[3], m[4].replace('"', '&quot;'), m[1], m[2], m[3], m[4]), s)
 def plays(m):
     name, svg, top = html.unescape(m[2]), m[3], int(re.search(r'<span>([\d,]+) the week', m[4])[1].replace(',', ''))
     out = ''
@@ -1254,6 +1256,16 @@ ALBUM_CSS = '''/* albums */
 .am{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:26px 8px;margin-top:30px}.am h3{font:400 11px/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--s-faint);margin-bottom:10px}.am b{display:block;margin-top:9px;font-size:13px;line-height:1.3;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.am span{font-size:12px;line-height:1.35;color:var(--s-dim);display:block;margin-top:3px}
 .sh{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px;align-items:end;margin:34px 0 8px}.sh div{text-align:center;font-size:12px;color:var(--s-dim)}.sh i{display:block;margin:4px 0 8px;height:calc(var(--v)*4px);background:var(--pin4)}
 @media(max-width:760px){.al{grid-template-columns:repeat(2,minmax(0,1fr))}.am{grid-template-columns:repeat(4,minmax(0,1fr))}.sh{gap:4px}.sh div{font-size:10px}}
+/* the first two sections, small enough to see at once (Ben) */
+main{padding-top:clamp(40px,4.5vw,60px)}.lede{max-width:none;margin-top:18px}#y2026>section:first-child,#years>section:first-child{margin-top:32px;padding-top:24px}
+.wall{grid-template-columns:repeat(7,minmax(0,1fr));gap:22px 16px;margin-top:20px;align-items:stretch}
+.wall figure:nth-child(n){grid-column:auto;display:flex;flex-direction:column}.wall figure:nth-child(1){grid-area:1/1/3/3}
+.wall figure:nth-child(n) img,.wall .nopic{aspect-ratio:1}.wall figure:nth-child(1) img,.wall figure:nth-child(1) .nopic{flex:1 1 0;min-height:0;aspect-ratio:auto}
+.wall figcaption{padding-top:8px}.wall b{font-size:18px;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wall figure:nth-child(1) b{font-size:26px}
+.wall figcaption span,.wall figcaption em,.al figcaption span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al{grid-template-columns:repeat(8,minmax(0,1fr));gap:20px 14px;margin-top:20px}.al figcaption{padding-top:8px}.al b{font-size:16px;margin-bottom:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:1000px){.al{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.wall{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 10px}.wall figure:nth-child(1){grid-area:1/1/3/3}.wall b{font-size:15px}.wall figure:nth-child(1) b{font-size:22px}.wall figcaption span,.wall figcaption em,.al figcaption span{font-size:11px}.wall figure:nth-child(n+2) em{display:none}.al{gap:16px 10px}.al b{font-size:14px}}
 '''
 # music: the years before 2026, and All (_tools/music.js draws them from the totals music_data.py made)
 MY = json.loads(rd(HERE, 'music_years.json')); art_ = lambda k: os.path.exists(os.path.join(T, '2026/music/artists', k + '.webp'))
