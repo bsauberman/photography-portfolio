@@ -833,7 +833,7 @@ while regardless.
 written, or the link will share with no image.
 
 ### Site icon
-A Fujifilm camera with a B and mountains in the lens (Ben's idea, Dec 26 2026), in light "glacier" blue (his pick over rust). Around the lens are twelve things he does or loves: Flatirons, carabiner, snowflake, plane, bike, music, crossed hammers for West Ham (not the club's crest), baseball, tent, film, trail shoe, aspen leaf. `images/icon-camera.svg` is the drawing behind `apple-touch-icon.png` (180px), `images/icon-192.png` and `icon-512.png`;
+A Fujifilm camera with a B and mountains in the lens (Ben's idea, Dec 26 2026), in light "glacier" blue (his pick over rust). Around the lens are thirteen things he does or loves: Flatirons, carabiner, skis, plane, bike, turntable, crossed hammers for West Ham (not the club's crest), apple, tent, film, trail shoe, bird, aspen leaf. `images/icon-camera.svg` is the drawing behind `apple-touch-icon.png` (180px), `images/icon-192.png` and `icon-512.png`;
 the browser tab is too small for a camera, so `favicon.svg` and `favicon.ico` are a close-up of the lens. Every page has the same four `<link>` lines at the end of its head, and `sports.py` copies them from the root `index.html` onto the tracker pages.
 The PNGs and the `.ico` are screenshots of the SVGs, so remake them after a change. A new route copied from an existing one already has the lines.
 
