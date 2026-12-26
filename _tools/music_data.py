@@ -21,15 +21,7 @@ out = {str(y): year([r for r in R if r[0].year == y], y) for y in range(2015, R[
 json.dump(out, open(os.path.join(HERE, 'music_years.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print({k: (v['plays'], v['artists'], v['days']) for k, v in out.items()}, '2026:', sum(r[0].year == 2026 for r in R))
 
-# The year page's Music row: `tops` is each month's three most played, repeats and all; `peaks` puts each artist only in their biggest month
-now = R[-1][0].year; M = C.defaultdict(C.Counter); peak = [[] for _ in range(12)]
-for t, a, _ in R:
-    if t.year == now: M[a][t.month] += 1
-for a, c in M.items():
-    m, n = c.most_common(1)[0]; peak[m - 1].append([nm(a), slug(a), n, sum(c.values())])
-best = lambda L: sorted(L, key=lambda x: (-x[2], x[0]))[:3]
-json.dump(dict(year=now, plays=sum(sum(c.values()) for c in M.values()), artists=len(M), peaks=[best(p) for p in peak],
-               tops=[best([nm(a), slug(a), c[m], sum(c.values())] for a, c in M.items() if c[m]) for m in range(1, 13)]), open(os.path.join(HERE, 'music_peaks.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+now = R[-1][0].year; M = {a for t, a, _ in R if t.year == now}
 
 # Albums. Deluxe, expanded and remastered editions count as the album itself. A single isn't an album: at least FOUR different songs played from it, ever.
 # A sitting is SIX or more different songs from one album in a row, with nothing else between them and no gap over an hour.
@@ -58,5 +50,11 @@ def albums(y):
     return dict(top=[[aid(k), n] for k, n in sorted(c.items(), key=lambda x: (-x[1], x[0]))[:8]], by=[[aid(top(T[m])[0]), top(T[m])[1]] if T[m] else None for m in range(12)],
                 sat=[len(s), round(100 * sum(x[2] for x in s) / len(L))], full=[[aid(k), n] for k, n in sorted(C.Counter(x[1] for x in s).items(), key=lambda x: (-x[1], x[0]))[:8]])
 al = {str(y): albums(y) for y in range(2015, now + 1)}; al['all'] = albums(None)
-json.dump(dict(names=A, years=al), open(os.path.join(HERE, 'music_albums.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+# The year page's Music row: each month's three most played albums, repeats and all
+c, T = C.Counter(), [C.Counter() for _ in range(12)]
+for u, a, t, _ in P:
+    d = dt.datetime.fromtimestamp(u, Z)
+    if d.year == now and (a, t) in real: c[a, t] += 1; T[d.month - 1][a, t] += 1
+row = dict(year=now, plays=sum(r[0].year == now for r in R), artists=len(M), months=[[[aid(k), n, c[k]] for k, n in sorted(q.items(), key=lambda x: (-x[1], x[0]))[:3]] for q in T])
+json.dump(dict(names=A, years=al, row=row), open(os.path.join(HERE, 'music_albums.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(A), 'covers needed in images/trackers/albums/', {k: v['sat'] for k, v in al.items()})
