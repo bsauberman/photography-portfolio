@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adds the Skiing, Running, Hiking, Biking, Lifting, Birds, Games, Books and Flights pages and the Activities / Entertainment grouping to trackers/.
+"""Adds the Skiing, Running, Hiking, Biking, Lifting, Games, Books and Flights pages and the Activities / Entertainment grouping to trackers/.
 
 Run from anywhere, after trackers-drafts/_src/publish.py (which deletes and rewrites trackers/):
     python3 _tools/sports.py
@@ -182,7 +182,7 @@ for k in ('activities-draw.js', 'activities.css', 'dash.js'):
     if os.path.exists(os.path.join(T, 'assets', k)): os.remove(os.path.join(T, 'assets', k))
 
 # ---------- Shared bar: two groups ----------
-GROUPS = [[('#activities', 'Activities'), ('climbing', 'Climbing'), ('skiing', 'Skiing'), ('running', 'Running'), ('hiking', 'Hiking'), ('biking', 'Biking'), ('lifting', 'Lifting'), ('birds', 'Birds')],
+GROUPS = [[('#activities', 'Activities'), ('climbing', 'Climbing'), ('skiing', 'Skiing'), ('running', 'Running'), ('hiking', 'Hiking'), ('biking', 'Biking'), ('lifting', 'Lifting')],
           [('#content', 'Entertainment'), ('concerts', 'Concerts'), ('movies', 'Movies'), ('music', 'Music'), ('books', 'Books'), ('games', 'Games'), ('flights', 'Flights')]]
 def bar(up, cur=None):
     out = ''
@@ -1065,25 +1065,6 @@ body = f"""<h1>Book log</h1>
 <p class="note src">Dates and ratings come from my Goodreads. Covers come from Google Books.</p>"""
 wr(page('books', 'Books', 'book', desc, body), T, '2026/books/index.html')
 print('books: %d' % len(BOOKS))
-
-# ---------- Birds page: a life list, so every year is on it. Photos are cut by _tools/birds.py ----------
-BIRDS = sorted(json.loads(rd(HERE, 'birds.json')), key=lambda x: x.get('date', ''), reverse=True); assert len({x['name'] for x in BIRDS}) == len(BIRDS)
-SHOT = {p['id']: p['collection'] for p in json.loads(rd(HERE, '..', 'photos.json')) if p.get('collection')}
-pics, rest = [x for x in BIRDS if 'photo' in x], sorted((x for x in BIRDS if 'photo' not in x), key=lambda x: x['name'])
-birdid = lambda x: x['name'].lower().replace(' ', '-').replace('’', '').replace("'", '')
-seen = lambda d: nice(d) + ', ' + d[:4] if len(d) == 10 else '{0:%B %Y}'.format(dt.date(int(d[:4]), int(d[5:7]), 1)) if len(d) == 7 else d
-lands = sorted({x['country'] for x in BIRDS if x.get('country')}); new = max((x for x in BIRDS if x.get('date')), key=lambda x: x['date'])
-desc = '%d kinds of birds I have seen in the wild, with photos of %d.' % (len(BIRDS), len(pics)) if rest else '%s kinds of birds I have seen in the wild, with a photo of each.' % word(len(BIRDS))
-body = f"""<h1>Bird log</h1>
-<div class="tot three">
-  <div><p>Species</p><b>{len(BIRDS)}</b><span>Seen in the wild</span></div>
-  <div><p>Countries</p><b>{len(lands)}</b><span>{', '.join(lands)}</span></div>
-  <div><p>Photographed</p><b>{len(pics)}</b><span>Newest: {new['name'].lower()}</span></div>
-</div>
-<section class="birds">{''.join('<a id="%s" href="../../../%s/"><img src="../../../images/trackers/birds/%s.webp" alt="%s" width="720" height="720" loading="lazy"><b>%s</b><em>%s</em><span>%s<br>%s</span></a>' % (birdid(x), SHOT[x['photo']], birdid(x), html.escape(x['name']), html.escape(x['name']), x['latin'], html.escape(x['place']), seen(x['date'])) for x in pics)}</section>
-{'<section><h2>Also seen</h2><ul class="also">%s</ul></section>' % ''.join('<li id="%s"><b>%s</b><span>%s</span></li>' % (birdid(x), html.escape(x['name']), html.escape(', '.join(filter(None, [x.get('place'), seen(x['date']) if x.get('date') else ''])))) for x in rest) if rest else ''}"""
-wr(page('birds', 'Birds', 'bird', desc, body).replace('Birds, 2026', 'Birds').replace('Totals from my 2026 bird log', 'Birds I have seen and photographed'), T, '2026/birds/index.html')
-print('birds: %d' % len(BIRDS))
 
 # ---------- Flights page ----------
 import math

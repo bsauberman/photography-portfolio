@@ -110,8 +110,8 @@ repo root. `shuffled` is a filter but has **no route directory**.
 Because `work()` is part of `renderInto`, **the hero, nav, gallery, map, about, notes and
 footer are on every route** — a collection page is the same page with a filter pre-applied.
 
-### Trackers — `/trackers/`, `/trackers/2026/`, `/trackers/2026/{climbing,skiing,running,hiking,biking,lifting,birds,concerts,games,movies,music,books,flights}/`
-A second section, linked from both nav copies in `templates.js`. Fifteen standalone pages: they do
+### Trackers — `/trackers/`, `/trackers/2026/`, `/trackers/2026/{climbing,skiing,running,hiking,biking,lifting,concerts,games,movies,music,books,flights}/`
+A second section, linked from both nav copies in `templates.js`. Fourteen standalone pages: they do
 **not** load `site-config.js`, `templates.js`, `script.js` or `style.css`. They share
 `trackers/assets/tracker.css` (tokens + the slim top bar) and `theme.js`, which reads and writes
 the same `localStorage.theme` as the rest of the site, plus one stylesheet each. Climbing loads
@@ -119,8 +119,8 @@ Chart.js from cdnjs.
 
 **Every file under `trackers/` is generated. Don't edit it by hand.** Run
 `python3 trackers-drafts/_src/publish.py && python3 _tools/sports.py`. The first deletes and rewrites the folder;
-the second adds the Skiing, Running, Hiking, Biking, Lifting, Birds, Games, Books and Flights pages and the Activities / Entertainment grouping, so **never run the first alone**. The one exception is
-`images/og-trackers*.jpg` (fourteen, 1200x800; `/trackers/` and `/trackers/2026/` share one), which are screenshots of the pages.
+the second adds the Skiing, Running, Hiking, Biking, Lifting, Games, Books and Flights pages and the Activities / Entertainment grouping, so **never run the first alone**. The one exception is
+`images/og-trackers*.jpg` (thirteen, 1200x800; `/trackers/` and `/trackers/2026/` share one), which are screenshots of the pages.
 
 **`trackers-drafts/` must never be committed.** It's ignored through `.git/info/exclude`, exists
 only on this Mac, and holds the originals with friends' names, climb notes, gym cost and the raw
@@ -129,7 +129,7 @@ prints any friend's name still present. The remaining hits should all be artists
 films or places; read them before committing. Ben hasn't ruled on whether names may show, so
 the default is that they don't.
 
-- **Two categories, Activities and Entertainment** (Ben's structure; Entertainment was called Content until Dec 26 2026, and its link is still `#content`): Activities is Climbing, Skiing, Running, Hiking, Biking, Lifting and Birds; Entertainment is Concerts, Movies, Music, Books, Games and Flights (last, Ben asked, since its map takes up room) (Ben confirmed Flights belongs here). The bar, both year pages and
+- **Two categories, Activities and Entertainment** (Ben's structure; Entertainment was called Content until Dec 26 2026, and its link is still `#content`): Activities is Climbing, Skiing, Running, Hiking, Biking and Lifting; Entertainment is Concerts, Movies, Music, Books, Games and Flights (last, Ben asked, since its map takes up room) (Ben confirmed Flights belongs here). The bar, both year pages and
   the eight newer pages come from `_tools/sports.py` (committed, safe to run twice, holds no private data).
 - Skiing data: `_tools/ski_2026.json`, one entry per 2026 ski day from Strava (altitude, runs, top speed; no names or notes). Runs, vertical
   and top speed are all from Slopes; `strava_added` in it is now the Slopes total of Dec 12, 13, 17 and 22 (Ben sent the files Dec 26 2026).
@@ -206,9 +206,8 @@ the default is that they don't.
   The two May 2026 legs (Denver to San Francisco on the 8th, Orange County to Denver on the 17th) came from Ben's work email, Dec 26 2026. Still open: New York to San Francisco (June 24 2024). Booked but not flown: Delta Nov 2022, Frontier to Orange County May 2025.
   The page opens on 2026 like the others (Ben asked). Views with earlier years chart by month, since those dates are month only.
   `land` is the Natural Earth coastline, already projected; `sky()` in `sports.py` puts airports and routes in the same projection.
-- **Bird log** (`/trackers/2026/birds/`, Dec 26 2026): Ben's life list, all years. `_tools/birds.json` has each bird; `python3 _tools/birds.py` cuts its square photo from one of his own (`crop` = middle across, middle down, width), then `sports.py`. A bird without a `photo` goes under "Also seen", where `date` can be a year, a month or missing.
-  Wild birds only, so not the zoo penguins, and **only birds Ben says he saw or that are in his photos: never fill in likely ones**. New ones will come from Merlin through an eBird export. Never an exact spot near home. The blue-billed duck at Laguna Nimez (`pm-duck`) isn't on it until someone identifies it.
-  It has no row on the year page, and birding isn't counted in days or hours.
+- **No Bird log for now** (built and taken out Dec 26 2026): Ben didn't like it there yet, and may add it next year from Merlin once the list is fuller. Don't bring it back until he asks. The whole page is in git at `f264cfc`; the nine birds from his photos stay in `_tools/birds.json`, and `_tools/birds.py` cuts their pictures.
+  When it returns: wild birds only, and **only ones he says he saw or that are in his photos, never likely ones**.
 - Music comes from `_src/lastfm.csv` (his Last.fm export, December 2015 on) through `_src/music.py`, which
   `publish.py` imports. Only totals ship: no username, no play log. To refresh it, replace the CSV. Any artist
   the page newly needs must have a photo in `_src/artists/` or the build stops.
@@ -708,7 +707,7 @@ s = open('style.css').read(); print('css braces balanced:', s.count('{') == s.co
 ```
 
 Expected now: `total: 399 favorites: 65 with xl: 77`, `ordering ok: 398`, hero pool 16,
-`orphan webp: 8`, 50 collections. The link-preview check below should report 68 pages (53 + 15 tracker pages).
+`orphan webp: 8`, 50 collections. The link-preview check below should report 67 pages (53 + 14 tracker pages).
 
 ### Link-preview check
 Separate, because a broken `og:image` is invisible until someone shares the link. Catches a
