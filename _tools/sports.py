@@ -148,6 +148,31 @@ if 'gravel_days' not in cmp_:
         for q in (g, both): q['pct'] = round((q['y2026'] / q['y2025'] - 1) * 100)
         cmp_[g['key']] = g; D['compare'].insert(D['compare'].index(both), g)
     wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', HERE, 'activities.js')
+# ---------- activities.js: no e-bike rides, anywhere (Ben, Dec 26 2026). ebike.json says how many there were each day ----------
+if 'ebike_days' in cmp_:
+    EB = json.loads(rd(HERE, 'ebike.json')); past_ = json.loads(rd(HERE, 'past.json'))['ride']; real = {x['date'] for x in RIDES + past_}
+    assert cmp_['road_days'] and all(len([d for d in EB if d[:4] == y]) == cmp_['ebike_days']['y' + y] for y in ('2023', '2024', '2025', '2026')), 'an e-bike ride is missing from ebike.json'
+    for c in [c for c in D['calendar'] if c['date'] in EB]:
+        y = 'y' + c['year']; cmp_['activities'][y] -= EB[c['date']]
+        if c['date'] in real: continue                  # a regular ride that day too
+        w = [k for k in c['what'].split(' · ') if k != 'Biking']
+        if w: c.update(what=' · '.join(w), family=w[0] if w[0] in ('Climbing', 'Hiking', 'Running', 'Skiing', 'Lifting') else 'Other')
+        else: D['calendar'].remove(c); cmp_['active_days'][y] -= 1; next(m for m in D['monthly'] if m['month'] == c['date'][5:7])[y] -= 1
+    t, by_day = 0, {}
+    for x in RIDES: by_day[x['date']] = by_day.get(x['date'], 0) + x['seconds'] / 3600
+    n = len(D['sport']['Biking']); D['sport']['Biking'] = []
+    for i in range(n): t += by_day.get(D['ridge'][i]['date'], 0); D['sport']['Biking'].append(round(t, 2))
+    was = 0
+    for i in range(n):
+        q = D['ridge'][i]; now = sum(v[i] for v in D['sport'].values()); q['y2026'] = round(now, 1); q['gain2026'] = round(now - was, 1); was = now
+    feet_ = json.loads(rd(HERE, 'feet_2026.json')); h = D['headline'][0]
+    cmp_['human_ft']['y2026'] = round(sum(v for x in feet_.values() for v in x.values()) + sum(x['ft'] or 0 for x in HIKES + RUNS + RIDES))      # 2023 to 2025 aren't shown anywhere, so their feet and hours still have e-bikes
+    h.update(human_2026=cmp_['human_ft']['y2026'], everests=round(cmp_['human_ft']['y2026'] / 29032, 1), hours_2026=round(was))
+    for key in ('activities', 'active_days', 'human_ft'): q = cmp_[key]; q['pct'] = round((q['y2026'] / q['y2025'] - 1) * 100)
+    D['compare'] = [q for q in D['compare'] if not q['key'].startswith('ebike')]; cmp_ = {q['key']: q for q in D['compare']}
+    for q in D['recaps']:
+        q['text'] = re.sub(r'\n\t- \d+ E-Bike[^\n]*(\n\t\t- [^\n]*)*', '', q['text']); q['text'] = re.sub(r'Total Activities: \d+', 'Total Activities: %d' % cmp_['activities']['y' + q['year']], q['text'])
+    wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', HERE, 'activities.js')
 TOTAL = '%d hours over %d activities' % (D['headline'][0]['hours_2026'], cmp_['activities']['y2026'])
 
 hours = sorted(((v[-1], k) for k, v in D['sport'].items() if k != 'Other'), reverse=True) + [(D['sport']['Other'][-1], 'Other')]
@@ -347,7 +372,7 @@ def halves(y=2026, months=True):                                     # the main 
 AXES = {}                                               # each sport's little graph, which its own page has too (Ben)
 def subs(base):
     say = dict(Climbing='%d outdoor pitches at 44 crags' % len(CLIMBS), Hiking='%s ft climbed, %d nights backpacking' % (format(round(hft), ','), nights), Running='%d miles over %d runs' % (round(rmiles), len(RUNS)),
-               Skiing='%s runs at %s mountains' % (runs, mtns), Biking='%d miles, not counting e-bikes' % round(bmiles), Lifting='%d hours' % round(D['sport']['Lifting'][-1]))
+               Skiing='%s runs at %s mountains' % (runs, mtns), Biking='%d miles over %d rides' % (round(bmiles), len(RIDES)), Lifting='%d hours' % round(D['sport']['Lifting'][-1]))
     assert len({x['Crag'] for x in CLIMBS}) == 44
     n = tally([x for x in D['calendar'] if x['year'] == '2026']); L = {}
     for k in say:
@@ -379,10 +404,10 @@ def stack_(name, line, runs, unit, ticks, tick):           # runs: sport -> runn
     return ('<div><h3>%s</h3><p>%s</p><div class="hc">%s<svg viewBox="0 0 1200 260" preserveAspectRatio="none" role="img" aria-label="Running total of %s in 2026 by sport">%s</svg></div><div class="hm" aria-hidden="true">%s</div></div>'
             % (name, line, ''.join('<b style="top:%.2f%%">%s</b>' % (100 - v / top * 100, tick(v)) for v in ticks), unit, out, ''.join('<span>%s</span>' % m for m in 'JFMAMJJASOND')))
 def hours_chart(base):
-    H, n = D['headline'][0], len(D['sport']['Climbing']); day = json.loads(rd(HERE, 'feet_2026.json')); feet = {}      # outdoor climbing and e-bike feet by day; the rest is on each sport's page
+    H, n = D['headline'][0], len(D['sport']['Climbing']); day = json.loads(rd(HERE, 'feet_2026.json')); feet = {}      # outdoor climbing feet by day; the rest is on each sport's page
     for k, L in (('Hiking', HIKES), ('Running', RUNS), ('Biking', RIDES)):
         for x in L: day.setdefault(x['date'], {}); day[x['date']][k] = day[x['date']].get(k, 0) + (x['ft'] or 0)
-    for k in ('Climbing', 'Hiking', 'Running', 'Biking', 'Other'):
+    for k in ('Climbing', 'Hiking', 'Running', 'Biking'):
         t = 0; feet[k] = []
         for q in D['ridge'][:n]: t += day.get(q['date'], {}).get(k, 0); feet[k].append(t)
     assert abs(sum(v[-1] for v in feet.values()) - H['human_2026']) < 50, ('feet by sport do not add up to activities.js', sum(v[-1] for v in feet.values()), H['human_2026'])
@@ -957,7 +982,7 @@ body = f'''{top('Bike log')}
 </section>
 
 <!--hours Biking-->
-<p class="note src">Rides come from Strava since June 2024, and mostly from an old Garmin and my Apple Watch before that, with no routes. 2023 was all e-bike, which isn’t counted here.{CREDIT}Rides that start or end near home are cut short on the map.</p>'''
+<p class="note src">Rides come from Strava since June 2024, and mostly from an old Garmin and my Apple Watch before that, with no routes. E-bike rides aren’t counted.{CREDIT}Rides that start or end near home are cut short on the map.</p>'''
 bjs = dump([outing(x, '%.1f mph  ·  %s' % (x['miles'] / x['seconds'] * 3600, BKIND[x['kind']][0]), g) for x, g in zip(RODE, mapped('ride', RODE, lambda x: BKIND[x['kind']][1]))])
 wr(page('biking', 'Biking', 'biking', desc, body, bjs, 'sport'), T, '2026/biking/index.html')
 print('biking:', {y: '%d rides, %.1f mi' % (len(inview(RODE, y)), sum(x['miles'] for x in inview(RODE, y))) for y in VIEWS[1:]})
@@ -1156,7 +1181,7 @@ c = rd(T, 'assets/climbing.css').split('\n/* years without pitches')[0].rstrip('
 wr(c + '\n/* years without pitches (_tools/sports.py) */\n@media(min-width:900px){.headline:has(>:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}.headline:has(>:nth-child(5)) .v{font-size:clamp(40px,4.8vw,60px)}}@media(max-width:899px){.headline>:first-child:nth-last-child(5){grid-column:1/-1}}.nolog #latest,.nolog .panel:has(canvas),.nolog .panel:has(#areas),.nolog .panel:has(#favs),.nolog #weeksPanel{display:none}.wk{display:grid;grid-template-columns:repeat(52,1fr);gap:2px;border-bottom:1px solid var(--s-line)}.wk span{display:flex;flex-direction:column-reverse;gap:1px}.wk b{display:block;height:8px}#weeks p{font-size:13px;color:var(--s-dim);margin-top:18px}.wk-mo{display:grid;grid-template-columns:repeat(12,1fr);margin-top:8px;font-size:11px;color:var(--s-faint)}.legend.wk-key i{width:9px;height:9px}.toggle{flex-wrap:wrap}\n', T, 'assets/climbing.css')
 
 # ---------- What happened each day, for the calendars on the year page ----------
-OTHERS = json.loads(rd(HERE, 'others.json'))            # e-bike miles, and minutes of everything without its own page
+OTHERS = json.loads(rd(HERE, 'others.json'))            # minutes of everything without its own page
 num = lambda n: ('%.1f' % n).removesuffix('.0')
 long_ = lambda m: '%d min' % m if m < 60 else '%d h' % (m / 60) if m % 60 == 0 else '%d h %d min' % divmod(m, 60)
 WHERE = {                                               # names the rules below would get wrong
@@ -1222,8 +1247,7 @@ for c in D['calendar']:
     d, w = c['date'], c['what'].split(' · ')
     if 'Climbing' in w and d not in out_: m = GYM.get(d) or late.get(d); tell(d, 'Climbing', 'Climbed indoors' + (' for ' + long_(m) if m else ''))
     for k, v in OTHERS.get(d, {}).items():
-        if k == 'E-bike': tell(d, 'Biking', '%s mile e-bike ride' % num(v) if v else 'E-bike ride')
-        else: tell(d, k, {'Other workout': 'Workout'}.get(k, k) + (', ' + long_(v) if v else ''))
+        tell(d, k, {'Other workout': 'Workout'}.get(k, k) + (', ' + long_(v) if v else ''))
     c['all'] = sports_(c)
     c['say'] = [t for k in w for t in said.get((d, k), [k])]
 trip_ = {}
@@ -1232,7 +1256,7 @@ for x in D['places']:
     a_ = sorted({y['date'] for L in (RAN, HIKED, RODE) for y in L if y['date'][:4] == '2026' and y['place'].endswith(x['region'])})
     x['say'] = ['%.0f%% of these days' % (100 * x['days'] / sum(y['days'] for y in D['places']))] if x['region'] == 'Colorado' else ['%s to %s' % (nice(a['start']), a['end'][8:].lstrip('0') if a['start'][:7] == a['end'][:7] else nice(a['end'])) for a in trip_.get(x['region'], [])] or [nice(d) for d in a_]
 wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', HERE, 'activities.js')
-ON = {'Climbing': {c['date'] for c in D['calendar'] if 'Climbing' in c['what'].split(' · ')}, **{k: {x['date'] for x in L} for k, L in (('Hiking', HIKED), ('Running', RAN), ('Skiing', SKIED), ('Biking', RODE), ('Lifting', LIFTED))}}      # days each sport's page can open; e-bike rides aren't on the Biking page
+ON = {'Climbing': {c['date'] for c in D['calendar'] if 'Climbing' in c['what'].split(' · ')}, **{k: {x['date'] for x in L} for k, L in (('Hiking', HIKED), ('Running', RAN), ('Skiing', SKIED), ('Biking', RODE), ('Lifting', LIFTED))}}      # days each sport's page can open
 def days_(m):
     L = [x for x in m[2].split() if x[:10] in ON[m[1]]]; return ' data-days="%s"' % ' '.join(L) if L else ''
 for f in ('index.html', '2026/index.html'):
