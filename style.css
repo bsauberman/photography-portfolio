@@ -122,6 +122,29 @@ body.dark .nav--scrolled {
   color: var(--color-text);
   text-decoration: none;
   transition: color 0.3s;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The icon, one color */
+.mark {
+  height: 21px;
+  width: auto;
+}
+
+.crest {
+  width: 74px;
+  margin-bottom: 14px;
+  color: var(--color-text);
+}
+
+.crest .gf {
+  fill: var(--color-bg);
+}
+
+.crest .gs {
+  stroke: var(--color-bg);
 }
 
 .nav--hero .nav__name {

@@ -36,7 +36,7 @@
 body{margin:0}
 
 /* Activities and Content groups (_tools/sports.py) */
-.tb__l{align-items:baseline}.tb__r{gap:34px}.tb__g{display:flex;gap:20px}
+.tb__l{align-items:baseline}.tb__name{display:inline-flex;align-items:baseline;gap:10px}.tb__name .mark{align-self:center;height:19px;width:auto}.tb__r{gap:34px}.tb__g{display:flex;gap:20px}
 .tb__g a:first-child{color:var(--s-text)}
 .tb__g+.tb__g{padding-left:34px;background:linear-gradient(var(--s-line),var(--s-line)) left center/1px 16px no-repeat}
 @media(max-width:1500px){

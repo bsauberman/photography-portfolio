@@ -1,0 +1,11 @@
+[
+  {"name": "Western gull", "latin": "Larus occidentalis", "date": "2026-05-16", "place": "Dana Point, CA", "country": "United States", "photo": "oc-seagull", "crop": [0.555, 0.713, 0.36]},
+  {"name": "Whimbrel", "latin": "Numenius phaeopus", "date": "2026-05-16", "place": "Dana Point, CA", "country": "United States", "photo": "oc-sandpiper", "crop": [0.575, 0.563, 0.3]},
+  {"name": "Canada goose", "latin": "Branta canadensis", "date": "2026-05-22", "place": "Central Park, NY", "country": "United States", "photo": "ny-rowboats", "crop": [0.36, 0.66, 0.6]},
+  {"name": "Mallard", "latin": "Anas platyrhynchos", "date": "2026-07", "place": "Squamish, BC", "country": "Canada", "photo": "sq-1688", "crop": [0.66, 0.63, 0.62]},
+  {"name": "Crested caracara", "latin": "Caracara plancus", "date": "2026-11-21", "place": "Laguna de los Tres, Argentina", "country": "Argentina", "photo": "ldt-caracara", "crop": [0.58, 0.45, 0.8]},
+  {"name": "Andean condor", "latin": "Vultur gryphus", "date": "2026-11-25", "place": "El Chaltén, Argentina", "country": "Argentina", "photo": "ec-town", "crop": [0.587, 0.093, 0.12]},
+  {"name": "Rufous-collared sparrow", "latin": "Zonotrichia capensis", "date": "2026-11-25", "place": "El Chaltén, Argentina", "country": "Argentina", "photo": "ec-sparrow", "crop": [0.52, 0.55, 0.5]},
+  {"name": "Long-tailed meadowlark", "latin": "Leistes loyca", "date": "2026-11-26", "place": "El Chaltén, Argentina", "country": "Argentina", "photo": "ec-meadowlark", "crop": [0.57, 0.5, 0.62]},
+  {"name": "Spectacled tyrant", "latin": "Hymenops perspicillatus", "date": "2026-11-29", "place": "Laguna Nimez, El Calafate, Argentina", "country": "Argentina", "photo": "pm-tyrant", "crop": [0.53, 0.5, 0.62]}
+]
