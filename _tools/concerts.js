@@ -1,5 +1,6 @@
 // Concerts, with a switch between years. Replaces the copy publish.py makes.
 (function(){
+const VEN={.../*VENUES*/};
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const some=l=>l.slice(0,6).join(', ')+(l.length>6?' and '+(l.length-6)+' more':'');
 const G={folk:'Folk & country',rock:'Rock',pop:'Pop',edm:'Electronic',rap:'Hip-hop'};
@@ -12,7 +13,7 @@ function pick(y){
 const all=y==='all',now=all?[...SHOWS].reverse():SHOWS.filter(s=>s.y===y),last=SHOWS[SHOWS.length-1];
 const venues=new Set(now.map(s=>s.venue)),states=new Set(now.map(s=>s.state)),acts=new Set(now.flatMap(s=>[s.act,...s.op]));
 $('lede').textContent=`${many(now.length,'show')} ${all?'since '+years[0]:'in '+y}, with ${many(acts.size,'act')} across ${many(venues.size,'venue')} in ${many(states.size,'state')}.${!all&&y!=='2026'?'':` Logged through ${fmt(last.d,{month:'long',day:'numeric'})}.`}`;
-$('list').innerHTML=now.map(s=>`<li id="n${s.n}" class="${s.g}"><time>${fmt(s.d,all?{month:'short',day:'numeric',year:'numeric'}:{month:'short',day:'numeric'})}</time><div><h3>${E(s.act)}${s.fav?'<small>Favorite</small>':''}</h3>${s.op.length?`<p>${s.fest?'Also on the bill: ':'With '}${E(s.op.join(', '))}</p>`:''}</div><p class="where">${E(s.venue)}<span>, </span><br>${E(s.state)}${s.fest?', festival day':''}</p></li>`).join('');
+$('list').innerHTML=now.map(s=>`<li id="n${s.n}" class="${s.g}"><time>${fmt(s.d,all?{month:'short',day:'numeric',year:'numeric'}:{month:'short',day:'numeric'})}${VEN[s.venue]||''}</time><div><h3>${E(s.act)}${s.fav?'<small>Favorite</small>':''}</h3>${s.op.length?`<p>${s.fest?'Also on the bill: ':'With '}${E(s.op.join(', '))}</p>`:''}</div><p class="where">${E(s.venue)}<span>, </span><br>${E(s.state)}${s.fest?', festival day':''}</p></li>`).join('');
 $('list').classList.toggle('long',all);
 const tally=f=>{const m=new Map();now.forEach(s=>{const k=f(s);m.set(k,[...(m.get(k)||[]),s.act])});return [...m].map(([k,a])=>[k,a.length,[...new Set(a)]]).sort((a,b)=>b[1]-a[1])};
 $('cols').innerHTML=block('Venues',tally(s=>s.venue).slice(0,12))+block('Genre',tally(s=>s.g),1);

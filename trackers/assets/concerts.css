@@ -25,3 +25,5 @@ i.dot,.r i{background:var(--s-text)}.yr:not(.on) .dot{opacity:.28}.dot{width:9px
 .years{display:flex;flex-wrap:wrap;gap:4px 20px;padding-bottom:6px}.years button{padding:4px 0;background:none;border:0;border-bottom:1px solid transparent;font:300 12px/1.6 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--s-dim);cursor:pointer}
 .years button[aria-pressed=true]{color:var(--s-text);border-color:var(--s-text)}
 [hidden]{display:none!important}.list.long time{font-size:12px}
+/* venues */
+.gigs figure{display:flex;flex-direction:column}.gigs>div{display:flex;flex-direction:column}.gigs>div>div{flex:1}.gigs figcaption{flex:1;display:flex;flex-direction:column}.gigs .ven{margin-top:auto;padding-top:10px;box-sizing:content-box}@media(max-width:860px){.gigs>div,.gigs>div>div{display:contents}}.ven{display:block;width:100%;max-width:64px;height:auto;margin-top:9px;color:var(--s-text)}.ven path{fill:none;stroke:currentColor;stroke-width:1.5}.ven .f{fill:currentColor;stroke:none}.ven .h{fill:var(--s-bg);stroke:none}.ven .c{stroke:var(--s-bg)}.ven text{font:700 9.5px/1 var(--font-body);fill:currentColor;text-anchor:middle}.ven .s{font-size:7px}
