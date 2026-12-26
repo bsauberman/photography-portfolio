@@ -246,7 +246,7 @@ BALL = {                                            # each sport's ball, 20x20 (
     'Hockey': '<path d="M2 8v4.6c0 1.5 3.6 2.7 8 2.7s8-1.2 8-2.7V8"/><ellipse cx="10" cy="7.6" rx="8" ry="2.9"/>'}
 def ticket(x):                                       # a stub in the home team's colors with the score, then the date and stadium
     a, b = x['teams']; c = TEAMC[x['color'] if x['home'] is None else x['teams'][x['home']][1]]; d = dt.date.fromisoformat(x['date'])
-    side = lambda t, o: '<span%s><b>%d</b><em>%s</em></span>' % (' class="lo"' if t[2] < o[2] else '', t[2], t[0])
+    side = lambda t, o: '<span%s><em>%s</em><b>%d</b></span>' % (' class="lo"' if t[2] < o[2] else '', html.escape(t[1]), t[2])      # the team's name, not its code (Ben)
     say = '|'.join(['%s %d, %s %d' % (a[1], a[2], b[1], b[2]), '{0:%A}, {0:%B} {0.day}, {0.year}'.format(d), '%s, %s' % (x['venue'], x['place']), x['league'] + ('' if x['league'] == 'Friendly' else ' ' + x['sport'].lower())])
     return '<div class="tk" data-go="%s" style="--a:%s;--b:%s" data-h="%s"><div>%s%s</div><p><strong>%s</strong><span class="sp"><svg viewBox="0 0 20 20" aria-hidden="true">%s</svg>%s</span><span>%s</span></p></div>' % ('%s-%s' % (x['date'], b[0]), *c, html.escape(say), side(a, b), side(b, a), '{0:%b} {0.day}'.format(d), BALL[x['sport']], 'College ' + x['sport'].lower() if x['league'] == 'College' else x['league'], html.escape(x['venue']))
 BOOKS = json.loads(rd(HERE, 'books_2026.json')); bookid = lambda x: os.path.basename(x['cover'])[:-5]
