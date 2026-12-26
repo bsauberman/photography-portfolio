@@ -120,7 +120,7 @@ Chart.js from cdnjs.
 **Every file under `trackers/` is generated. Don't edit it by hand.** Run
 `python3 trackers-drafts/_src/publish.py && python3 _tools/sports.py`. The first deletes and rewrites the folder;
 the second adds the Skiing, Running, Hiking, Biking, Lifting, Games, Books and Flights pages and the Activities / Entertainment grouping, so **never run the first alone**. The one exception is
-`images/og-trackers*.jpg` (sixteen, 1200x800; `/trackers/` and `/trackers/2026/` share one), which are screenshots of the pages.
+the link previews, all 1200x800: `images/og-trackers-*.jpg` (twelve), which are screenshots of the pages, and `images/og-calendar-<year>.jpg` (four), which show only that year's calendar (Ben asked, for the main page) and are made by `_tools/og_calendar.js`. `/trackers/` and `/trackers/2026/` share one.
 
 **`trackers-drafts/` must never be committed.** It's ignored through `.git/info/exclude`, exists
 only on this Mac, and holds the originals with friends' names, climb notes, gym cost and the raw
@@ -810,7 +810,7 @@ which once would have cut "Ice & Island Lakes" in half.
 **iMessage and other preview fetchers will not render a WebP `og:image`** — the link
 appears with no picture at all. Every route therefore points at a committed JPEG:
 `images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB, plus sixteen
-`images/og-trackers*.jpg` for the tracker pages.
+for the tracker pages (`og-trackers-*.jpg` and `og-calendar-*.jpg`).
 The root page (bensauberman.com) and `/all` reuse `images/og-laguna-de-los-tres.jpg` — Ben chose it as the
 site's preview in Dec 2026 — so they have no file of their own.
 

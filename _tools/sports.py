@@ -572,6 +572,7 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     base = re.search(r'<a class="row" href="([^"]*)concerts/">', s)[1]
     s = re.sub(r'A year of [^"]*?, on one page', 'A year of climbing, skiing, running, hiking, biking, lifting, concerts, games, movies, music, books and flights, on one page', s)
     s = re.sub(r'content="Activities, climbing,[^"]*? across 2026"', 'content="Activities, climbing, skiing, running, hiking, biking, lifting, concerts, games, movies, music, books and flights across 2026"', s)
+    s = re.sub(r'images/og-(?:trackers|calendar-2026)\.jpg', 'images/og-calendar-2026.jpg', s); s = re.sub(r'(og:image:alt" content=")[^"]*', r'\1Calendar of 2026, each day colored by the sports I did', s)      # the link preview is the calendar (Ben)
     s, n = re.subn(r'(?:<div class="top">)?<h1>(?:Ben’s )?2026</h1>(?:<nav class="years".*?</nav></div>)?', lambda m: head_(2026, './' if f == 'index.html' else '../'), s); assert n == 1      # Ben asked
     s = re.sub(r'(<p class="lede">)[^<]*', r'\1What I did this year, and how much.', s, count=1)      # Ben picked this wording
     s = s.replace('id="content">Content</h2>', 'id="content">Entertainment</h2>')      # what it was called first
@@ -1601,7 +1602,7 @@ def yearpage(y):
             + row('movies', 'Movies', '%d films in the order I watched them, %d hours' % (len(V_), round(sum(f['m'] for f in V_) / 60)) + (', %s of them 5 out of 5' % ('one' if five == 1 else five) if five else ''), strip)
             + music_row(base, up, y) + '\n' + row('games', 'Games', '%d games in %d stadiums' % (len(G_), len({x['venue'] for x in G_})), '<div class="tks up">%s</div>' % ''.join(map(ticket, G_))) + hops(base, up, F) + fly(up, F))
     body = re.sub(r' data-k="(\w+) (\d+)"(?: data-days="([^"]*)")?', lambda m: wk(m, y, HR), body)
-    s = rd(T, '2026/index.html'); i, j = s.index('<main>\n') + 7, s.index('</main>'); head = s[:i]; k = head.index('<body>'); hd = head[:k].replace('music, books and flights', 'music and flights').replace('2026', Y).replace('og-trackers.jpg', 'og-trackers-%d.jpg' % y)
+    s = rd(T, '2026/index.html'); i, j = s.index('<main>\n') + 7, s.index('</main>'); head = s[:i]; k = head.index('<body>'); hd = head[:k].replace('music, books and flights', 'music and flights').replace('2026', Y)
     os.makedirs(os.path.join(T, Y), exist_ok=True); wr(hd + head[k:] + body + s[j:], T, Y, 'index.html')
     print(y, '%d hours, %d feet, %d shows, %d films, %d games, %d flights' % (H_, F_t, len(S_), len(V_), len(G_), len(F)))
 PITCHES_ = [dict(x, date=x['Date']) for x in PITCHES]
