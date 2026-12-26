@@ -1262,8 +1262,8 @@ def days_(m):
     L = [x for x in m[2].split() if x[:10] in ON[m[1]]]; return ' data-days="%s"' % ' '.join(L) if L else ''
 for f in ('index.html', '2026/index.html'):
     s = rd(T, f); by = {c['date']: c['say'] for c in D['calendar']}; no_ = {k: str(i) for i, (k, _) in enumerate(SPORTS)}
-    lines = {c['date']: ''.join(no_.get(k, '6') for k in c['what'].split(' · ') for _ in said.get((c['date'], k), [k])) for c in D['calendar']}      # whose line each one is, for the menu on a day with several sports
-    s = re.sub(r'data-w="(\d{4}-\d\d-\d\d)"( data-d="[^"]*") data-s="(\d*)"', lambda m: 'data-w="%s"%s data-s="%s"%s' % (html.escape('|'.join(by[m[1]])), m[2], m[3], (lambda g: ' data-g="%s"' % g + (' data-l="%s"' % lines[m[1]] if len(g.replace('-', '')) > 1 else '') if g.strip('-') else '')(''.join(q if int(q) < 6 and m[1] in ON[SPORTS[int(q)][0]] else '-' for q in m[3]))), s)
+    lines = {c['date']: ''.join(no_.get(k, '6') for k in c['what'].split(' · ') for _ in said.get((c['date'], k), [k])) for c in D['calendar']}      # whose line each one is, for the menu a day opens
+    s = re.sub(r'data-w="(\d{4}-\d\d-\d\d)"( data-d="[^"]*") data-s="(\d*)"', lambda m: 'data-w="%s"%s data-s="%s"%s' % (html.escape('|'.join(by[m[1]])), m[2], m[3], ' data-g="%s" data-l="%s"' % (''.join(q if int(q) < 6 and m[1] in ON[SPORTS[int(q)][0]] else '-' for q in m[3]), lines[m[1]])), s)
     wr(s, T, f)
 # ---------- Every graph says more when pointed at (Ben's general rule). hover.js shows it; this fills in what to say ----------
 wr(rd(HERE, 'hover.js'), T, 'assets/hover.js'); wr(rd(HERE, 'go.js'), T, 'assets/go.js')

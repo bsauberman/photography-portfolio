@@ -19,7 +19,7 @@
   // the calendars, the two running totals and the map of flights on the year page aren't inside a link
   var first=one('a.sub:not(.own)'),base=first&&first.getAttribute('href').replace(/climbing\/.*/,''),sport=['climbing','hiking','running','skiing','biking','lifting'];
   function off(e,u){if(e.metaKey||e.ctrlKey||e.button===1)open(u);else location.href=u}
-  // a day with several sports: a small menu of them (Ben: I should be able to choose)
+  // a day on the calendar: a small menu of its sports, even if there's only one (Ben)
   var menu=null;
   function shut(){if(menu){menu.of.classList.remove('on');menu.remove();menu=null;document.body.classList.remove('picking')}}
   function pick(c){
@@ -37,7 +37,7 @@
     var c=e.target.closest('.cal i[data-g]'),h=e.target.closest('.hc svg'),f=e.target.closest('.fly svg');
     if(menu&&menu.contains(e.target)){if(e.target.closest('a')&&!e.metaKey&&!e.ctrlKey&&!e.button)shut();return}
     var was=menu&&menu.of;shut();
-    if(c){var g=c.dataset.g.replace(/-/g,'');if(g.length>1){if(was!==c)pick(c)}else off(e,base+sport[g]+'/#'+c.dataset.d)}
+    if(c){if(was!==c)pick(c)}
     if(h){                                                   // the last day of that sport in or before that week
       var p=document.elementsFromPoint(e.clientX,e.clientY).filter(function(x){return x.dataset&&x.dataset.s})[0],r=e.target.closest('[data-end]');if(!p||!sport[p.dataset.s])return;
       var L=all('.cal i[data-g*="'+p.dataset.s+'"]').map(function(x){return x.dataset.d}).filter(function(d){return d>='2026'&&d<=r.dataset.end}).sort();
