@@ -1228,6 +1228,10 @@ if new_:
     i = s.index('const F=') + 8; e_ = json.JSONDecoder().raw_decode(s, i)[1]; s = s[:e_ - 1] + ''.join(',' + json.dumps(f, ensure_ascii=False, separators=(',', ':')) for f in new_) + s[e_ - 1:]
     s = s.replace("s:'at a friend\\'s place'}[f.w])", "s:'at a friend\\'s place'}[f.w]||'')"); assert "[f.w]||''" in s; s = s.replace('${PL(f)}', '${PL(f).trimEnd()}')
     wr(s, T, '2026/movies/index.html')
+for f in json.loads(rd(HERE, 'movies_after.json')): s = re.sub(r'(\{"s":"%s",[^{}]*"w":")\w?(")' % f['s'], r'\g<1>%s\2' % f['w'], s)      # where, once Ben says
+home_ = [f['m'] for f in json.JSONDecoder().raw_decode(s, s.index('const F=') + 8)[0] if f['w'] == 'h']
+s, n = re.subn(r'My home, \d+ films</h3><p>\d+ hours', 'My home, %d films</h3><p>%d hours' % (len(home_), round(sum(home_) / 60)), s); assert n == 1
+s, n = re.subn(r'Home still wins with \d+', 'Home still wins with %d' % sum(f['w'] == 'h' for f in json.JSONDecoder().raw_decode(s, s.index('const F=') + 8)[0]), s); assert n == 1; wr(s, T, '2026/movies/index.html')
 for f in json.loads(rd(HERE, 'movies_after.json')): shutil.copy(os.path.join(ROOT, 'images/trackers/posters', f['s'] + '.webp'), os.path.join(T, '2026/movies/posters'))
 F_ = json.JSONDecoder().raw_decode(s, s.index('const F=') + 8)[0]
 for f in ('index.html', '2026/index.html'):

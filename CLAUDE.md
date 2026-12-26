@@ -212,7 +212,7 @@ the default is that they don't.
 - **The year page now has the Activities page's Hours chart and all four calendars above the sports** (Ben: "Go for it. Let's see."): `hours_chart()` and `calendar()` in `sports.py`. The Activities page **stays until he's happy with the full main page**; then ask about removing it.
 - **Music row on the year page**: three artists a month, each only in the month he played them most, taller for more plays. He found the old row (one a month, Fred again.. three times) too thin but wants to be able to go back: set `MUSIC_ROW = 'old'` in `sports.py`, which uses
   `_tools/music_row_old.html`. Data is `_tools/music_peaks.json`, made by `music_data.py`.
-- **Movies watched after `publish.py`'s data** go in `_tools/movies_after.json`, poster in `images/trackers/posters/`; `sports.py` adds them and rewrites every count. La Bola Negra (Dec 23 2026) has an empty `w` until Ben says where he watched it.
+- **Movies watched after `publish.py`'s data** go in `_tools/movies_after.json`, poster in `images/trackers/posters/`; `sports.py` adds them and rewrites every count. `w` can stay empty until Ben says where; fill it in later and it updates.
 - Lifting's graph has two colors, only lifting or another sport too; Ben didn't want climbing separate. The Activities page's hours and monthly graphs are colored by sport (Ben wanted more color there).
 - The year page opens Activities with "Calendar", the 2026 strip of the Activities page's calendar at full width, linking to the top of that page. `sports.py` adds it and
   removes the all-sports hours graph `publish.py` writes there (both Ben's requests).
