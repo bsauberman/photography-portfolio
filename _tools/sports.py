@@ -448,7 +448,7 @@ def hops_(F):
         return '<svg class="%s" viewBox="0 0 %d %.0f" role="img" aria-label="Every flight of 2026 in order">%s</svg>' % (cls, W, y - 8, out)
     return '<div class="hop">%s</div>' % (draw('h1', 1104, 1) + draw('h2', 640, 2) + draw('h3', 342, 4))
 def hops(base, up, F):
-    return ('<a class="row" href="%sflights/"><header><h3>Flights</h3><p>%d flights, %s miles</p></header><p class="pv">Every flight in order. The higher the hop, the longer the flight.</p>%s</a>\n'
+    return ('<a class="row" href="%sflights/"><header><h3>Flights</h3><p>%d flights, %s miles</p></header>%s</a>\n'
             % (base, len(F), fmt(sum(x['miles'] for x in F)), hops_(F)))
 # Under it, a plane flying them all over a world map (Ben's idea). fly.js moves it; without it, or with motion turned off, the finished map shows
 def fly(up, F):                                         # drawn at 42% of its height (Ben), so everything on it goes through flat()
@@ -1058,7 +1058,7 @@ desc = '%d flights and %s miles in 2026, one by one on a map.' % (len(F26), fmt(
 body = f"""{top('Flight log')}
 {views(flytot, cls=' tot')}
 <section id="day" aria-label="One flight at a time">
-  <div data-v="2026"><p class="note">Every flight in order. The higher the hop, the longer the flight. Select one to fly it.</p><a class="own">{hops_(F26)}</a>{fly('../../../', F26)}</div>
+  <div data-v="2026"><a class="own">{hops_(F26)}</a>{fly('../../../', F26)}</div>
   {DH.replace('class="dh"', 'class="dh" data-not="2026" hidden')}
   <div data-not="2026" hidden><svg id="sky" viewBox="0 0 1080 500" role="img" aria-label="Map of every route I flew"><path class="land" d="{AIR['land']}"/>{arcs}<path id="now" pathLength="1"/>{hits}{dots}</svg></div>
   <div class="ax" data-not="2026" hidden><div class="tabs">{''.join('<button type="button" data-view="%s" aria-pressed="%s">%s</button>' % (v, 'true' if i == 0 else 'false', n) for i, (n, v) in enumerate(zooms))}</div></div>
