@@ -52,11 +52,13 @@ def albums(y):
     return dict(top=[[aid(k), n] for k, n in sorted(c.items(), key=lambda x: (-x[1], x[0]))[:8]], by=[[aid(top(T[m])[0]), top(T[m])[1]] if T[m] else None for m in range(12)],
                 sat=[len(s), round(100 * sum(x[2] for x in s) / len(L))], full=[[aid(k), n] for k, n in sorted(C.Counter(x[1] for x in s).items(), key=lambda x: (-x[1], x[0]))[:8]])
 al = {str(y): albums(y) for y in range(2015, now + 1)}; al['all'] = albums(None)
-# The year page's Music row: each month's ten most played albums, repeats and all
-c, T = C.Counter(), [C.Counter() for _ in range(12)]
-for u, a, t, _ in P:
-    d = dt.datetime.fromtimestamp(u, Z)
-    if d.year == now and (a, t) in real: c[a, t] += 1; T[d.month - 1][a, t] += 1
-row = dict(year=now, plays=sum(r[0].year == now for r in R), artists=len(M), by=[sum(r[0].year == now and r[0].month == m for r in R) for m in range(1, 13)], through=str(R[-1][0].date()), months=[[[aid(k), n, c[k]] for k, n in sorted(q.items(), key=lambda x: (-x[1], x[0]))[:10]] for q in T])
-json.dump(dict(names=A, years=al, row=row), open(os.path.join(HERE, 'music_albums.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+# The year pages' Music row, 2023 on: each month's ten most played albums, repeats and all
+def monthly(y):
+    c, T, L = C.Counter(), [C.Counter() for _ in range(12)], [r for r in R if r[0].year == y]
+    for u, a, t, _ in P:
+        d = dt.datetime.fromtimestamp(u, Z)
+        if d.year == y and (a, t) in real: c[a, t] += 1; T[d.month - 1][a, t] += 1
+    return dict(year=y, plays=len(L), artists=len({r[1] for r in L}), by=[sum(r[0].month == m for r in L) for m in range(1, 13)], through=str(L[-1][0].date()), months=[[[aid(k), n, c[k]] for k, n in sorted(q.items(), key=lambda x: (-x[1], x[0]))[:10]] for q in T])
+row = monthly(now); rows = {str(y): monthly(y) for y in range(2023, now)}
+json.dump(dict(names=A, years=al, row=row, rows=rows), open(os.path.join(HERE, 'music_albums.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(A), 'covers needed in images/trackers/albums/', {k: v['sat'] for k, v in al.items()})

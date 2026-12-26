@@ -111,7 +111,7 @@ Because `work()` is part of `renderInto`, **the hero, nav, gallery, map, about, 
 footer are on every route** — a collection page is the same page with a filter pre-applied.
 
 ### Trackers — `/trackers/`, `/trackers/2026/`, `/trackers/2026/{climbing,skiing,running,hiking,biking,lifting,concerts,games,movies,music,books,flights}/`
-A second section, linked from both nav copies in `templates.js`. Fourteen standalone pages: they do
+A second section, linked from both nav copies in `templates.js`. Seventeen standalone pages: they do
 **not** load `site-config.js`, `templates.js`, `script.js` or `style.css`. They share
 `trackers/assets/tracker.css` (tokens + the slim top bar) and `theme.js`, which reads and writes
 the same `localStorage.theme` as the rest of the site, plus one stylesheet each. Climbing loads
@@ -120,7 +120,7 @@ Chart.js from cdnjs.
 **Every file under `trackers/` is generated. Don't edit it by hand.** Run
 `python3 trackers-drafts/_src/publish.py && python3 _tools/sports.py`. The first deletes and rewrites the folder;
 the second adds the Skiing, Running, Hiking, Biking, Lifting, Games, Books and Flights pages and the Activities / Entertainment grouping, so **never run the first alone**. The one exception is
-`images/og-trackers*.jpg` (thirteen, 1200x800; `/trackers/` and `/trackers/2026/` share one), which are screenshots of the pages.
+`images/og-trackers*.jpg` (sixteen, 1200x800; `/trackers/` and `/trackers/2026/` share one), which are screenshots of the pages.
 
 **`trackers-drafts/` must never be committed.** It's ignored through `.git/info/exclude`, exists
 only on this Mac, and holds the originals with friends' names, climb notes, gym cost and the raw
@@ -223,7 +223,7 @@ the default is that they don't.
 - **On the year page the calendar is the main graph and the sports are small pieces of it** (Ben: "graph overload", equal importance felt wrong). `subs()` in `sports.py` draws one per sport: the calendar's color, days of 365,
   hours each week with a labeled axis. Each has its own scale (Ben asked: on a shared one biking and lifting were too small to read). They double as the calendar's key, and pointing at one shows only its days. Don't bring back the full-width sport rows. The weekly pitches-by-grade chart moved to the Climbing page ("Pitches by week"), in his spreadsheet's order.
 - **A click leads to that very thing** (Ben, Dec 26 2026): every piece of every graph on the year page opens its item on its own page, by an address like `running/#2026-07-27`, `flights/#2026-10-22-DEN-EWR`, `concerts/#n79`. `_tools/go.js` does the clicking and the pointing out, `log.js` and `climbing.js` open a day. A new graph needs `data-go` on its pieces. Every day on the calendar opens a small menu of its sports, even with only one, and pointing at a day shows the same thing (Ben). Other sports have no page, so they're dimmed there.
-- **A graph on the year page is also on its own page** (Ben): hours each week on the sport pages (Lifting's own graph already is that), the concert photos, the albums each month (in place of Album of the month in 2026; other years keep that), and the hops with the plane, which are the 2026 view of Flights. The older map there shows only for other years and All.
+- **A graph on the year page is also on its own page** (Ben): hours each week on the sport pages (Lifting's own graph already is that), the concert photos, the albums each month (2023 on, in place of Album of the month; older years keep that), and the hops with the plane, which are the 2026 view of Flights. The older map there shows only for other years and All.
 - Titles are all "<thing> log": Music log, Movie log, Concert log (Ben). The Music page's words aren't in first person (Ben).
 - **Concerts**: Night by night is small cards, the artist's photo and the venue's drawing (Ben: it dragged on, and he wants the artists there). Every act needs a photo or `sports.py` stops. Every show since 2017 is on for every year, blue circles for concerts, rust squares for festival days.
 - **Backpacking** is the word, not nights out or overnight trip (Ben).
@@ -240,7 +240,7 @@ the default is that they don't.
 - **Venue drawings** (Ben's idea) sit under each 2026 concert on the year page and the Concerts page: `_tools/venues.json`, one 80x60 SVG per venue, each in its own color. Ben found the first straight-edged black ones too rigid and asked for playful: keep the walls bent, the corners soft and the sign letters bouncing. All 44 venues have one, and a new one without stops `sports.py`. Drawn from written descriptions: East End Studios, Mission Ballroom and
   Kentucky Exposition Center (drawn as the festival's two stages) are the least certain. The other least certain ones are Visulite, The Ritz, Music Box, Belly Up, Larimer Lounge, Recess, Prospect Park, Xfinity Center and Wells Fargo Center.
 - **Elevation gain** is beside Hours on the year page (Ben asked for the old graph back), with one key for both. Feet for hikes, runs and rides come from their pages; `_tools/feet_2026.json` has outdoor climbing by day. It stops if the total is off from the Activities page.
-- **Albums on the Music page** (Ben thinks in albums as well as artists, and gave a free hand; he'll say which sections stay): Albums I played most, Album of the month (of the year on All) for every year. Song after song, What a concert does and New to me were taken out (Ben, Dec 26 2026); don't bring them back. Totals are `_tools/music_albums.json`, made by `music_data.py`,
+- **Albums on the Music page** (Ben thinks in albums as well as artists, and gave a free hand; he'll say which sections stay): Albums I played most, Album of the month (of the year on All) for the years before 2023. Song after song, What a concert does and New to me were taken out (Ben, Dec 26 2026); don't bring them back. Totals are `_tools/music_albums.json`, made by `music_data.py`,
   where the rules are written down: editions counted together (`SAME` lists the ones with a different name, like Portal and Portal (The Otherside)), singles left out. Covers are 400px in `images/trackers/albums/`, from Spotify: MusicBrainz artist ID -> Spotify artist page -> album -> oembed, matched on the album title. A missing cover stops `sports.py`, except the `NOCOVER` ones that aren't on Spotify, which get a grey square.
 - When each one took over has each artist's total plays under the name, not the biggest week (Ben, Dec 26 2026).
 - On the Music page the first two sections are small on purpose (Ben: "it's just all too big"): 11 artists in two rows with the first one double size, 8 albums in one row. The artists should fit on a laptop screen without scrolling.
@@ -256,8 +256,12 @@ the default is that they don't.
 - **There is no Activities page any more** (Ben, Dec 26 2026: the main page covers it). `publish.py` still writes one; `sports.py` keeps its data as `_tools/activities.js`, which every other page is checked against, and deletes the rest. Notes that say "the Activities page" mean that file.
   "Activities" in the bar goes to that heading on the main page. The old page is in git at `trackers/2026/activities/` before that date. Hours by sport exist only for 2026
 - **`/trackers/` is the latest year's page itself**, not an index of years (Ben asked for that). It has
-  the same content as `/trackers/2026/`. A new year is a new folder; once there are two, add links
-  between years to the bar. `publish.py` has 2026 written into it.
+  the same content as `/trackers/2026/`. `publish.py` has 2026 written into it.
+- **2023, 2024 and 2025 have the same page** (Ben, Dec 26 2026: 2026 stays the default, with every section kept): `trackers/2023/` to `trackers/2025/`, built by `yearpage()` at the end of `sports.py`, with links beside the title. The chosen year is the big calendar and the other three sit beside it.
+  They stop at 2023 because the sports before it are patchy. No Books row, no Biking graph in 2023 (all e-bike), and no climbing feet in 2023 and 2024 (never recorded; the line says "without climbing"). Everything links to that year on the item's own page: `concerts/#2024`, a film as `#bottoms@2024`, an album as `#2024.jun.<album>`.
+  Hours are worked out the way 2026's are, except for what is in `_tools/minutes_past.json` (made once, by hand): climbing outside is that day's total from Apple Health less its other sports, and 25 ski days that never reached Strava are their recorded length times 0.65, the usual share of moving time. Sep 24 2024 and June 9 2025 (climbing) have no time.
+  Trips and colors are in `_tools/trips_past.json`, by each trip's first flight, since those dates are months. The albums are `rows` in `music_albums.json`, and are on the Music page too for those years, in place of Album of the month.
+  May 15 2024 was one short backcountry run: Other on the calendar, not a ski day.
 - **The year page's Concerts row is artist photos in order, grouped by month** (Ben: dots on a timeline looked silly with so few shows). `gigs()` in `sports.py`. Photos come from the Music page, or from `images/trackers/artists/` for artists that page doesn't have,
   named like `chris-stapleton.webp`; a 2026 show with no photo stops the script. In a cloud session, `i.scdn.co/image/<id>` serves the image the oembed link names. No row under Entertainment lines up with the months, so there are no shared month labels.
 - The year page's poster strip copies the one that opens the Movies page: even slices in watch order,
@@ -707,7 +711,7 @@ s = open('style.css').read(); print('css braces balanced:', s.count('{') == s.co
 ```
 
 Expected now: `total: 399 favorites: 65 with xl: 77`, `ordering ok: 398`, hero pool 16,
-`orphan webp: 8`, 50 collections. The link-preview check below should report 67 pages (53 + 14 tracker pages).
+`orphan webp: 8`, 50 collections. The link-preview check below should report 70 pages (53 + 17 tracker pages).
 
 ### Link-preview check
 Separate, because a broken `og:image` is invisible until someone shares the link. Catches a
@@ -718,7 +722,7 @@ cd /Users/bensauberman/Desktop/bens_files/photography-portfolio && python3 -c "
 import re, glob
 from PIL import Image
 bad = []
-pages = sorted([p for p in glob.glob('*/index.html') if not p.startswith('trackers-drafts')] + glob.glob('trackers/2026/**/index.html', recursive=True)) + ['index.html']
+pages = sorted([p for p in glob.glob('*/index.html') if not p.startswith('trackers-drafts')] + glob.glob('trackers/20*/**/index.html', recursive=True)) + ['index.html']
 for path in pages:
     s = open(path).read()
     img = re.search(r'og:image\" content=\"https://bensauberman\.com/([^\"]+)\"', s)
@@ -805,7 +809,7 @@ which once would have cut "Ice & Island Lakes" in half.
 ### OG images must be JPEG, one per route
 **iMessage and other preview fetchers will not render a WebP `og:image`** — the link
 appears with no picture at all. Every route therefore points at a committed JPEG:
-`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB, plus thirteen
+`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB, plus sixteen
 `images/og-trackers*.jpg` for the tracker pages.
 The root page (bensauberman.com) and `/all` reuse `images/og-laguna-de-los-tres.jpg` — Ben chose it as the
 site's preview in Dec 2026 — so they have no file of their own.

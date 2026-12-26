@@ -19,7 +19,7 @@ function albums(y){
   var pic=function(k){return ALBUMS.none.indexOf(k)>=0?'<span class="noc"></span>':'<img src="../../../images/trackers/albums/'+k+'.webp" alt="'+E(N[k][0])+' by '+E(N[k][1])+'" width="400" height="400" loading="lazy">'},tip=function(k,t){return ' data-h="'+E(N[k][0])+'|'+E(N[k][1])+'|'+t+'"'};
   if(!d||!d.top.length)return '';
   return '<section><h2>Most played albums</h2><p class="sub">By songs played. Singles aren’t counted.</p><div class="al">'+d.top.map(function(t){return '<figure'+tip(t[0],many(t[1],'play')+(all?'':' in '+y))+'>'+pic(t[0])+'<figcaption><b>'+E(N[t[0]][0])+'</b><span>'+E(N[t[0]][1])+'</span><span>'+many(t[1],'play')+'</span></figcaption></figure>'}).join('')+'</div></section>'+
-  (y==='2015'||y==='2026'?'':'<section><h2>'+(all?'Album of the year':'Album of the month')+'</h2><p class="sub">The most played each '+(all?'year':'month')+'.</p><div class="am">'+d.by.map(function(t,i){if(!t)return '';return '<figure'+tip(t[0],many(t[1],'play')+' in '+(all?2015+i:M[i]+' '+y))+'><h3>'+(all?2015+i:M[i].slice(0,3))+'</h3>'+pic(t[0])+'<figcaption><b>'+E(N[t[0]][0])+'</b><span>'+E(N[t[0]][1])+'</span></figcaption></figure>'}).join('')+'</div></section>');
+  (y==='2015'||y==='2026'||COV[y]?'':'<section><h2>'+(all?'Album of the year':'Album of the month')+'</h2><p class="sub">The most played each '+(all?'year':'month')+'.</p><div class="am">'+d.by.map(function(t,i){if(!t)return '';return '<figure'+tip(t[0],many(t[1],'play')+' in '+(all?2015+i:M[i]+' '+y))+'><h3>'+(all?2015+i:M[i].slice(0,3))+'</h3>'+pic(t[0])+'<figcaption><b>'+E(N[t[0]][0])+'</b><span>'+E(N[t[0]][1])+'</span></figcaption></figure>'}).join('')+'</div></section>');
 }
 function draw(y){
   var d=YEARS[y],all=y==='all',L=all?Array.from({length:12},function(_,i){return 2015+i}):'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),saw=d.over.some(function(o){return (SAW[o[1]]||[]).some(function(t){return all||t.slice(0,4)===y})});
@@ -28,10 +28,14 @@ function draw(y){
   (y==='2015'?'':'<section><h2>When each one took over</h2><p class="sub">Plays per '+(all?'year':'week')+'. Each artist is drawn to their own scale, so compare the shape and not the height.</p><div class="key"><span><i class="k1"></i>Biggest '+(all?'year':'week')+'</span>'+(saw?'<span><i class="k2"></i>Seen live</span>':'')+'</div><div class="ax" aria-hidden="true">'+L.map(function(m){return '<span>'+m+'</span>'}).join('')+'</div>'+d.over.map(function(o){return over(y,o)}).join('')+'</section>')+
   '<section><h2>On repeat</h2><ol class="sg">'+d.songs.map(function(s){return '<li data-h="'+E(s[0])+'|'+E(s[1])+'|'+many(s[3],'play')+(all?'':' in '+y)+'">'+img(s[1],s[2])+'<div><b>'+E(s[0])+'</b><span>'+E(s[1])+'</span></div><div class="bar"><i style="width:'+(s[3]/d.songs[0][3]*100).toFixed(1)+'%"></i></div><em>'+n(s[3])+'</em></li>'}).join('')+'</ol></section>';
 }
+var COV={};[].forEach.call(document.querySelectorAll('.cov'),function(c){COV[c.dataset.v]=c;c.hidden=false;c.remove()});      // the ten most played albums each month, from the year pages
 $('y2026').firstElementChild.insertAdjacentHTML('afterend',albums('2026'));
 document.querySelectorAll('[data-year]').forEach(function(b){b.onclick=function(){
-  var y=b.dataset.year,now=y==='2026';if(now){$('lede').textContent=lede;$('years').innerHTML=''}else draw(y);
+  var y=b.dataset.year,now=y==='2026';if(now){$('lede').textContent=lede;$('years').innerHTML=''}else{draw(y);if(COV[y])$('years').children[1].after(COV[y])}
   $('y2026').hidden=!now;$('allyears').hidden=y!=='all';
   document.querySelectorAll('[data-year]').forEach(function(c){c.setAttribute('aria-pressed',c===b)});
 }});
+// an address like #2024.jun.<album> opens that year; go.js then points at the album
+function land(){var m=/^#(20\d\d)\./.exec(location.hash),b=m&&document.querySelector('[data-year="'+m[1]+'"]');if(b&&b.getAttribute('aria-pressed')!=='true')b.click()}
+land();addEventListener('hashchange',land);
 })();

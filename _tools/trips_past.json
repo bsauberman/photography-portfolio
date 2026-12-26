@@ -1,0 +1,108 @@
+{
+ "2023": [
+  {
+   "at": 0,
+   "name": "New Jersey",
+   "color": "#dd5792"
+  },
+  {
+   "at": 1,
+   "name": "New Jersey",
+   "color": "#dd5792"
+  },
+  {
+   "at": 3,
+   "name": "New Jersey",
+   "color": "#dd5792"
+  },
+  {
+   "at": 5,
+   "name": "New Jersey",
+   "color": "#dd5792"
+  },
+  {
+   "at": 7,
+   "name": "New Jersey",
+   "color": "#dd5792"
+  },
+  {
+   "at": 9,
+   "name": "New Jersey",
+   "color": "#dd5792"
+  }
+ ],
+ "2024": [
+  {
+   "at": 0,
+   "name": "New York",
+   "color": "#d8483b"
+  },
+  {
+   "at": 2,
+   "name": "Mexico City",
+   "color": "#4a9a50"
+  },
+  {
+   "at": 4,
+   "name": "New Jersey",
+   "color": "#dd5792"
+  },
+  {
+   "at": 5,
+   "name": "California",
+   "color": "#e58a25"
+  },
+  {
+   "at": 6,
+   "name": "Las Vegas",
+   "color": "#b07a35"
+  },
+  {
+   "at": 8,
+   "name": "Paris and Switzerland",
+   "color": "#c03a63"
+  },
+  {
+   "at": 12,
+   "name": "Arizona",
+   "color": "#3a9fcf"
+  }
+ ],
+ "2025": [
+  {
+   "at": 0,
+   "name": "New York",
+   "color": "#d8483b"
+  },
+  {
+   "at": 2,
+   "name": "Nevada",
+   "color": "#b07a35"
+  },
+  {
+   "at": 6,
+   "name": "New Jersey",
+   "color": "#dd5792"
+  },
+  {
+   "at": 8,
+   "name": "California",
+   "color": "#e58a25"
+  },
+  {
+   "at": 11,
+   "name": "New Jersey",
+   "color": "#dd5792"
+  },
+  {
+   "at": 13,
+   "name": "Banff",
+   "color": "#4a7fd0"
+  },
+  {
+   "at": 15,
+   "name": "Europe",
+   "color": "#1f9d94"
+  }
+ ]
+}
