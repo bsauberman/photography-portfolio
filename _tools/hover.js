@@ -30,7 +30,7 @@
     var g=e.target,s=g.closest&&g.closest('svg[data-prof]');
     if(s){cur=s;return profile(s,e.clientX)}
     var p=g.closest&&g.closest('[data-h],[title],.bars [data-i],svg :has(>title)');
-    if(!p||p.closest('.subs svg path'))return off();
+    if(!p||p.closest('.subs svg path')||p.matches('.cal i[data-l]')&&window.pointOut)return off();      // go.js shows a day on the calendar
     if(p!==cur){var L=say(p);if(!L)return off();cur=p;t.lines=L}
     var b=p.getBoundingClientRect(),far=b.height>240||p.tagName==='path';
     show(t.lines,b.width>60?e.clientX:b.left+b.width/2,far?e.clientY-6:b.top,far?e.clientY+14:b.bottom);

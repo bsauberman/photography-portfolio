@@ -19,24 +19,29 @@
   // the calendars, the two running totals and the map of flights on the year page aren't inside a link
   var first=one('a.sub:not(.own)'),base=first&&first.getAttribute('href').replace(/climbing\/.*/,''),sport=['climbing','hiking','running','skiing','biking','lifting'];
   function off(e,u){if(e.metaKey||e.ctrlKey||e.button===1)open(u);else location.href=u}
-  // a day on the calendar: a small menu of its sports, even if there's only one (Ben)
+  // a day on the calendar: a small menu of its sports, even if there's only one (Ben). Pointing at the day shows the same thing, and a click keeps it open
   var menu=null;
   function shut(){if(menu){menu.of.classList.remove('on');menu.remove();menu=null;document.body.classList.remove('picking')}}
-  function pick(c){
+  function pick(c,peek){
     var w=c.dataset.w.split('|'),el=function(p,t,x){var q=p.appendChild(document.createElement(t));if(x)q.textContent=x;return q},b=c.getBoundingClientRect();
-    menu=document.createElement('div');menu.className='pick';menu.of=c;el(menu,'p',c.dataset.h.split('|')[0]);
+    menu=document.createElement('div');menu.className=peek?'pick peek':'pick';menu.of=c;menu.peek=!!peek;el(menu,'p',c.dataset.h.split('|')[0]);
     c.dataset.s.split('').forEach(function(s,i){
       var k=one('.ck [data-s="'+s+'"]'),r=el(menu,c.dataset.g[i]==='-'?'div':'a');if(r.tagName==='A')r.href=base+sport[s]+'/#'+c.dataset.d;
       el(r,'i').style.background='var('+k.dataset.c+')';var t=el(r,'span');el(t,'b',k.textContent);w.forEach(function(x,j){if(c.dataset.l[j]===s)el(t,'span',x)})});
     document.body.appendChild(menu);document.body.classList.add('picking');c.classList.add('on');
-    var W=document.documentElement.clientWidth,h=menu.offsetHeight,up=b.bottom+h+10>innerHeight&&b.top-h-10>0;
+    var W=document.documentElement.clientWidth,h=menu.offsetHeight,up=b.top-h-10>0;
     menu.style.left=Math.max(8,Math.min(W-menu.offsetWidth-8,b.left+b.width/2-menu.offsetWidth/2))+'px';menu.style.top=(up?b.top-h-7:b.bottom+7)+scrollY+'px'}
   document.addEventListener('keydown',function(e){if(e.key==='Escape')shut()});addEventListener('resize',shut);
+  function unpeek(){if(menu&&menu.peek)shut()}
+  document.addEventListener('pointerover',function(e){
+    if(!base||menu&&!menu.peek||e.pointerType==='touch')return;var c=e.target.closest&&e.target.closest('.cal i[data-l]');
+    if(!c)unpeek();else if(!menu||menu.of!==c){shut();pick(c,true)}});
+  document.documentElement.addEventListener('pointerleave',unpeek);addEventListener('scroll',unpeek,{passive:true,capture:true});
   function click(e){
     if(!base||e.button>1)return;
     var c=e.target.closest('.cal i[data-g]'),h=e.target.closest('.hc svg'),f=e.target.closest('.fly svg');
     if(menu&&menu.contains(e.target)){if(e.target.closest('a')&&!e.metaKey&&!e.ctrlKey&&!e.button)shut();return}
-    var was=menu&&menu.of;shut();
+    var was=menu&&!menu.peek&&menu.of;shut();
     if(c){if(was!==c)pick(c)}
     if(h){                                                   // the last day of that sport in or before that week
       var p=document.elementsFromPoint(e.clientX,e.clientY).filter(function(x){return x.dataset&&x.dataset.s})[0],r=e.target.closest('[data-end]');if(!p||!sport[p.dataset.s])return;
