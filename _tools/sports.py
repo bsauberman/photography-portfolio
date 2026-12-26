@@ -1327,7 +1327,10 @@ for f in AFTER: shutil.copy(os.path.join(ROOT, 'images/trackers/posters', f['s']
 def st_(r): return '★' * int(r) + '½' * (r % 1 > 0)
 def runs(m): return '%d h %d min' % divmod(m, 60) if m >= 60 else '%d min' % m
 once = lambda L: list({f['s']: f for f in L}.values())  # a film seen twice counts once
-def film(f): return H('%s (%d)' % (f['t'], f['y']), 'Watched ' + nice(f['d']) + ', ' + f['d'][:4], st_(f['r']) + (', Letterboxd says %.1f' % f['a'] if f.get('a') else ''), runs(f['m']) + (', directed by ' + ' and '.join(f['dir']) if f.get('dir') else ''))
+def saw(f):                                             # where he watched it, 2026 only (Ben asked; who with stays out)
+    if not f.get('w'): return ''
+    return {'h': 'at home', 't': 'in a theater', 'p': 'on a plane', 'x': 'in 70mm IMAX', 'i': 'in IMAX'}.get(f['w']) or {'Cruise': 'on a cruise ship', 'Banff AirBNB': 'at an Airbnb in Banff', 'Moab Tent': 'in a tent in Moab', None: 'at someone else’s home'}[f.get('o')]
+def film(f): return H('%s (%d)' % (f['t'], f['y']), 'Watched ' + nice(f['d']) + ', ' + f['d'][:4] + (', ' + saw(f) if saw(f) else ''), st_(f['r']) + (', Letterboxd says %.1f' % f['a'] if f.get('a') else ''), runs(f['m']) + (', directed by ' + ' and '.join(f['dir']) if f.get('dir') else ''))
 def poster(f, cls=''): return '<span class="po%s%s"%s><img src="%s" alt="%s" loading="lazy" width="300" height="450"></span>' % (cls, ' fv' if f['r'] == 5 else '', film(f), f['src'], html.escape(f['t']))
 def filmtot(v):
     L = inview(FILMS, v); n = len(once(L)); R = [f for f in L if f.get('a')]; big = max(L, key=lambda f: f['m']); h = sum(f['m'] for f in L) / 60; before = str(int(v) - 1) if v != 'all' else ''
@@ -1336,7 +1339,7 @@ def filmtot(v):
                 ('Longest', '%d<small class="u"> h </small>%d<small class="u"> min</small>' % divmod(big['m'], 60), html.escape(big['t']))])
 def strip_(L):
     on = next((f for f in L if f['s'] == 'the-odyssey-2026'), None) if L[0]['d'][:4] == '2026' else None; on = on or max(L, key=lambda f: f['r'])
-    return '<div class="slits">%s</div><p class="cap" aria-hidden="true"></p>' % ''.join('<i%s data-t="%s" data-d="%s" data-r="%s" style="background-image:url(%s)"></i>' % (' class="on"' if f is on else '', html.escape(f['t']), nice(f['d']), st_(f['r']), f['src']) for f in L)
+    return '<div class="slits">%s</div><p class="cap" aria-hidden="true"></p>' % ''.join('<i%s data-t="%s" data-d="%s" data-r="%s" style="background-image:url(%s)"></i>' % (' class="on"' if f is on else '', html.escape(f['t']), nice(f['d']) + (', ' + saw(f) if saw(f) else ''), st_(f['r']), f['src']) for f in L)
 def every(v):
     if v == 'all': return '<h2>Every film</h2><div class="fy">%s</div>' % ''.join('<div><h3>%s <small>%d films</small></h3>%s</div>' % (y, len(once(inview(FILMS, y))), strip_(inview(FILMS, y))) for y in VIEWS[:0:-1])
     return strip_(inview(FILMS, v))
