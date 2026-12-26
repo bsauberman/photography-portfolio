@@ -27,8 +27,10 @@ now = R[-1][0].year; M = {a for t, a, _ in R if t.year == now}
 # A sitting is SIX or more different songs from one album in a row, with nothing else between them and no gap over an hour.
 FOUR, SIX, GAP = 4, 6, 3600
 JOINT = {'9 months & 50 hours': 'Fred again..'}      # one record, but Last.fm files each song under whoever is named first
-ed = lambda t: re.sub(r'\s*[(\[][^)\]]*(?:deluxe|expanded|remaster|bonus|anniversary)[^)\]]*[)\]]', '', t, flags=re.I).strip() or t
-P = sorted((int(r['uts']), JOINT.get(r['album'], r['artist']), ed(r['album']), r['track']) for r in csv.DictReader(open(sys.argv[1], encoding='utf-8')))
+SAME = {'9 months and 50 hours': '9 months & 50 hours', 'Portal (The Otherside)': 'Portal', 'The Great Divide: The Last of the Bugs': 'The Great Divide', 'PRATTS & PAIN (It Ain\'t Over Til It Ends Edition)': 'Pratts & Pain',
+        'OK Computer OKNOTOK 1997 2017': 'OK Computer', 'Pure Heroine (Extended)': 'Pure Heroine', 'Dream Your Life Away - Deluxe Edition': 'Dream Your Life Away'}      # later editions with a name of their own, checked by their songs
+ed = lambda t: re.sub(r'\s*[(\[][^)\]]*(?:deluxe|expanded|remaster|bonus|anniversary|special edition|extended edition)[^)\]]*[)\]]', '', SAME.get(t, t), flags=re.I).strip() or t
+P = sorted((int(r['uts']), JOINT.get(ed(r['album']), r['artist']), ed(r['album']), r['track']) for r in csv.DictReader(open(sys.argv[1], encoding='utf-8')))
 has = C.defaultdict(set)
 for _, a, t, k in P: has[a, t].add(k)
 real = {k for k, v in has.items() if k[1] and len(v) >= FOUR}
@@ -50,11 +52,11 @@ def albums(y):
     return dict(top=[[aid(k), n] for k, n in sorted(c.items(), key=lambda x: (-x[1], x[0]))[:8]], by=[[aid(top(T[m])[0]), top(T[m])[1]] if T[m] else None for m in range(12)],
                 sat=[len(s), round(100 * sum(x[2] for x in s) / len(L))], full=[[aid(k), n] for k, n in sorted(C.Counter(x[1] for x in s).items(), key=lambda x: (-x[1], x[0]))[:8]])
 al = {str(y): albums(y) for y in range(2015, now + 1)}; al['all'] = albums(None)
-# The year page's Music row: each month's three most played albums, repeats and all
+# The year page's Music row: each month's ten most played albums, repeats and all
 c, T = C.Counter(), [C.Counter() for _ in range(12)]
 for u, a, t, _ in P:
     d = dt.datetime.fromtimestamp(u, Z)
     if d.year == now and (a, t) in real: c[a, t] += 1; T[d.month - 1][a, t] += 1
-row = dict(year=now, plays=sum(r[0].year == now for r in R), artists=len(M), months=[[[aid(k), n, c[k]] for k, n in sorted(q.items(), key=lambda x: (-x[1], x[0]))[:3]] for q in T])
+row = dict(year=now, plays=sum(r[0].year == now for r in R), artists=len(M), by=[sum(r[0].year == now and r[0].month == m for r in R) for m in range(1, 13)], through=str(R[-1][0].date()), months=[[[aid(k), n, c[k]] for k, n in sorted(q.items(), key=lambda x: (-x[1], x[0]))[:10]] for q in T])
 json.dump(dict(names=A, years=al, row=row), open(os.path.join(HERE, 'music_albums.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(A), 'covers needed in images/trackers/albums/', {k: v['sat'] for k, v in al.items()})

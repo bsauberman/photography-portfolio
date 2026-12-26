@@ -1,0 +1,14 @@
+[
+  {"date": "2026-01-09", "name": "Miami"},
+  {"date": "2026-01-29", "name": "New York"},
+  {"date": "2026-02-13", "name": "Banff"},
+  {"date": "2026-05-15", "name": "California", "photo": "h1-surf"},
+  {"date": "2026-05-21", "name": "New York", "photo": "ny-skyscraper"},
+  {"date": "2026-06-26", "name": "Squamish", "photo": "sq-1721"},
+  {"date": "2026-08-09", "name": "Slovenia", "photo": "bl-island"},
+  {"date": "2026-09-25", "name": "Louisville"},
+  {"date": "2026-10-22", "name": "New Jersey", "photo": "mb-hemlock-falls"},
+  {"date": "2026-10-30", "name": "South Korea", "photo": "bs-gamcheon"},
+  {"date": "2026-11-18", "name": "Argentina", "photo": "lt-alpenglow"},
+  {"date": "2026-12-18", "name": "New Jersey"}
+]
