@@ -244,11 +244,12 @@ BALL = {                                            # each sport's ball, 20x20 (
     'Basketball': '<circle cx="10" cy="10" r="8.4"/><path d="M1.6 10h16.8M10 1.6v16.8M4.2 4c3.4 3.2 3.4 8.8 0 12M15.8 4c-3.4 3.2-3.4 8.8 0 12"/>',
     'Soccer': '<circle cx="10" cy="10" r="8.4"/><path d="M10 6.4l3.5 2.5-1.3 4.1H7.8L6.5 8.9zM10 6.4V1.8M13.5 8.9l4.5-1.4M12.2 13l2.8 3.7M7.8 13L5 16.7M6.5 8.9L2 7.5"/>',
     'Hockey': '<path d="M2 8v4.6c0 1.5 3.6 2.7 8 2.7s8-1.2 8-2.7V8"/><ellipse cx="10" cy="7.6" rx="8" ry="2.9"/>'}
+def stadium(x): p = x['place'].split(', ')[-1]; return x['venue'] + ', ' + {'New Jersey': 'NJ'}.get(p, p)      # with its state, or the country abroad (Ben)
 def ticket(x):                                       # a stub in the home team's colors with the score, then the date and stadium
     a, b = x['teams']; c = TEAMC[x['color'] if x['home'] is None else x['teams'][x['home']][1]]; d = dt.date.fromisoformat(x['date'])
     side = lambda t, o: '<span%s><em>%s</em><b>%d</b></span>' % (' class="lo"' if t[2] < o[2] else '', html.escape(t[1]), t[2])      # the team's name, not its code (Ben)
     say = '|'.join(['%s %d, %s %d' % (a[1], a[2], b[1], b[2]), '{0:%A}, {0:%B} {0.day}, {0.year}'.format(d), '%s, %s' % (x['venue'], x['place']), x['league'] + ('' if x['league'] == 'Friendly' else ' ' + x['sport'].lower())])
-    return '<div class="tk" data-go="%s" style="--a:%s;--b:%s" data-h="%s"><div>%s%s</div><p><strong>%s</strong><span class="sp"><svg viewBox="0 0 20 20" aria-hidden="true">%s</svg>%s</span><span>%s</span></p></div>' % ('%s-%s' % (x['date'], b[0]), *c, html.escape(say), side(a, b), side(b, a), '{0:%b} {0.day}'.format(d), BALL[x['sport']], 'College ' + x['sport'].lower() if x['league'] == 'College' else x['league'], html.escape(x['venue']))
+    return '<div class="tk" data-go="%s" style="--a:%s;--b:%s" data-h="%s"><div>%s%s</div><p><strong>%s</strong><span class="sp"><svg viewBox="0 0 20 20" aria-hidden="true">%s</svg>%s</span><span>%s</span></p></div>' % ('%s-%s' % (x['date'], b[0]), *c, html.escape(say), side(a, b), side(b, a), '{0:%b} {0.day}'.format(d), BALL[x['sport']], 'College ' + x['sport'].lower() if x['league'] == 'College' else x['league'], html.escape(stadium(x)))
 BOOKS = json.loads(rd(HERE, 'books_2026.json')); bookid = lambda x: os.path.basename(x['cover'])[:-5]
 AIR = json.loads(rd(HERE, 'flights.json'))
 FL = [dict(date=d, year=int(d[:4]), a=a, b=b, line=l, miles=m, hours=h) for d, a, b, l, m, h in AIR['flights']]
@@ -1041,7 +1042,7 @@ body = f"""{top('Game log')}
 {views(gametot, cls=' tot')}
 <section aria-label="Every game">
 {views(shelf)}</section>
-<div class="v" data-v="all" hidden><section><h2>Stadiums I went to most</h2>{often([x['venue'] for x in GM], 'stadium')}</section>
+<div class="v" data-v="all" hidden><section><h2>Stadiums I went to most</h2>{often([stadium(x) for x in GM], 'stadium')}</section>
 <section><h2>Teams I saw most</h2>{often([t[1] + (' football' if x['sport'] == 'Football' and x['league'] == 'College' else ' basketball' if x['league'] == 'College' and x['sport'] == 'Basketball' else '') for x in GM for t in x['teams']], 'team')}</section></div>
 <p class="note src">Each ticket has the home team’s colors. Stadiums go by their current names.</p>"""
 wr(page('games', 'Games', 'game', desc, body, '0', 'games'), T, '2026/games/index.html')
