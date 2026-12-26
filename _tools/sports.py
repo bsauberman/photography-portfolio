@@ -6,7 +6,7 @@ Run from anywhere, after trackers-drafts/_src/publish.py (which deletes and rewr
 Safe to run twice. Data: _tools/ski_2026.json, running_2026.json, hiking_2026.json and biking_2026.json (made from Strava recordings) plus the published
 trackers/2026/activities/data.js (Slopes totals, ski dates and mountains since 2023).
 """
-import datetime as dt, html, json, os, re
+import shutil, datetime as dt, html, json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = os.path.join(ROOT, 'trackers')
@@ -214,6 +214,7 @@ css = rd(T, 'assets/tracker.css').split('\n/* Activities and Content groups')[0]
 wr(css + '\n' + BAR_CSS + RESORT_CSS, T, 'assets/tracker.css')
 
 # ---------- Books and flights data ----------
+fmt = lambda n: format(int(n + .5), ',')
 nice = lambda d: '{0:%B} {0.day}'.format(dt.date.fromisoformat(d))
 BOOKS = json.loads(rd(HERE, 'books_2026.json'))
 AIR = json.loads(rd(HERE, 'flights.json'))
@@ -281,13 +282,13 @@ brects = svgrow(RIDES, lambda x: BKIND[x['kind']][1])
 bkey = '<div class="key">' + ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in BKIND.values()) + '</div>'
 
 # Lifting: one session a day, minutes from the running total of hours in the Activities data
-LKIND = {'only': ('Only lifting', '--pin6'), 'climb': ('Also climbed', '--climb'), 'other': ('Another sport', '--pin4')}
+LKIND = {'only': ('Only lifting', '--pin6'), 'other': ('Another sport that day too', '--pin4')}      # two colors, Ben's call
 LIFTS, was = [], 0
 what = {c['date']: c['what'].split(' · ') for c in D['calendar'] if c['year'] == '2026'}
 for i, h in enumerate(D['sport']['Lifting']):
     if h > was:
         d = str(dt.date(2026, 1, 1) + dt.timedelta(i)); rest = [w for w in what[d] if w != 'Lifting']
-        LIFTS.append(dict(date=d, min=round((h - was) * 60), kind='climb' if 'Climbing' in rest else 'other' if rest else 'only',
+        LIFTS.append(dict(date=d, min=round((h - was) * 60), kind='other' if rest else 'only',
                           also='Also ' + ' and '.join(rest).lower() if rest else 'Only lifting'))
     was = h
 assert [x['date'] for x in LIFTS] == [d for d, w in what.items() if 'Lifting' in w] and len(LIFTS) == cmp_['lift_days']['y2026']
@@ -316,10 +317,10 @@ def split(c, pin):                                      # one color, or a diagon
     L = ['var(%s)' % pin[k] for k in sports_(c)]
     return L[0] if len(L) == 1 else 'linear-gradient(135deg,%s)' % ','.join('%s %.4g%% %.4g%%' % (x, 100 * i / len(L), 100 * (i + 1) / len(L)) for i, x in enumerate(L))
 def tally(L): return {k: sum(k in sports_(c) for c in L) for k, _ in SPORTS}
-def calendar():
-    got = {c['date']: c for c in D['calendar'] if c['year'] == '2026'}; pin = dict(SPORTS); out = ''
-    first = dt.date(2026, 1, 1)
-    for n in range(365):
+def calendar(y=2026):
+    got = {c['date']: c for c in D['calendar'] if c['year'] == str(y)}; pin = dict(SPORTS); out = ''
+    first = dt.date(y, 1, 1)
+    for n in range((dt.date(y + 1, 1, 1) - first).days):
         d = first + dt.timedelta(n); c = got.get(str(d))
         out += '<i%s%s%s></i>' % (' style="grid-row:%d%s"' % (first.weekday() + 1, ';--c:' + split(c, pin) if c else '') if n == 0 else
                                 ' style="--c:%s"' % split(c, pin) if c else '', ' data-w="%s"' % c['date'] if c else '',
@@ -344,8 +345,39 @@ def subs(base):
             '<path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".35" vector-effect="non-scaling-stroke"/>%s%s</svg><div>%s</div></div></a>\n') % (
             base, k.lower(), i, pin[k], pin[k], k, n[k], say[k], top, '%g' % (top / 2), blocks([(week(x['date']), x['base'] / top, x['h'] / top, pin[k]) for x in L[k]]), hits(k), ''.join('<span>%s</span>' % m for m in 'JFMAMJJASOND'))
     return '<div class="subs">\n%s</div>\n<p class="nt">Bars are hours each week, and each sport has its own scale. Gray days in the calendar are everything else, %d of 365.</p><!--/subs-->\n' % (out, n['Other'])
-CAL_JS = '''<script>(function(){var c=document.querySelector('.cal'),k=[].slice.call(c.children);
-k.forEach(function(e,i){e.dataset.h=new Date(2026,0,1+i).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+'|'+(e.dataset.w||(i<LAST?'Rest day':'Not added yet'))});
+# Hours so far this year, stacked by sport, against the years before (the Activities page's first graph, drawn here without d3)
+def hours_chart(base):
+    R_, n = D['ridge'], len(D['sport']['Climbing']); H = D['headline'][0]; top = max(R_[-1]['y%d' % y] for y in (2023, 2024, 2025)); top = max(top, H['hours_2026']) * 1.04
+    X, Y = lambda i: '%.4g' % (i / 365 * 1200), lambda v: '%.4g' % (260 - v / top * 260)
+    days, under, out = list(range(0, n, 2)) + ([n - 1] if (n - 1) % 2 else []), [0] * n, ''
+    for k, c in SPORTS[:6][::-1] + SPORTS[6:]:
+        over = [a + b for a, b in zip(under, D['sport'][k])]
+        out += '<path fill="var(%s)" d="M%sZ"/>' % (c, 'L'.join(['%s %s' % (X(i + 1), Y(over[i])) for i in days] + ['%s %s' % (X(i + 1), Y(under[i])) for i in days[::-1]])); under = over
+    for y, dash in ((2023, '1 4'), (2024, '3 3'), (2025, '7 4')):
+        out += '<path fill="none" stroke="var(--s-text)" stroke-width="1.3" stroke-dasharray="%s" vector-effect="non-scaling-stroke" d="M%s"/>' % (dash, 'L'.join('%s %s' % (X(i + 1), Y(R_[i]['y%d' % y])) for i in list(range(0, 365, 4)) + [364]))
+    for w in range(52):
+        i = min(w * 7 + 6, 364) if w < 51 else 364; L = ['By ' + nice(R_[i]['date'])] + (['2026: %s hours' % fmt(under[i])] if i < n else ['2026: %s hours so far' % fmt(under[-1])] if w * 7 < n else []) + ['%d: %s hours' % (y, fmt(R_[i]['y%d' % y])) for y in (2025, 2024, 2023)]
+        out += '<rect x="%.2f" y="0" width="23.08" height="260" fill="none" pointer-events="all" data-h="%s"/>' % (w * 1200 / 52, '|'.join(L))
+    lines = ''.join('<b style="top:%.2f%%">%d h</b>' % (100 - v / top * 100, v) for v in (200, 400, 600))
+    return ('<a class="row main" href="%sactivities/"><header><h3>Hours</h3><p>%s hours so far, %s of the four years on record</p></header><div class="hc">%s<svg viewBox="0 0 1200 260" preserveAspectRatio="none" role="img" aria-label="Running total of hours in 2026 by sport, against 2023, 2024 and 2025">%s</svg></div>'
+            '<div class="key">%s%s</div></a>\n') % (base, fmt(H['hours_2026']), H['hours_rank'], lines, out, ''.join('<span><i style="background:var(%s)"></i>%s, %s h</span>' % (c, k, fmt(D['sport'][k][-1])) for k, c in SPORTS),
+            ''.join('<span><svg width="24" height="2" viewBox="0 0 24 2" aria-hidden="true"><path d="M0 1H24" stroke="currentColor" stroke-width="1.6" stroke-dasharray="%s"/></svg>%d, %s h</span>' % (d, y, fmt(H['hours_%d' % y])) for y, d in ((2025, '7 4'), (2024, '3 3'), (2023, '1 4'))))
+# The Music row: three artists a month, each in the month I played them most, so nobody appears twice. Taller for more plays.
+# Ben may want the old row back (one artist a month): set MUSIC_ROW to 'old', and it comes from music_row_old.html.
+MUSIC_ROW = 'peaks'
+def music_row(base, up):
+    if MUSIC_ROW == 'old': return rd(HERE, 'music_row_old.html').strip().replace('{base}', base)
+    P = json.loads(rd(HERE, 'music_peaks.json')); assert P['year'] == 2026; out = ''
+    for m, L in zip('January February March April May June July August September October November December'.split(), P['peaks']):
+        t = ''
+        for a, k, n, y in L[::-1]:
+            here = os.path.exists(os.path.join(T, '2026/music/artists', k + '.webp')); assert here or os.path.exists(os.path.join(ROOT, 'images/trackers/artists', k + '.webp')), ('no photo', k)
+            t += '<img src="%s" alt="%s" loading="lazy" style="--n:%.1f" data-h="%s">' % ((base + 'music/artists/' if here else up + 'images/trackers/artists/') + k + '.webp', html.escape(a), n ** .5, html.escape('%s|%d plays in %s, their biggest month|%s plays this year' % (a, n, m, fmt(y))))
+        out += '<div>%s<p><b>%s</b><span>%s</span></p></div>' % (t, m[:3], html.escape(L[0][0]))
+    return ('<a class="row" href="%smusic/"><header><h3>Music</h3><p>%s plays from %s artists. Here are 36 of them, each in the month I played them most</p></header><div class="pk">%s</div></a>' % (base, fmt(P['plays']), fmt(P['artists']), out))
+CAL_JS = '''<script>(function(){var c=document.querySelector('.cals'),k=[];
+c.querySelectorAll('.cal').forEach(function(l){var y=+l.dataset.y;[].forEach.call(l.children,function(e,i){k.push(e);
+e.dataset.h=new Date(y,0,1+i).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:y<2026?'numeric':undefined})+'|'+(e.dataset.w||(y<2026||i<LAST?'Rest day':'Not added yet'))})});
 document.querySelectorAll('.sub').forEach(function(a){function on(){k.forEach(function(i){var y=(i.dataset.s||'').indexOf(a.dataset.s)>=0;i.classList.toggle('off',!y);i.classList.toggle('one',y)});c.style.setProperty('--one','var('+a.dataset.c+')')}
 function off(){k.forEach(function(i){i.classList.remove('off','one')})}
 a.addEventListener('pointerenter',on);a.addEventListener('focus',on);a.addEventListener('pointerleave',off);a.addEventListener('blur',off)})})()</script>'''
@@ -367,6 +399,12 @@ YEAR_CSS = """
 .gigs img{display:block;width:100%;aspect-ratio:1/2;object-fit:cover}.gigs figcaption{margin-top:9px;padding-right:4px;font-size:12px;line-height:1.35;color:var(--s-dim)}.gigs b{display:block;font-weight:400;color:var(--s-text)}
 @media(max-width:860px){.gigs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 5px}.gigs>div,.gigs>div>div{display:contents}.gigs h4{display:none}.gigs img{aspect-ratio:3/4}.gigs figcaption{font-size:11px;overflow-wrap:break-word}}
 @media(max-width:860px){.subs{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.subs{grid-template-columns:1fr;gap:26px}}
+/* hours chart, earlier calendars, music by month */
+.hc{position:relative}.row .hc svg{height:clamp(170px,23vw,270px);border-bottom:1px solid var(--s-faint)}.hc b{position:absolute;left:0;font:400 11px/1 var(--font-body);color:var(--s-dim);transform:translateY(-50%)}.row .key svg{width:24px;height:2px;flex:none}
+.old{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px clamp(28px,4vw,56px);margin-top:30px}.old p{font-size:13px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline}.old b{font:300 24px/1.1 var(--font-display);color:var(--s-text)}.old .cal{gap:1px}.old{margin-bottom:52px}
+.pk{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:26px 4px;align-items:end;--u:clamp(4.6px,.62vw,7.4px)}.pk>div{display:flex;flex-direction:column;gap:3px;min-width:0}.pk img{display:block;width:100%;height:calc(var(--n)*var(--u));object-fit:cover;object-position:50% 28%}
+.pk p{height:62px;margin-top:7px;font-size:12px;line-height:1.3;overflow-wrap:break-word}.pk b{display:block;font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--s-faint)}
+@media(max-width:760px){.pk{grid-template-columns:repeat(6,minmax(0,1fr));--u:4.8px;gap:18px 3px}.pk p{font-size:11px;height:58px}.old{grid-template-columns:1fr}}
 .cal{position:relative}
 .cal i{aspect-ratio:1;background:var(--c,var(--s-soft))}.cal i.one{background:var(--one)}.cal i.off{background:var(--s-soft)}.cal i:hover{background:var(--s-text)}
 """
@@ -390,14 +428,16 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = re.sub(r'<a class="row" href="[^"]*(?:climbing|skiing|running|hiking|biking|lifting|books|flights)/">.*?</a>\n', '', s, flags=re.S)
     n, cells = calendar()
     cal = ('<a class="row main" href="%sactivities/"><header><h3>Calendar</h3><p>%d days with at least one activity</p></header>'
-           '<div class="cal" role="img" aria-label="Every day of 2026, colored by every sport I did that day">%s</div></a>\n' % (base, n, cells))
-    i = s.index('<h2 class="cat" id="content">'); s = s[:i] + cal + subs(base) + CAL_JS.replace('LAST', str(yday(D['headline'][0]['through']) + 1)) + '\n' + s[i:]
+           '<div class="cals"><div class="cal" data-y="2026" role="img" aria-label="Every day of 2026, colored by every sport I did that day">%s</div><div class="old">%s</div></div></a>\n' % (base, n, cells, ''.join(
+               '<div><p><b>%d</b>%d days</p><div class="cal" data-y="%d" role="img" aria-label="Every day of %d, colored the same way">%s</div></div>' % (y, k, y, y, c) for y in (2025, 2024, 2023) for k, c in [calendar(y)])))
+    i = s.index('<h2 class="cat" id="content">'); s = s[:i] + hours_chart(base) + cal + subs(base) + CAL_JS.replace('LAST', str(yday(D['headline'][0]['through']) + 1)) + '\n' + s[i:]
     F26 = [x for x in FL if x['year'] == 2026]; weekly(F26, 'miles')
     end = ('<a class="row" href="%sbooks/"><header><h3>Books</h3><p>%d books</p></header><div class="bk">%s</div></a>\n'
            % (base, len(BOOKS), ''.join('<div><img src="%s%s" alt="" width="480" height="725" loading="lazy" data-h="%s"><p><b>%s</b><span>%s</span>%s</p></div>' % (up, x['cover'], 'Finished ' + (nice(x['date']) if len(x['date']) == 10 else '{0:%B}'.format(dt.date.fromisoformat(x['date'] + '-01'))), html.escape(x['title']), html.escape(x['author']), stars(x['stars'])) for x in BOOKS)))
     end += ('<a class="row" href="%sflights/"><header><h3>Flights</h3><p>%d flights, %s miles</p></header>'
             '<svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".25" vector-effect="non-scaling-stroke"/>%s</svg><div class="key">%s</div></a>\n'
             % (base, len(F26), format(sum(x['miles'] for x in F26), ','), svgrow(F26, lambda x: fkind(x)[1]) + hits('Flights'), ''.join('<span><i style="background:var(%s)"></i>%s</span>' % (c, n) for n, c in FKIND.values())))
+    s, n = re.subn(r'<a class="row" href="[^"]*music/">.*?</a>', lambda m: music_row(base, up), s, flags=re.S); assert n == 1
     i = s.index('</main>')
     wr(s[:i] + end + s[i:], T, f)
 
@@ -434,7 +474,6 @@ def page(slug, name, what, desc, body, data=None, js=None):
 </html>
 '''
 
-fmt = lambda n: format(int(n + .5), ',')
 # Maps come from _tools/maps.py. An outing's map is named sport-date-n, n counting the outings of that sport that day.
 MAPS = {**json.loads(rd(HERE, 'maps_past.json')), **json.loads(rd(HERE, 'maps_2026.json'))}
 MAP = ('<div id="map"><img><svg viewBox="0 0 1080 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><p></p>'
@@ -740,11 +779,13 @@ wr(page('hiking', 'Hiking', 'hiking', desc, body, hjs, 'sport'), T, '2026/hiking
 print('hiking:', {y: '%d hikes, %.1f mi' % (len(inview(HIKED, y)), sum(x['miles'] for x in inview(HIKED, y))) for y in VIEWS[1:]})
 
 # ---------- Biking page ----------
-RODE = dated(PAST['ride'] + RIDES); use(2024, 2025, 2026)
+OLDER = [dict(x, kind='road', elev=None) for x in EARLY['ride']]      # Garmin and Apple Watch, plus the one Strava ride of 2022 that isn't marked e-bike. Ben says to count them all as regular rides
+RODE = dated(OLDER + PAST['ride'] + RIDES); use(2019, 2020, 2021, 2022, 2024, 2025, 2026)
 for k, pre in (('mountain', 'mtb'), ('gravel', 'gravel'), ('road', 'road')): check([x for x in RODE if x['kind'] == k], pre)
 def ridetot(v):
     L = inview(RODE, v); m, f, s = (sum(x[k] for x in L) for k in ('miles', 'ft', 'seconds'))
-    return tot([('Miles', fmt(m), 'Road, gravel and mountain' if any(x['kind'] == 'gravel' for x in L) else 'Road and mountain'), ('Rides', len(L), spots(L)), ('Feet climbed', fmt(f), 'Chairlifts not counted' if v == '2026' else '%s a ride on average' % fmt(f / len(L))),
+    return tot([('Miles', fmt(m), (lambda k: 'Road, gravel and mountain' if 'gravel' in k else 'Road and mountain' if 'mountain' in k else 'All on roads')({x['kind'] for x in L})), ('Rides', len(L), spots(L)),
+                ('Feet climbed', fmt(f), 'Chairlifts not counted' if v == '2026' else 'Not recorded before July 2021' if v in ('all', '2021') else '%s a ride on average' % fmt(f / len(L))) if f else ('Longest ride', '%.1f' % max(x['miles'] for x in L), 'Miles'),
                 ('Hours', fmt(s / 3600), '%.1f mph on average' % (m / s * 3600))])
 def kinds(v):
     out = ''
@@ -752,7 +793,7 @@ def kinds(v):
         L = [x for x in inview(RODE, v) if x['kind'] == k]
         if not L: continue
         m, h = sum(x['miles'] for x in L), sum(x['seconds'] for x in L) / 3600
-        rows = [('Rides', len(L)), ('Feet climbed', fmt(sum(x['ft'] for x in L))), ('Hours', '%.1f' % h), ('Average speed', '%.1f mph' % (m / h)), ('Longest', '%.1f mi' % max(x['miles'] for x in L))]
+        rows = [('Rides', len(L)), *([('Feet climbed', fmt(sum(x['ft'] for x in L)))] if any(x['ft'] for x in L) else []), ('Hours', '%.1f' % h), ('Average speed', '%.1f mph' % (m / h)), ('Longest', '%.1f mi' % max(x['miles'] for x in L))]
         out += '<div><p><i style="background:var(%s)"></i>%s</p><b>%.0f<small> mi</small></b><dl>%s</dl></div>' % (BKIND[k][1], BKIND[k][0], m, ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % r for r in rows))
     return out
 desc = '%d miles of road, gravel and mountain biking over %d rides in 2026.' % (round(bmiles), len(RIDES))
@@ -778,7 +819,7 @@ body = f'''{top('Bike log')}
   <p class="note">One block per ride, taller for more miles. Select one to see it above.</p>
 </section>
 
-<p class="note src">Rides come from Strava, and the first is from June 2024. E-bike rides aren’t counted.{CREDIT}Rides that start or end near home are cut short on the map.</p>'''
+<p class="note src">Rides come from Strava since June 2024, and mostly from an old Garmin and my Apple Watch before that, with no routes. 2023 was all e-bike, which isn’t counted here.{CREDIT}Rides that start or end near home are cut short on the map.</p>'''
 bjs = dump([outing(x, '%.1f mph  ·  %s' % (x['miles'] / x['seconds'] * 3600, BKIND[x['kind']][0]), g) for x, g in zip(RODE, mapped('ride', RODE, lambda x: BKIND[x['kind']][1]))])
 wr(page('biking', 'Biking', 'biking', desc, body, bjs, 'sport'), T, '2026/biking/index.html')
 print('biking:', {y: '%d rides, %.1f mi' % (len(inview(RODE, y)), sum(x['miles'] for x in inview(RODE, y))) for y in VIEWS[1:]})
@@ -788,7 +829,7 @@ lh = D['sport']['Lifting'][-1]
 LIFTED, past = list(LIFTS), {c['date']: c['what'].split(' · ') for c in D['calendar'] if c['year'] != '2026'}
 for x in EARLY['lift']:                                 # Apple Health: every session's minutes since July 2021
     rest = x['also'] if 'also' in x else [k for k in past[x['date']] if k != 'Lifting']
-    y = dict(date=x['date'], kind='climb' if 'Climbing' in rest else 'other' if rest else 'only', also='Also ' + ' and '.join(rest).lower() if rest else 'Only lifting')
+    y = dict(date=x['date'], kind='other' if rest else 'only', also='Also ' + ' and '.join(rest).lower() if rest else 'Only lifting')
     if x['min'] <= 180: y['min'] = x['min']             # longer than that, the watch was left running
     LIFTED.append(y)
 LIFTED = dated(LIFTED); use(2021, 2022, 2023, 2024, 2025, 2026)
@@ -808,7 +849,7 @@ body = f"""{top('Lift log')}
   {lchart}
   {slider('session', len(LIFTED))}
   {lkey}
-  <p class="note">One block per session, taller for longer. Colors show what else I did that day. Select one to read it above.</p>
+  <p class="note">One block per session, taller for longer. Select one to read it above.</p>
 </section>
 
 <p class="note src">Sessions come from Apple Health, then from Strava once that export ends. They record time only, so there are no exercises or weights. Two sessions in here have no length, because I left the watch running.</p>"""
@@ -1055,8 +1096,31 @@ if 'const paint' not in s:
                  ("s.appendChild(document.createTextNode(f));", "const c = dash.data('calendar').data, n = c.filter((r) => r.all.includes(f)).length;\n    s.appendChild(document.createTextNode(f + ' (' + n + ' of ' + (Date.UTC(2027, 0, 1) - Date.UTC(2023, 0, 1)) / 86400000 + ')'));")):
         assert s.count(a) == 1, a; s = s.replace(a, b)
     wr(s, T, 'assets/activities-draw.js')
+s = rd(T, 'assets/activities-draw.js')
+if 'const STACK' not in s:                               # color (Ben asked): 2026 stacked by sport in the first graph, and by the day's main sport in the monthly one
+    for a, b in (("  s.append('path').attr('d', area(r26)).style('fill', 'var(--ink)');\n", """  const STACK = ['Lifting', 'Biking', 'Skiing', 'Running', 'Hiking', 'Climbing', 'Other'], by = dash.data('sport').data, under = r26.map(() => 0);
+  for (const f of STACK) {
+    const p = r26.map((r, i) => ({day: r.day, a: under[i], b: (under[i] += by[f][i] || 0)}));
+    s.append('path').attr('d', d3.area().x((q) => x(q.day)).y0((q) => y(q.a)).y1((q) => y(q.b)).curve(d3.curveStepAfter)(p)).style('fill', YF.color(f));
+  }
+"""),
+                 ("  const order = ['2023', '2024', '2025', '2026'];\n  for (const yr of order) {", """  const order = ['2023', '2024', '2025', '2026'], main = {}, bw = Math.min(46, (width - m.l - m.r) / 12 * 0.62);
+  for (const c of dash.data('calendar').data) if (c.year === '2026') { const o = main[c.date.slice(5, 7)] = main[c.date.slice(5, 7)] || {}; o[c.family] = (o[c.family] || 0) + 1; }
+  for (const r of d.data) {
+    let at = 0;
+    for (const f of YF.fams) { const n = (main[r.month] || {})[f] || 0; if (n) s.append('rect').attr('x', x(r.month) - bw / 2).attr('width', bw).attr('y', y(at + n)).attr('height', y(at) - y(at + n)).style('fill', YF.color(f)); at += n; }
+  }
+  for (const yr of order.slice(0, 3)) {"""),
+                 ("range([m.l + 8, width - m.r])", "range([m.l + (width < 560 ? 14 : 30), width - m.r - (width < 560 ? 6 : 24)])"),
+                 ("const ends = order.map((yr) => ({yr: yr, y: y(lastRow", "const ends = order.slice(0, 3).map((yr) => ({yr: yr, y: y(lastRow"),
+                 ("order.slice().reverse().map((yr) => yr + ': ' + r['y' + yr] + ' days'));", "order.slice().reverse().map((yr) => yr + ': ' + r['y' + yr] + ' days').concat(YF.fams.filter((f) => (main[r.month] || {})[f]).map((f) => f + ' first on ' + main[r.month][f])));")):
+        assert s.count(a) == 1, (s.count(a), a); s = s.replace(a, b)
+    wr(s, T, 'assets/activities-draw.js')
+s = rd(T, '2026/activities/index.html')
+s = s.replace('Days with at least one activity of any kind, out of each month’s 28 to 31.', 'Days with at least one activity. 2026 is colored by each day’s main sport, and the lines are the years before.')
+wr(s, T, '2026/activities/index.html')
 c = rd(T, 'assets/activities.css').split('\n/* calendar labels')[0].rstrip('\n').replace('--c-climbing:var(--pin5)', '--c-climbing:var(--climb)')
-wr(c + '\n/* calendar labels (_tools/sports.py) */\n.yf .tip{max-width:320px}\n', T, 'assets/activities.css')
+wr(c + '\n/* calendar labels (_tools/sports.py) */\n.yf .tip{max-width:320px}\n#monthly-sec .key span:first-child{display:none}\n', T, 'assets/activities.css')
 
 # ---------- Every graph says more when pointed at (Ben's general rule). hover.js shows it; this fills in what to say ----------
 wr(rd(HERE, 'hover.js'), T, 'assets/hover.js')
@@ -1097,13 +1161,9 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s, n = re.subn(r'(<a class="row" href="[^"]*concerts/"><header>.*?</header>).*?</a>', lambda m: m[1] + gigs(up) + '</a>', s, flags=re.S); assert n == 1
     s = re.sub(r'(id="content">Content</h2>\n)<div class="mo".*?</div>\n', r'\1', s, flags=re.S)      # only the rows that line up with the months get them
     s = re.sub(r'<div class="mo in".*?</div>', '', s, flags=re.S)
-    for k in ('music', 'flights'):
+    for k in ('music', 'flights') if MUSIC_ROW == 'old' else ('flights',):      # the music row has its own months
         s, n = re.subn(r'(<a class="row" href="[^"]*%s/"><header>.*?</header>)' % k, lambda m: m[1] + '<div class="mo in" aria-hidden="true">%s</div>' % ''.join('<span>%s</span>' % m[:3] for m in MON), s, flags=re.S); assert n == 1
-    i = s.index('<div class="mt">'); j = s.index('</a>', i); at_ = [0]
-    def month(m):
-        a = at_[0]; at_[0] += int(m[1]); return '<div style="grid-column:span %s"%s><img src="%s" alt="%s"' % (m[1], H(' and '.join(MON[a:at_[0]]) if at_[0] - a < 3 else MON[a] + ' to ' + MON[at_[0] - 1], html.unescape(m[3]) + ', my most played'), m[2], m[3])
-    row_ = re.sub(r'<div style="grid-column:span (\d+)"(?: data-h="[^"]*")?><img src="([^"]*)" alt="([^"]*)"', month, s[i:j]); assert at_[0] == 12
-    wr(s[:i] + row_ + s[j:], T, f)
+    wr(s, T, f)
 # hours by sport
 s = rd(T, '2026/activities/index.html'); n_ = {k: sum(k in x['all'] for x in D['calendar'] if x['year'] == '2026') for _, k in hours}; all_ = sum(h for h, _ in hours)
 for h, k in hours:
@@ -1153,8 +1213,27 @@ if 'id="y2026"' not in s:
 s = re.sub(r'<script>const YEARS=.*?</script>\n<script[^>]*></script>\n', '', s, flags=re.S)
 s = s.replace('</body>', '<script>const YEARS=%s,SAW=%s,HAVE=%s;</script>\n<script src="../../../trackers/assets/music.js"></script>\n</body>' % tuple(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in (MY, {k: v for k, v in saw.items() if k in used}, has_)))
 wr(rd(HERE, 'music.js'), T, 'assets/music.js')
-c = rd(T, 'assets/music.css').split('\n/* switch */')[0].rstrip('\n'); wr(c + '\n/* switch */\n' + SWITCH_CSS + '[hidden]{display:none!important}.nopic{display:block;background:var(--s-line)}.wk .nopic{width:44px;height:44px}.sg .nopic{width:48px;height:48px}.wall .nopic,.new .nopic{aspect-ratio:1}@media(max-width:760px){.ax span{min-width:0;letter-spacing:.04em}.ax span:nth-child(even){overflow:hidden}}\n', T, 'assets/music.css')
+c = rd(T, 'assets/music.css').split('\n/* switch */')[0].rstrip('\n'); wr(c + '\n/* switch */\n' + SWITCH_CSS + ':root{--live:#1f6fd6}:root[data-theme="dark"]{--live:#5aa2ff}.key .k2,.g i{background:var(--live)}.g i{width:11px;height:11px;margin-left:-5.5px;top:-1px}[hidden]{display:none!important}.nopic{display:block;background:var(--s-line)}.wk .nopic{width:44px;height:44px}.sg .nopic{width:48px;height:48px}.wall .nopic,.new .nopic{aspect-ratio:1}@media(max-width:760px){.ax span{min-width:0;letter-spacing:.04em}.ax span:nth-child(even){overflow:hidden}}\n', T, 'assets/music.css')
 wr(s, T, '2026/music/index.html')
+# movies: the ones watched after publish.py's data ends (movies_after.json). w is where: t theater, i IMAX, x 70mm IMAX, p plane, h home; empty when Ben hasn't said, and then it isn't in the places drawing
+s = rd(T, '2026/movies/index.html'); F_, e_ = json.JSONDecoder().raw_decode(s, s.index('const F=') + 8); new_ = [f for f in json.loads(rd(HERE, 'movies_after.json')) if f['s'] not in {x['s'] for x in F_}]
+def filmfacts(F): return [(p, t % v) for p, t, v in (                # every count written into the page's text
+    (r'%d films', '%d films', len(F)), (r'on %d of %d\.', 'on %d of %d.', (sum(f['r'] < f['a'] for f in F), len(F))), (r'My mean is %s stars, theirs for the same films is %s', 'My mean is %.1f stars, theirs for the same films is %.1f', tuple(sum(f[k] for f in F) / len(F) for k in 'ra')),
+    (r'%d of the %d landed on a Tuesday', '%d of the %d landed on a Tuesday', (sum(dt.date.fromisoformat(f['d']).weekday() == 1 for f in F), len(F))), (r'%d hours</span>', '%d hours</span>', round(sum(f['m'] for f in F) / 60)),
+    (r'%d of %d came out since 2020, %d of them this year', '%d of %d came out since 2020, %d of them this year', (sum(f['y'] >= 2020 for f in F), len(F), sum(f['y'] == 2026 for f in F))),
+    ('last', '%s on %s', (F[-1]['t'], nice(F[-1]['d']))), ('grey', "d>'%s'", F[-1]['d']))]
+if new_:
+    was_, now_ = filmfacts(F_), filmfacts(F_ + new_)
+    for (_, a), (_, b) in zip(was_, now_): assert a in s, a; s = s.replace(a, b)
+    i = s.index('const F=') + 8; e_ = json.JSONDecoder().raw_decode(s, i)[1]; s = s[:e_ - 1] + ''.join(',' + json.dumps(f, ensure_ascii=False, separators=(',', ':')) for f in new_) + s[e_ - 1:]
+    s = s.replace("s:'at a friend\\'s place'}[f.w])", "s:'at a friend\\'s place'}[f.w]||'')"); assert "[f.w]||''" in s; s = s.replace('${PL(f)}', '${PL(f).trimEnd()}')
+    wr(s, T, '2026/movies/index.html')
+for f in json.loads(rd(HERE, 'movies_after.json')): shutil.copy(os.path.join(ROOT, 'images/trackers/posters', f['s'] + '.webp'), os.path.join(T, '2026/movies/posters'))
+F_ = json.JSONDecoder().raw_decode(s, s.index('const F=') + 8)[0]
+for f in ('index.html', '2026/index.html'):
+    s = rd(T, f); d_ = '2026/movies/posters/' if f == 'index.html' else 'movies/posters/'
+    for x in [x for x in json.loads(rd(HERE, 'movies_after.json')) if 'data-t="%s"' % html.escape(x['t']) not in s]: s = s.replace('</div><div class="cap" aria-hidden="true">', '<i data-t="%s" data-d="%s" data-r="%s" style="background-image:url(%s%s.webp)"></i></div><div class="cap" aria-hidden="true">' % (html.escape(x['t']), nice(x['d']), '★' * int(x['r']) + '½' * (x['r'] % 1 > 0), d_, x['s']), 1)
+    s, n = re.subn(r'\d+ films in the order I watched them, \d+ hours', '%d films in the order I watched them, %d hours' % (len(F_), round(sum(x['m'] for x in F_) / 60)), s); assert n == 1 and len(re.findall(r'<i\b[^>]*data-t=', s)) == len(F_), len(re.findall(r'<i\b[^>]*data-t=', s)); wr(s, T, f)
 # movies: every poster and spine says when, how it rated and how long, except the strip on top, which has its own caption
 s = rd(T, '2026/movies/index.html')
 if 'const more=' not in s:
@@ -1197,93 +1276,11 @@ for f in ['index.html', '2026/index.html'] + ['2026/%s/index.html' % k for k in 
     s, n = re.subn(r'(<script src="([^"]*)theme\.js[^"]*"></script>\n)', r'\1<script src="\2hover.js"></script>\n', s); assert n == 1, f
     wr(s, T, f)
 
-# ---------- Where it happened: a map of pins on the sport pages, colored by year ----------
-PL = json.loads(rd(HERE, 'places.json')); TR = {**json.loads(rd(HERE, 'tracks_2026.json')), **json.loads(rd(HERE, 'tracks_past.json'))}
-def decode(t):                                          # Google's polyline format
-    out, i, at = [], 0, [0, 0]
-    while i < len(t):
-        for k in (0, 1):
-            n = sh = 0
-            while True:
-                b = ord(t[i]) - 63; i += 1; n |= (b & 31) << sh; sh += 5
-                if b < 32: break
-            at[k] += ~(n >> 1) if n & 1 else n >> 1
-        out.append((at[0] / 1e5, at[1] / 1e5))
-    return out
-def km(a, b): return math.hypot(a[0] - b[0], (a[1] - b[1]) * math.cos(math.radians(a[0]))) * 111.2
-def tracked(sport, L):                                  # each outing with the points of its route, which already leave out home
-    seen = {}
-    for x in L:
-        n = seen[x['date']] = seen.get(x['date'], 0) + 1; t = TR.get('%s-%s-%d' % (sport, x['date'], n))
-        yield x, [q for part in t for q in decode(part)] if t else None
-def merge(L, near):                                     # (point, name, year, x) -> one place for everything within `near` km
-    G = []
-    for q, n, y, x in L:
-        g = next((g for g in G if km(g[0], q) < near), None)
-        if g: g[1].append((n, y, x))
-        else: G.append((q, [(n, y, x)]))
-    return G
-def pins(L, near, what):                                # what(list of outings) is the line for one year
-    out = []
-    for q, l in merge(L, near):
-        names = [n for n, _, _ in l]; name = max(dict.fromkeys(names), key=names.count)
-        out.append([round(q[0], 5), round(q[1], 5), name, {y: what([x for _, z, x in l if z == y]) for y in sorted({y for _, y, _ in l})}])
-    return out
-mi = lambda w: lambda l: '%s, %.1f miles' % (many(len(l), w), sum(x['miles'] for x in l))
-WHERE_ = {}
-WHERE_['running'] = pins([(t[len(t) // 2], x['name'], x['date'][:4], x) for x, t in tracked('run', RAN) if t], .5, mi('run'))
-WHERE_['biking'] = pins([(t[len(t) // 2], x['name'], x['date'][:4], x) for x, t in tracked('ride', RODE) if t], .5, mi('ride'))
-hp = []
-for x, t in tracked('hike', HIKED):                     # the far end of the hike: the lake or the summit. Hikes with no route were placed by hand from their names
-    q = max(t, key=lambda q: km(q, t[0])) if t else PL['hikes'].get(x['date']) or PL['hikes'].get(x['date'] + ' ' + x['name'])
-    if q: hp.append((tuple(q), x['name'], x['date'][:4], x))
-    else: assert x['place'] == 'New Jersey', x['name']      # New Jersey stays at state level
-WHERE_['hiking'] = pins(hp, .4, mi('hike'))
-hills = {}
-for x, t in tracked('ski', SKIED):
-    if t and x['mountain']: hills.setdefault(x['mountain'], []).append((sum(q[0] for q in t) / len(t), sum(q[1] for q in t) / len(t)))
-missing = {x['mountain'] for x in SKIED if x['mountain']} - set(hills); assert not missing, missing
-WHERE_['skiing'] = []
-for m, q in hills.items():
-    a, b = sorted(z[0] for z in q)[len(q) // 2], sorted(z[1] for z in q)[len(q) // 2]; assert max(km((a, b), z) for z in q) < 8, m
-    L = [x for x in SKIED if x['mountain'] == m]
-    WHERE_['skiing'].append([round(a, 5), round(b, 5), m, {y: many(len({x['date'] for x in L if x['date'][:4] == y}), 'day') for y in sorted({x['date'][:4] for x in L})}])
-spot, at_ = {}, lambda a, c: next((k for k in (a + '|' + c, a + '|' + re.sub(r' \(.*', '', c)) if k in PL['crags']), None)
-for x in PITCHES:
-    k = at_(x['Area'], x['Crag']); assert k, x['Crag']      # a new crag needs a line in places.json
-    spot.setdefault(k, {}).setdefault(x['Year'], []).append(x)
-for x in FIRST:
-    k = at_(x['Area'], x['Crag']); assert k, x; d = spot.setdefault(k, {})
-    if x['Date'][:4] < '2025': d.setdefault(x['Date'][:4], []).append(x)
-for k, d in spot.items():
-    q = tuple(PL['crags'][k]); L = {y: many(len(l), 'pitch').replace('pitchs', 'pitches') + (lambda g: ', up to ' + max(g, key=hard) if g else '')([x['Grade'] for x in l if x['Completed'] == 'Y' and x['Grade'] != '-']) if 'Grade' in l[0] else many(len({x['Date'] for x in l}), 'day') + (' bouldering' if l[0]['Kind'] == 'boulder' else '') + ''.join(', ' + x['Wall'] for x in l if x.get('Wall')) for y, l in d.items()}
-    a, c = k.split('|'); WHERE_['climbing'] = WHERE_.get('climbing', []) + [[*q, c if a == c else '%s, %s' % (c, a), L]]
-wr(rd(HERE, 'places.js'), T, 'assets/places.js')
-LEAF = ('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />', '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>')
-for k, verb in dict(climbing='climbed', skiing='skied', running='ran', hiking='hiked', biking='biked').items():
-    f = '2026/%s/index.html' % k; s = rd(T, f)
-    s = re.sub(r'<!--places-->.*?<!--/places-->\n?', '', s, flags=re.S)
-    box = '<div id="places" role="region" aria-label="Map of everywhere I %s"></div><div class="key" id="placesKey"></div><p class="note">A number means that many places close together. Select it to zoom in.</p>' % verb
-    if k == 'climbing': a = '  <section class="panel"><div class="sec-head"><h2>Areas</h2>'; new = '<!--places--><section class="panel"><div class="sec-head"><h2>Where I climbed</h2></div>%s</section><!--/places-->\n' % box
-    else: a = {'skiing': '<section>\n  <h2>Mountains</h2>', 'biking': '<section>\n  <h2>Mountain, gravel, road</h2>'}.get(k) or '<p class="note src">'; new = '<!--places--><section>\n  <h2>Where I %s</h2>\n  %s\n</section><!--/places-->\n' % (verb, box)
-    if k == 'running': a = '<section class="v" data-v="all"' if '<section class="v" data-v="all"' in s else a
-    if k == 'hiking': a = '<section class="v" data-v="2022"' if '<section class="v" data-v="2022"' in s else a
-    i = s.index(a); s = s[:i] + new + s[i:]
-    s = s.replace('</head>', '<!--places-->' + LEAF[0] + '<!--/places-->\n</head>', 1)
-    s = s.replace('</body>', '<!--places-->' + LEAF[1] + '<script>const PLACES=%s;</script><script src="../../../trackers/assets/places.js"></script><!--/places-->\n</body>' % dump(WHERE_[k]), 1)
-    wr(s.replace('<h1>Rock log</h1>', '<h1>Climb log</h1>'), T, f)
-print('places:', {k: len(v) for k, v in WHERE_.items()})
-c = rd(T, 'assets/tracker.css').split('\n/* map of places')[0].rstrip('\n')
-wr(c + """
-/* map of places (_tools/sports.py, _tools/places.js) */
-:root{--y2026:var(--pin1);--y2025:var(--pin3);--y2024:var(--pin4);--y2023:var(--pin2);--y2022:var(--climb)}
-#places{height:clamp(320px,44vw,520px);margin-top:24px;z-index:0;background:#e9e9e7;font-family:var(--font-body)}#places .leaflet-tile-pane{filter:none}:root[data-theme="dark"] #places{background:#161616}:root[data-theme="dark"] #places .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg)}
-#places .pin{box-sizing:border-box;width:15px;height:15px;border-radius:50%;border:2px solid var(--s-bg)}#places .pin.many{width:24px;height:24px;color:#fff;font:500 11px/20px var(--font-body);text-align:center;text-shadow:0 0 3px rgba(0,0,0,.55);cursor:pointer}
-#places .leaflet-control-zoom,#places .leaflet-bar{border:0}#places .leaflet-control-zoom a{background:var(--s-bg);color:var(--s-text);border:1px solid var(--s-line);border-radius:0;font-family:var(--font-body);font-weight:300}
-#places .leaflet-control-attribution{font-size:10px;background:var(--s-bg);color:var(--s-dim)}#places .leaflet-control-attribution a{color:inherit}
-#placesKey+.note{margin:14px 0 0;font-size:13px;color:var(--s-dim)}
-#placesKey{display:flex;gap:6px 22px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--s-dim)}#placesKey span{display:inline-flex;gap:8px;align-items:center}#placesKey i{width:9px;height:9px;border-radius:50%}
-""", T, 'assets/tracker.css')
+# ---------- The pin maps ("Where I skied" and so on) are gone: Ben found them low-res and not informative. This clears what an older run left ----------
+for k in ('climbing', 'skiing', 'running', 'hiking', 'biking'):
+    f = '2026/%s/index.html' % k; wr(re.sub(r'<!--places-->.*?<!--/places-->\n?', '', rd(T, f), flags=re.S).replace('<h1>Rock log</h1>', '<h1>Climb log</h1>'), T, f)
+wr(rd(T, 'assets/tracker.css').split('\n/* map of places')[0].rstrip('\n') + '\n', T, 'assets/tracker.css')
+if os.path.exists(os.path.join(T, 'assets/places.js')): os.remove(os.path.join(T, 'assets/places.js'))
 
 # ---------- Every page: tag each stylesheet and script with its contents, so a browser never mixes a new page with an old file ----------
 import glob, hashlib

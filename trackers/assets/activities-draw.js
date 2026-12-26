@@ -207,7 +207,11 @@ dash.draw('ridge', (el) => {
 
   const r26 = rows.filter((r) => r.y2026 !== null);
   const area = d3.area().x((r) => x(r.day)).y0(y(0)).y1((r) => y(r.y2026)).curve(d3.curveStepAfter);
-  s.append('path').attr('d', area(r26)).style('fill', 'var(--ink)');
+  const STACK = ['Lifting', 'Biking', 'Skiing', 'Running', 'Hiking', 'Climbing', 'Other'], by = dash.data('sport').data, under = r26.map(() => 0);
+  for (const f of STACK) {
+    const p = r26.map((r, i) => ({day: r.day, a: under[i], b: (under[i] += by[f][i] || 0)}));
+    s.append('path').attr('d', d3.area().x((q) => x(q.day)).y0((q) => y(q.a)).y1((q) => y(q.b)).curve(d3.curveStepAfter)(p)).style('fill', YF.color(f));
+  }
   for (const yr of ['2023', '2024', '2025']) {
     const line = d3.line().x((r) => x(r.day)).y((r) => y(r['y' + yr])).curve(d3.curveStepAfter);
     s.append('path').attr('d', line(rows)).style('fill', 'none').style('stroke', YF.yearColor(yr))
@@ -327,7 +331,7 @@ dash.draw('monthly', (el) => {
   const width = el.clientWidth || 800;
   const height = 280;
   const m = {t: 18, r: width < 560 ? 10 : 46, b: 26, l: 30};
-  const x = d3.scalePoint().domain(d.data.map((r) => r.month)).range([m.l + 8, width - m.r]);
+  const x = d3.scalePoint().domain(d.data.map((r) => r.month)).range([m.l + (width < 560 ? 14 : 30), width - m.r - (width < 560 ? 6 : 24)]);
   const y = d3.scaleLinear().domain([0, 31]).range([height - m.b, m.t]);
   const s = YF.svg(el, width, height);
   s.append('g').selectAll('line').data([10, 20, 30]).join('line')
@@ -335,8 +339,13 @@ dash.draw('monthly', (el) => {
     .style('stroke', 'var(--topo)').style('stroke-width', 0.75).style('opacity', 0.4);
   s.append('g').selectAll('text').data([10, 20, 30]).join('text')
     .attr('x', 0).attr('y', (t) => y(t) + 4).style('fill', 'var(--topo)').text((t) => t);
-  const order = ['2023', '2024', '2025', '2026'];
-  for (const yr of order) {
+  const order = ['2023', '2024', '2025', '2026'], main = {}, bw = Math.min(46, (width - m.l - m.r) / 12 * 0.62);
+  for (const c of dash.data('calendar').data) if (c.year === '2026') { const o = main[c.date.slice(5, 7)] = main[c.date.slice(5, 7)] || {}; o[c.family] = (o[c.family] || 0) + 1; }
+  for (const r of d.data) {
+    let at = 0;
+    for (const f of YF.fams) { const n = (main[r.month] || {})[f] || 0; if (n) s.append('rect').attr('x', x(r.month) - bw / 2).attr('width', bw).attr('y', y(at + n)).attr('height', y(at) - y(at + n)).style('fill', YF.color(f)); at += n; }
+  }
+  for (const yr of order.slice(0, 3)) {
     const line = d3.line().x((r) => x(r.month)).y((r) => y(r['y' + yr]));
     s.append('path').attr('d', line(d.data)).style('fill', 'none').style('stroke', YF.yearColor(yr))
       .style('stroke-width', yr === '2026' ? 3 : yr === '2025' ? 2 : 1.5)
@@ -348,7 +357,7 @@ dash.draw('monthly', (el) => {
   }
   if (width >= 560) {
     const lastRow = d.data[d.data.length - 1];
-    const ends = order.map((yr) => ({yr: yr, y: y(lastRow['y' + yr]) + 4})).sort((a, b) => a.y - b.y);
+    const ends = order.slice(0, 3).map((yr) => ({yr: yr, y: y(lastRow['y' + yr]) + 4})).sort((a, b) => a.y - b.y);
     for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
     for (const e of ends) {
       s.append('text').attr('x', width - m.r + 8).attr('y', e.y).style('fill', e.yr === '2026' ? 'var(--ink)' : YF.yearColor(e.yr)).style('font-weight', 600).text(e.yr);
@@ -365,7 +374,7 @@ dash.draw('monthly', (el) => {
       const [px] = d3.pointer(event);
       const r = d.data.reduce((best, row) => (Math.abs(x(row.month) - px) < Math.abs(x(best.month) - px) ? row : best), d.data[0]);
       cursor.attr('x1', x(r.month)).attr('x2', x(r.month)).style('display', null);
-      tip.show(event, d3.utcFormat('%B')(new Date(Date.UTC(2026, Number(r.month) - 1, 1))), order.slice().reverse().map((yr) => yr + ': ' + r['y' + yr] + ' days'));
+      tip.show(event, d3.utcFormat('%B')(new Date(Date.UTC(2026, Number(r.month) - 1, 1))), order.slice().reverse().map((yr) => yr + ': ' + r['y' + yr] + ' days').concat(YF.fams.filter((f) => (main[r.month] || {})[f]).map((f) => f + ' first on ' + main[r.month][f])));
     })
     .on('pointerleave', () => { tip.hide(); cursor.style('display', 'none'); });
 });

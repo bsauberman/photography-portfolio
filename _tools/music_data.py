@@ -20,3 +20,11 @@ def year(L, y):
 out = {str(y): year([r for r in R if r[0].year == y], y) for y in range(2015, R[-1][0].year)}; out['all'] = year(R, None)
 json.dump(out, open(os.path.join(HERE, 'music_years.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print({k: (v['plays'], v['artists'], v['days']) for k, v in out.items()}, '2026:', sum(r[0].year == 2026 for r in R))
+
+# The year page's Music row: who peaked in each month, by their biggest month, so nobody appears twice
+now = R[-1][0].year; M = C.defaultdict(C.Counter); peak = [[] for _ in range(12)]
+for t, a, _ in R:
+    if t.year == now: M[a][t.month] += 1
+for a, c in M.items():
+    m, n = c.most_common(1)[0]; peak[m - 1].append([nm(a), slug(a), n, sum(c.values())])
+json.dump(dict(year=now, plays=sum(sum(c.values()) for c in M.values()), artists=len(M), peaks=[sorted(p, key=lambda x: (-x[2], x[0]))[:3] for p in peak]), open(os.path.join(HERE, 'music_peaks.json'), 'w'), ensure_ascii=False, separators=(',', ':'))

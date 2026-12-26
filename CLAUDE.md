@@ -155,28 +155,26 @@ the default is that they don't.
   The repo is public, so never commit a raw Strava track or where that circle is.** A new outing without a track just says "No route recorded".
   `room()` in `log.js` reserves room for the longest name so nothing moves while dragging the slider; test changes by dragging with a mouse, not only by setting the value.
   The © OpenStreetMap line on each map is a license condition; keep it.
-- **Pin maps** ("Where I climbed" and so on, Ben's request) on Climbing, Skiing, Running, Hiking and Biking: `_tools/places.js`, Leaflet and Esri tiles like the photography map, one color per year (`--y2022`..`--y2026` in `sports.py`;
-  a new year needs one), following the page's year buttons. Crag positions are in `_tools/places.json`, from OpenBeta, sub-walls merged into their crag; a new crag stops the script until it has a line there. Don't trust OpenBeta's 40.0024, -105.4102, its default for
-  unplaced Boulder Canyon crags. Jungle Book is from Ben: just up-canyon of Cascade Crag. Estes Park, Red Rocks, Guanella Pass, Shelf Road, Phantom Canyon and Rifle (2023, 2024) are the middle of the area. Hikes with no route are placed there by hand too. Other pins come from the public tracks:
-  middle of a run or ride, far end of a hike, never the start. New Jersey gets no pin.
+- The "Where I skied / ran / climbed" pin maps were **removed** on Dec 25 2026 (Ben: low-res and not informative). Don't bring them back; `git show 3917f52:_tools/places.js` and `places.json` have them.
+- **The map of each day sits beside its details on a wide screen** (`_tools/log.css`), so it isn't all you see when the page opens (Ben). He likes the map itself; keep it. Phones have it full width.
 - Titles are Climb log, Ski log, Bike log, Run log, Hike log (Ben: "not ing").
 - **One color per ski resort** (Ben's request; region groups felt arbitrary): `RESORTS` in `sports.py`, light and dark, on the skiing map, chart, key and Mountains list. A new resort needs a new pair.
 - The sport graphs are **52 weekly columns, stacked, one block per outing** (`weekly()` in `sports.py`). Ben didn't like the thin daily bars they
   replaced.
 - Lifting data has no file of its own: `sports.py` reads days, minutes and the day's other sports from the Activities `data.js`, so it updates with
   `publish.py`. Earlier years come from `early.json`. Strava and Apple Health hold no exercises or weights. Ben doesn't want a page for Other.
-- **All plus a button per year** (Ben asked to go as far back as the data can be trusted), opening on 2026: Skiing 2023, Running 2017 to 2019 and 2023, Hiking 2022, Biking 2024,
+- **All plus a button per year** (Ben asked to go as far back as the data can be trusted), opening on 2026: Skiing 2023, Running 2017 to 2019 and 2023, Hiking 2022, Biking 2019 to 2022 and 2024,
   Lifting July 2021, Flights and Concerts 2017, Climbing 2023. All has one chart row per year. `use()`, `views()` and `chart()` in `sports.py` write every view into the page,
-  `_tools/log.js` switches and runs the slider, and hides the map in a year with no routes. `_tools/concerts.js` replaces the copy `publish.py` makes. Music has 2015 on, Movies 2022 on (Ben's files, Dec 25 2026). Books doesn't: he hasn't given an older Goodreads list.
+  `_tools/log.js` switches and runs the slider, and hides the map in a year with no routes. `_tools/concerts.js` replaces the copy `publish.py` makes. Music has 2015 on, Movies 2022 on (Ben's files, Dec 25 2026). Books stays at 2026: he's just starting to read again and there is no older list, so don't ask.
 - **Music and Movies before 2026** (and All) are drawn by `_tools/music.js` and `movies.js`; 2026 stays as `publish.py` writes it, wrapped in `#y2026`. Totals: `_tools/music_years.json`, made by `python3 _tools/music_data.py lastfm.csv names.json`
   (never commit the CSV; it's a play log), and `_tools/movies_past.json`, 89 films from the Letterboxd export plus runtime, director and average from each film's page. No reviews or tags. Their images are in `images/trackers/artists/` and `posters/`, since
-  `publish.py` rewrites `trackers/`. Artists with no photo that is surely theirs get a grey square (`NOPIC`). La Bola Negra (Dec 23 2026) isn't in yet: the 2026 page needs to know where he watched it.
+  `publish.py` rewrites `trackers/`. Artists with no photo that is surely theirs get a grey square (`NOPIC`).
 - **A ski day from a `.slopes` file** (a zip: `Metadata.xml`, `GPS.csv`): add it to `slopes.json` and `ski_2026.json` with `miles` (downhill only) and `moving` (Strava's moving seconds), its route to `tracks_2026.json`, run `maps.py`, then `sports.py`, which adds it to every total
   if `publish.py`'s data ends before it. Vail, Dec 25 2026 came in this way. Don't commit the file itself. Lifts after `publish.py`'s data ends go in `lifts_after` in the same file (date, seconds).
 - Climbing 2023 and 2024 have days, crags and gym minutes but **no pitches** (checked against Ben's own list, Dec 25 2026: it's all he has), so `sports.py` adds the two buttons and hides every pitch section for them.
 - `_tools/early.json` is from before Strava, out of Ben's Apple Health export: Garmin runs (duplicates and split runs merged), 2022 Apple Watch hikes (named by hand from their routes), every lift's minutes
-  July 2021 to 2025, and late-2022 ski days (season lines only). Dates, distance, minutes and climb only: **never add heart rate, calories, weight or times of day.** Left out: two short Acadia hikes in 2021, one 1-mile run in 2021, and
-  2019 to 2023 rides, which could be e-bike. Lifts over 3 hours have no length, since the watch was left running.
+  July 2021 to 2025, and late-2022 ski days (season lines only). Dates, distance, minutes and climb only: **never add heart rate, calories, weight or times of day.** Left out: two short Acadia hikes in 2021 and one 1-mile run in 2021. `ride` is 2019 to June 2022 from
+  Garmin and Apple Watch, all road, plus Strava's one regular ride of 2022 (Sep 5). Ben said to count them as regular bike and not to sort out e-bikes. Every other Strava ride from July 2022 through 2023 is marked e-bike, so 2023 has no button. Lifts over 3 hours have no length, since the watch was left running.
 - `_tools/slopes.json` is the real Slopes export (Mar 5 2023 to Dec 8 2026): runs, vertical and top speed per day and mountain. It overrides Strava estimates on the Skiing page. The four December 2026 days after it are still estimates.
   Jan 7 to Mar 4 2023 has 11 days with no mountain or vertical. A lone off-piste run on May 15 2024 isn't counted, same as Activities.
 - `_tools/past.json` is 2023 to 2025 from Strava (ski, run, hike, ride), with `tracks_past.json` and `maps_past.json` beside the 2026 files. Names cleaned like 2026; plain "Afternoon Run" titles became "Boulder run".
@@ -193,6 +191,7 @@ the default is that they don't.
   `books.google.com/books/content?id=<volume id>&printsec=frontcover&img=1&zoom=1&fife=w800`; look at each one, since some editions return a blank or a different book.
 - Flights data: `_tools/flights.json`, every flight since June 2017 from the "My flights" dashboard Claude built out of his Gmail in Dec 2026. That source also has confirmation
   codes, fares, seats, notes and future flights. **None of those may be committed.** Add a trip only after Ben is home, then move `through`. The Dec 23 2026 to Jan 1 2027 Hawaii trip was canceled, and its six flights were removed from that dashboard too. Dates before 2026 are month only.
+  Six flights that dashboard missed came from Gmail on Dec 25 2026: Miami (Dec 2021), Mexico City (May 2024) and Paris Orly (Oct 2024), both ways. A search of foreign airlines from 2019 to Aug 2025 found no others.
   The page opens on 2026 like the others (Ben asked). Views with earlier years chart by month, since those dates are month only.
   `land` is the Natural Earth coastline, already projected; `sky()` in `sports.py` puts airports and routes in the same projection.
 - Music comes from `_src/lastfm.csv` (his Last.fm export, December 2015 on) through `_src/music.py`, which
@@ -209,6 +208,11 @@ the default is that they don't.
   The pages with a slider read it from `DAYS`, and most of the rest is filled in near the end of `sports.py`. Only the Activities page and Climbing's Chart.js charts have their own labels.
 - **On the year page the calendar is the main graph and the sports are small pieces of it** (Ben: "graph overload", equal importance felt wrong). `subs()` in `sports.py` draws one per sport: the calendar's color, days of 365,
   hours each week with a labeled axis. Each has its own scale (Ben asked: on a shared one biking and lifting were too small to read). They double as the calendar's key, and pointing at one shows only its days. Don't bring back the full-width sport rows. The weekly pitches-by-grade chart moved to the Climbing page ("Pitches by week"), in his spreadsheet's order.
+- **The year page now has the Activities page's Hours chart and all four calendars above the sports** (Ben: "Go for it. Let's see."): `hours_chart()` and `calendar()` in `sports.py`. The Activities page **stays until he's happy with the full main page**; then ask about removing it.
+- **Music row on the year page**: three artists a month, each only in the month he played them most, taller for more plays. He found the old row (one a month, Fred again.. three times) too thin but wants to be able to go back: set `MUSIC_ROW = 'old'` in `sports.py`, which uses
+  `_tools/music_row_old.html`. Data is `_tools/music_peaks.json`, made by `music_data.py`.
+- **Movies watched after `publish.py`'s data** go in `_tools/movies_after.json`, poster in `images/trackers/posters/`; `sports.py` adds them and rewrites every count. La Bola Negra (Dec 23 2026) has an empty `w` until Ben says where he watched it.
+- Lifting's graph has two colors, only lifting or another sport too; Ben didn't want climbing separate. The Activities page's hours and monthly graphs are colored by sport (Ben wanted more color there).
 - The year page opens Activities with "Calendar", the 2026 strip of the Activities page's calendar at full width, linking to the top of that page. `sports.py` adds it and
   removes the all-sports hours graph `publish.py` writes there (both Ben's requests).
 - Year-page graphs are colored (Ben's request) with each tracker page's own colors from `--pin1..8`: activities by

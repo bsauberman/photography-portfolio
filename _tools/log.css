@@ -36,7 +36,18 @@ h2{font:300 clamp(30px,4vw,42px)/1.1 var(--font-display);margin-bottom:32px}
 @keyframes go{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes up{from{opacity:0}}
 #map small{position:absolute;right:0;bottom:0;padding:2px 7px;font-size:10px;line-height:1.5;background:var(--s-bg);color:var(--s-dim)}#map.none small{display:none}#map small a{color:inherit;text-decoration:none}
 @media(max-width:720px){#map{aspect-ratio:1.5}#map .case{stroke-width:11}#map .go{stroke-width:6}#map .lift{stroke-width:2.6}}
-.ax{display:flex;justify-content:space-between;gap:20px;font-size:13px;color:var(--s-dim);margin-top:14px}.ax span{white-space:nowrap}#dPl{overflow:hidden;text-overflow:ellipsis}@media(max-width:480px){.ax{font-size:12px;gap:12px}#dHi{flex:none}}
+/* on a wide screen the map sits beside the day's details, so the rest of the page shows below it (Ben) */
+@media(min-width:900px){
+  #day:has(#map:not([hidden])){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:1fr auto auto auto;column-gap:48px}
+  #day:has(#map:not([hidden]))>*{grid-column:1/-1}
+  #day>#map:not([hidden]){grid-column:2;grid-row:1/3;margin:0;align-self:start}
+  #day:has(#map:not([hidden]))>.dh:not([aria-hidden]){grid-column:1;grid-row:1;display:block}#day:has(#map:not([hidden]))>.dh>div:first-child{min-height:0;display:block}
+  #day:has(#map:not([hidden]))>.dh #dSum{white-space:normal;margin-top:14px;min-height:0}
+  #day:has(#map:not([hidden]))>.ax{grid-column:1;grid-row:2;display:block;align-self:end}#day:has(#map:not([hidden]))>.ax span{display:block;white-space:normal}
+  #day:has(#map:not([hidden]))>.ax span+span i:first-child{margin-left:0}
+  #map .case{stroke-width:11}#map .go{stroke-width:6}#map .lift{stroke-width:2.6}
+}
+.ax{display:flex;justify-content:space-between;gap:20px;font-size:13px;color:var(--s-dim);margin-top:14px;min-height:1.6em}.ax span{white-space:nowrap}#dPl{overflow:hidden;text-overflow:ellipsis}@media(max-width:480px){.ax{font-size:12px;gap:12px}#dHi{flex:none}}
 .ax i{display:inline-block;width:18px;border-top:2px solid var(--s-text);vertical-align:middle;margin:0 8px 0 18px}.ax i.lift{border-top:2px dotted var(--s-faint)}
 .nav{display:flex;align-items:center;gap:14px;margin-top:26px}
 .nav button{flex:none;width:36px;height:36px;border:1px solid var(--s-line);border-radius:50%;background:none;color:inherit;font:300 18px/1 var(--font-body);cursor:pointer}

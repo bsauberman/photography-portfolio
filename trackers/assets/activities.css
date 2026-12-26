@@ -200,3 +200,4 @@
 @media(max-width:720px){.yf .hrs>*{grid-template-columns:76px 1fr 34px;gap:12px}}
 /* calendar labels (_tools/sports.py) */
 .yf .tip{max-width:320px}
+#monthly-sec .key span:first-child{display:none}
