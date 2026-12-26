@@ -85,6 +85,12 @@ if not any(c['date'] == '2025-07-28' for c in D['calendar']):
         r = cmp_[key]; r['y2025'] += 2; r['pct'] = round((r['y2026'] / r['y2025'] - 1) * 100)
     next(m for m in D['monthly'] if m['month'] == '07')['y2025'] += 2
     wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', HERE, 'activities.js')
+# ---------- activities.js: Ben climbed at Rifle on Sep 24 2024 as well. It's in his climbing list, but was never recorded ----------
+c = next(c for c in D['calendar'] if c['date'] == '2024-09-24')
+if 'Climbing' not in c['what'].split(' · '):
+    c.update(family='Climbing', what='Climbing · ' + c['what'])
+    for key in ('activities', 'climb_days'): cmp_[key]['y2024'] += 1
+    wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', HERE, 'activities.js')
 # ---------- activities.js: add ski days that came straight from a Slopes file, after publish.py's data ends ----------
 for x in (x for x in DAYS if 'moving' in x):
     day = next((c for c in D['calendar'] if c['date'] == x['date']), None)
@@ -539,8 +545,8 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = re.sub(r'<div class="subs">.*?<!--/subs-->\n(?:<script>.*?</script>\n)?', '', s, flags=re.S)      # publish.py's all-sports graph, which Ben removed, and our calendar
     s = re.sub(r'<a class="row" href="[^"]*(?:climbing|skiing|running|hiking|biking|lifting|games|books|flights)/">.*?</a>\n', '', s, flags=re.S)
     s = re.sub(r'(id="activities">Activities</h2>\n)<div class="mo".*?</div>\n', r'\1', s, flags=re.S)      # the months are on the graphs themselves
-    cal = ('<div class="row main"><div class="cals"><div><header><h3>2026 calendar</h3><p class="cn" data-y="2026">%d days with at least one activity</p></header><div class="key ck">%s</div>%s</div><div class="old">%s</div></div></div><!--/main-->\n' % (calendar()[0], ''.join('<span data-s="%d" data-c="%s"><i style="background:var(%s)"></i>%s</span>' % (i, c, c, k) for i, (k, c) in enumerate(SPORTS)), halves(), ''.join(
-        '<div><p><b>%d</b><span class="cn" data-y="%d">%d days</span></p>%s</div>' % (y, y, calendar(y)[0], halves(y, False)) for y in (2025, 2024, 2023))))
+    cal = ('<div class="row main"><div class="cals"><div><header><h3>2026 calendar</h3><p class="cn" data-y="2026">%d days / %d activities</p></header><div class="key ck">%s</div>%s</div><div class="old">%s</div></div></div><!--/main-->\n' % (calendar()[0], cmp_['activities']['y2026'], ''.join('<span data-s="%d" data-c="%s"><i style="background:var(%s)"></i>%s</span>' % (i, c, c, k) for i, (k, c) in enumerate(SPORTS)), halves(), ''.join(
+        '<div><p><b>%d</b><span class="cn" data-y="%d">%d days / %d activities</span></p>%s</div>' % (y, y, calendar(y)[0], cmp_['activities']['y%d' % y], halves(y, False)) for y in (2025, 2024, 2023))))
     i = s.index('<h2 class="cat" id="content">'); s = s[:i] + cal + subs(base) + CAL_JS.replace('LAST', str(yday(D['headline'][0]['through']) + 1)) + '\n' + hours_chart(base) + s[i:]
     F26 = [x for x in FL if x['year'] == 2026]; weekly(F26, 'miles')
     end = ('<a class="row" href="%sbooks/"><header><h3>Books</h3><p>%d books</p></header><div class="bk">%s</div></a>\n'
