@@ -1,13 +1,13 @@
 [
-  {"date": "2026-01-09", "name": "Miami"},
-  {"date": "2026-01-29", "name": "New York"},
-  {"date": "2026-02-13", "name": "Banff"},
-  {"date": "2026-05-15", "name": "California", "photos": ["h1-surf"]},
-  {"date": "2026-05-21", "name": "New York", "photos": ["ny-skyscraper", "ny-belvedere"]},
-  {"date": "2026-06-26", "name": "Squamish", "photos": ["sq-1863", "sq-1880"]},
-  {"date": "2026-08-09", "name": "Slovenia", "photos": ["lj-rooftops", "sl-gorge", "bl-pletna", "bl-island"]},
-  {"date": "2026-09-25", "name": "Louisville"},
-  {"date": "2026-10-22", "name": "New Jersey", "photos": ["mb-hemlock-falls"]},
-  {"date": "2026-10-30", "name": "South Korea", "photos": ["gj-cheomseongdae", "bs-gamcheon", "nj-red-canopy"]},
-  {"date": "2026-11-18", "name": "Argentina", "photos": ["lt-alpenglow", "ldt-lagoon", "ec-fitz-roy-clouds", "pm-front", "pm-departure", "ba-obelisco"]}
+  {"date": "2026-01-09", "name": "Miami", "color": "#1f9d94"},
+  {"date": "2026-01-29", "name": "New York", "color": "#d8483b"},
+  {"date": "2026-02-13", "name": "Banff", "color": "#4a7fd0"},
+  {"date": "2026-05-15", "name": "California", "color": "#e58a25"},
+  {"date": "2026-05-21", "name": "New York", "color": "#d8483b"},
+  {"date": "2026-06-26", "name": "Squamish", "color": "#4a9a50"},
+  {"date": "2026-08-09", "name": "Slovenia", "color": "#8857c2"},
+  {"date": "2026-09-25", "name": "Louisville", "color": "#b07a35"},
+  {"date": "2026-10-22", "name": "New Jersey", "color": "#dd5792"},
+  {"date": "2026-10-30", "name": "South Korea", "color": "#c03a63"},
+  {"date": "2026-11-18", "name": "Argentina", "color": "#3a9fcf"}
 ]
