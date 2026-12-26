@@ -1261,8 +1261,9 @@ ON = {'Climbing': {c['date'] for c in D['calendar'] if 'Climbing' in c['what'].s
 def days_(m):
     L = [x for x in m[2].split() if x[:10] in ON[m[1]]]; return ' data-days="%s"' % ' '.join(L) if L else ''
 for f in ('index.html', '2026/index.html'):
-    s = rd(T, f); by = {c['date']: c['say'] for c in D['calendar']}
-    s = re.sub(r'data-w="(\d{4}-\d\d-\d\d)"( data-d="[^"]*") data-s="(\d*)"', lambda m: 'data-w="%s"%s data-s="%s"%s' % (html.escape('|'.join(by[m[1]])), m[2], m[3], (lambda g: ' data-g="%s"' % g if g.strip('-') else '')(''.join(q if int(q) < 6 and m[1] in ON[SPORTS[int(q)][0]] else '-' for q in m[3]))), s)
+    s = rd(T, f); by = {c['date']: c['say'] for c in D['calendar']}; no_ = {k: str(i) for i, (k, _) in enumerate(SPORTS)}
+    lines = {c['date']: ''.join(no_.get(k, '6') for k in c['what'].split(' · ') for _ in said.get((c['date'], k), [k])) for c in D['calendar']}      # whose line each one is, for the menu on a day with several sports
+    s = re.sub(r'data-w="(\d{4}-\d\d-\d\d)"( data-d="[^"]*") data-s="(\d*)"', lambda m: 'data-w="%s"%s data-s="%s"%s' % (html.escape('|'.join(by[m[1]])), m[2], m[3], (lambda g: ' data-g="%s"' % g + (' data-l="%s"' % lines[m[1]] if len(g.replace('-', '')) > 1 else '') if g.strip('-') else '')(''.join(q if int(q) < 6 and m[1] in ON[SPORTS[int(q)][0]] else '-' for q in m[3]))), s)
     wr(s, T, f)
 # ---------- Every graph says more when pointed at (Ben's general rule). hover.js shows it; this fills in what to say ----------
 wr(rd(HERE, 'hover.js'), T, 'assets/hover.js'); wr(rd(HERE, 'go.js'), T, 'assets/go.js')
@@ -1270,7 +1271,9 @@ c = rd(T, 'assets/tracker.css').split('\n/* hover label')[0].split('\n/* map of 
 wr(c + """
 /* hover label (_tools/sports.py, _tools/hover.js) */
 .hv{position:fixed;z-index:50;left:0;top:0;width:max-content;max-width:min(320px,calc(100vw - 16px));padding:9px 13px 10px;background:var(--s-text);color:var(--s-bg);font:400 13px/1.5 var(--font-body);text-align:left;pointer-events:none}.hv[hidden]{display:none}.hv span{display:block}.hv span:first-child{opacity:.65;font-size:12px}
-.here{outline:2px solid var(--s-text);outline-offset:3px;position:relative;z-index:2}a.to,.cal i[data-g]{cursor:pointer}.hk a{color:inherit;text-decoration:none}.hk a:hover{text-decoration:underline}.hc svg path[data-s],.hc svg rect,.tks.up .tk,.gigs figure,.mu img{cursor:pointer}
+.here{outline:2px solid var(--s-text);outline-offset:3px;position:relative;z-index:2}a.to,.cal i[data-g]{cursor:pointer}.pick{position:absolute;z-index:40;width:max-content;max-width:min(340px,calc(100vw - 16px));background:var(--s-text);color:var(--s-bg);font:400 14px/1.45 var(--font-body);padding:10px 0 8px}.pick p{margin:0;padding:0 16px 6px;font-size:12px;opacity:.65}
+.pick a,.pick div{display:grid;grid-template-columns:11px 1fr;gap:11px;padding:8px 16px;color:inherit;text-decoration:none}.pick i{width:11px;height:11px;margin-top:5px}.pick b{display:block;font-weight:500}.pick span span{display:block;font-size:13px;opacity:.75}.pick a:hover,.pick a:focus-visible{background:var(--s-bg);color:var(--s-text);outline:0}.pick div{opacity:.6}.picking .hv{display:none}.cal i.on,.cal i.on:hover{background:var(--c);outline:2px solid var(--s-text);outline-offset:1px;position:relative;z-index:2}
+.hk a{color:inherit;text-decoration:none}.hk a:hover{text-decoration:underline}.hc svg path[data-s],.hc svg rect,.tks.up .tk,.gigs figure,.mu img{cursor:pointer}
 """, T, 'assets/tracker.css')
 H = lambda *L: ' data-h="%s"' % html.escape('|'.join(x for x in L if x))
 def span(w):                                            # the days of one of the year's 52 columns
