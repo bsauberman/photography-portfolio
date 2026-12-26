@@ -21,10 +21,42 @@ out = {str(y): year([r for r in R if r[0].year == y], y) for y in range(2015, R[
 json.dump(out, open(os.path.join(HERE, 'music_years.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print({k: (v['plays'], v['artists'], v['days']) for k, v in out.items()}, '2026:', sum(r[0].year == 2026 for r in R))
 
-# The year page's Music row: who peaked in each month, by their biggest month, so nobody appears twice
+# The year page's Music row: `tops` is each month's three most played, repeats and all; `peaks` puts each artist only in their biggest month
 now = R[-1][0].year; M = C.defaultdict(C.Counter); peak = [[] for _ in range(12)]
 for t, a, _ in R:
     if t.year == now: M[a][t.month] += 1
 for a, c in M.items():
     m, n = c.most_common(1)[0]; peak[m - 1].append([nm(a), slug(a), n, sum(c.values())])
-json.dump(dict(year=now, plays=sum(sum(c.values()) for c in M.values()), artists=len(M), peaks=[sorted(p, key=lambda x: (-x[2], x[0]))[:3] for p in peak]), open(os.path.join(HERE, 'music_peaks.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+best = lambda L: sorted(L, key=lambda x: (-x[2], x[0]))[:3]
+json.dump(dict(year=now, plays=sum(sum(c.values()) for c in M.values()), artists=len(M), peaks=[best(p) for p in peak],
+               tops=[best([nm(a), slug(a), c[m], sum(c.values())] for a, c in M.items() if c[m]) for m in range(1, 13)]), open(os.path.join(HERE, 'music_peaks.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+
+# Albums. Deluxe, expanded and remastered editions count as the album itself. A single isn't an album: at least FOUR different songs played from it, ever.
+# A sitting is SIX or more different songs from one album in a row, with nothing else between them and no gap over an hour.
+FOUR, SIX, GAP = 4, 6, 3600
+JOINT = {'9 months & 50 hours': 'Fred again..'}      # one record, but Last.fm files each song under whoever is named first
+ed = lambda t: re.sub(r'\s*[(\[][^)\]]*(?:deluxe|expanded|remaster|bonus|anniversary)[^)\]]*[)\]]', '', t, flags=re.I).strip() or t
+P = sorted((int(r['uts']), JOINT.get(r['album'], r['artist']), ed(r['album']), r['track']) for r in csv.DictReader(open(sys.argv[1], encoding='utf-8')))
+has = C.defaultdict(set)
+for _, a, t, k in P: has[a, t].add(k)
+real = {k for k, v in has.items() if k[1] and len(v) >= FOUR}
+sat, i = [], 0
+while i < len(P):
+    j = i + 1
+    while j < len(P) and P[j][1:3] == P[i][1:3] and P[j][0] - P[j - 1][0] <= GAP: j += 1
+    if P[i][1:3] in real and len({p[3] for p in P[i:j]}) >= SIX: sat.append((dt.datetime.fromtimestamp(P[i][0], Z).year, P[i][1:3], j - i))
+    i = j
+A = {}
+def aid(k):      # every album named once, by its cover's file name
+    s = slug(k[0] + ' ' + k[1])[:70].strip('-'); assert A.setdefault(s, [k[1], nm(k[0])]) == [k[1], nm(k[0])], s; return s
+def albums(y):
+    L = [(dt.datetime.fromtimestamp(u, Z), (a, t)) for u, a, t, _ in P]; L = [x for x in L if not y or x[0].year == y]
+    c, s = C.Counter(k for _, k in L if k in real), [x for x in sat if not y or x[0] == y]; T = C.defaultdict(C.Counter)
+    for t, k in L:
+        if k in real: T[t.month - 1 if y else t.year - 2015][k] += 1
+    top = lambda q: min(q.items(), key=lambda x: (-x[1], x[0]))
+    return dict(top=[[aid(k), n] for k, n in sorted(c.items(), key=lambda x: (-x[1], x[0]))[:8]], by=[[aid(top(T[m])[0]), top(T[m])[1]] if T[m] else None for m in range(12)],
+                sat=[len(s), round(100 * sum(x[2] for x in s) / len(L))], full=[[aid(k), n] for k, n in sorted(C.Counter(x[1] for x in s).items(), key=lambda x: (-x[1], x[0]))[:8]])
+al = {str(y): albums(y) for y in range(2015, now + 1)}; al['all'] = albums(None)
+json.dump(dict(names=A, years=al), open(os.path.join(HERE, 'music_albums.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+print(len(A), 'covers needed in images/trackers/albums/', {k: v['sat'] for k, v in al.items()})

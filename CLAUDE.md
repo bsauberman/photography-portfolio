@@ -192,7 +192,9 @@ the default is that they don't.
   `books.google.com/books/content?id=<volume id>&printsec=frontcover&img=1&zoom=1&fife=w800`; look at each one, since some editions return a blank or a different book.
 - Flights data: `_tools/flights.json`, every flight since June 2017 from the "My flights" dashboard Claude built out of his Gmail in Dec 2026. That source also has confirmation
   codes, fares, seats, notes and future flights. **None of those may be committed.** Add a trip only after Ben is home, then move `through`. The Dec 23 2026 to Jan 1 2027 Hawaii trip was canceled, and its six flights were removed from that dashboard too. Dates before 2026 are month only.
-  Six flights that dashboard missed came from Gmail on Dec 25 2026: Miami (Dec 2021), Mexico City (May 2024) and Paris Orly (Oct 2024), both ways. A search of foreign airlines from 2019 to Aug 2025 found no others.
+  Six flights that dashboard missed came from Gmail on Dec 25 2026: Miami (Dec 2021), Mexico City (May 2024) and Paris Orly (Oct 2024), both ways. A search of foreign airlines from 2019 to Aug 2025 found no others,
+  and every US airline email since 2020 matches the data. The legs that never reached his Gmail are around his San Jose work trips. July 2025 San Jose to Los Angeles to Denver was added on Ben's word (no airline, so it's `""` and left off the page).
+  Still open: New York to San Francisco (June 24 2024), Denver to San Francisco (May 8 2026) and the way home to Denver on May 17 2026. Booked but not flown: Delta Nov 2022, Frontier to Orange County May 2025.
   The page opens on 2026 like the others (Ben asked). Views with earlier years chart by month, since those dates are month only.
   `land` is the Natural Earth coastline, already projected; `sky()` in `sports.py` puts airports and routes in the same projection.
 - Music comes from `_src/lastfm.csv` (his Last.fm export, December 2015 on) through `_src/music.py`, which
@@ -210,8 +212,10 @@ the default is that they don't.
 - **On the year page the calendar is the main graph and the sports are small pieces of it** (Ben: "graph overload", equal importance felt wrong). `subs()` in `sports.py` draws one per sport: the calendar's color, days of 365,
   hours each week with a labeled axis. Each has its own scale (Ben asked: on a shared one biking and lifting were too small to read). They double as the calendar's key, and pointing at one shows only its days. Don't bring back the full-width sport rows. The weekly pitches-by-grade chart moved to the Climbing page ("Pitches by week"), in his spreadsheet's order.
 - **The year page now has the Activities page's Hours chart and all four calendars above the sports** (Ben: "Go for it. Let's see."): `hours_chart()` and `calendar()` in `sports.py`. The Activities page **stays until he's happy with the full main page**; then ask about removing it.
-- **Music row on the year page**: three artists a month, each only in the month he played them most, taller for more plays. He found the old row (one a month, Fred again.. three times) too thin but wants to be able to go back: set `MUSIC_ROW = 'old'` in `sports.py`, which uses
-  `_tools/music_row_old.html`. Data is `_tools/music_peaks.json`, made by `music_data.py`.
+- **Music row on the year page** is showing two versions until Ben picks one (`MUSIC_ROW = 'both'` in `sports.py`): `tops`, each month's true top three with repeats, and `peaks`, each artist once in their biggest month. He leans to `tops`: "I want the data to be true",
+  no odd rules that hide repeats. `'old'` is the first version (`_tools/music_row_old.html`). Data is `_tools/music_peaks.json`, made by `music_data.py`.
+- **Albums on the Music page** (Ben thinks in albums as well as artists, and gave a free hand; he'll say which sections stay): Albums I played most, Album of the month (of the year on All) and Song after song, for every year. Totals are `_tools/music_albums.json`, made by `music_data.py`,
+  where the rules are written down: editions counted together, singles left out, a sitting is six different songs in a row. Covers are 400px in `images/trackers/albums/`, from Spotify: MusicBrainz artist ID -> Spotify artist page -> album -> oembed, matched on the album title. A missing cover stops `sports.py`, except two that aren't on Spotify, which get a grey square.
 - **Movies watched after `publish.py`'s data** go in `_tools/movies_after.json`, poster in `images/trackers/posters/`; `sports.py` adds them and rewrites every count. `w` can stay empty until Ben says where; fill it in later and it updates.
 - Lifting's graph has two colors, only lifting or another sport too; Ben didn't want climbing separate. The Activities page's hours and monthly graphs are colored by sport (Ben wanted more color there).
 - The year page opens Activities with "Calendar", the 2026 strip of the Activities page's calendar at full width, linking to the top of that page. `sports.py` adds it and
@@ -508,6 +512,9 @@ in-memory count. `firebase-config.js` holds public web API keys (fine to commit;
 controlled by Firestore rules).
 
 ### Map
+**Small grey dots are places with no photos here yet** (Ben's request): `places` in `site-config.js`, under the photo pins, with a key below the map. Taken from the trackers and flights: no airport changes, nothing in New Jersey, no exact spots near home.
+When a place gets a collection, delete its line.
+
 Leaflet from unpkg CDN. One pin per unique `coords` (collections sharing coords share a pin).
 Pin colour comes from `PIN_COLORS` (8 earth tones) in `mapLocations`: walking collections
 oldest-first, each pin takes the colour furthest from any pin already using it, so

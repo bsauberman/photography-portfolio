@@ -363,18 +363,26 @@ def hours_chart(base):
             '<div class="key">%s%s</div></a>\n') % (base, fmt(H['hours_2026']), H['hours_rank'], lines, out, ''.join('<span><i style="background:var(%s)"></i>%s, %s h</span>' % (c, k, fmt(D['sport'][k][-1])) for k, c in SPORTS),
             ''.join('<span><svg width="24" height="2" viewBox="0 0 24 2" aria-hidden="true"><path d="M0 1H24" stroke="currentColor" stroke-width="1.6" stroke-dasharray="%s"/></svg>%d, %s h</span>' % (d, y, fmt(H['hours_%d' % y])) for y, d in ((2025, '7 4'), (2024, '3 3'), (2023, '1 4'))))
 # The Music row: three artists a month, each in the month I played them most, so nobody appears twice. Taller for more plays.
-# Ben may want the old row back (one artist a month): set MUSIC_ROW to 'old', and it comes from music_row_old.html.
-MUSIC_ROW = 'peaks'
+# Which Music row the year page has. 'both' shows two versions so Ben can pick: 'tops' is each month's true top three, repeats and all;
+# 'peaks' has each artist once, in their biggest month. 'old' is the first one (one artist a month), from music_row_old.html.
+MUSIC_ROW = 'both'
 def music_row(base, up):
     if MUSIC_ROW == 'old': return rd(HERE, 'music_row_old.html').strip().replace('{base}', base)
-    P = json.loads(rd(HERE, 'music_peaks.json')); assert P['year'] == 2026; out = ''
-    for m, L in zip('January February March April May June July August September October November December'.split(), P['peaks']):
-        t = ''
-        for a, k, n, y in L[::-1]:
-            here = os.path.exists(os.path.join(T, '2026/music/artists', k + '.webp')); assert here or os.path.exists(os.path.join(ROOT, 'images/trackers/artists', k + '.webp')), ('no photo', k)
-            t += '<img src="%s" alt="%s" loading="lazy" style="--n:%.1f" data-h="%s">' % ((base + 'music/artists/' if here else up + 'images/trackers/artists/') + k + '.webp', html.escape(a), n ** .5, html.escape('%s|%d plays in %s, their biggest month|%s plays this year' % (a, n, m, fmt(y))))
-        out += '<div>%s<p><b>%s</b><span>%s</span></p></div>' % (t, m[:3], html.escape(L[0][0]))
-    return ('<a class="row" href="%smusic/"><header><h3>Music</h3><p>%s plays from %s artists. Here are 36 of them, each in the month I played them most</p></header><div class="pk">%s</div></a>' % (base, fmt(P['plays']), fmt(P['artists']), out))
+    P = json.loads(rd(HERE, 'music_peaks.json')); assert P['year'] == 2026
+    def pics(kind):
+        out = ''
+        for m, L in zip('January February March April May June July August September October November December'.split(), P[kind]):
+            t = ''
+            for i, (a, k, n, y) in list(enumerate(L))[::-1]:
+                here = os.path.exists(os.path.join(T, '2026/music/artists', k + '.webp')); assert here or os.path.exists(os.path.join(ROOT, 'images/trackers/artists', k + '.webp')), ('no photo', k)
+                t += '<img src="%s" alt="%s" loading="lazy" style="--n:%.1f" data-h="%s">' % ((base + 'music/artists/' if here else up + 'images/trackers/artists/') + k + '.webp', html.escape(a), n ** .5, html.escape(
+                    '%s|%s in %s%s|%s plays this year' % (a, '%d plays' % n, m, ', ' + ('the most of anyone', 'second most', 'third most')[i] if kind == 'tops' else ', their biggest month', fmt(y))))
+            out += '<div>%s<p><b>%s</b><span>%s</span></p></div>' % (t, m[:3], html.escape(L[0][0]))
+        return '<div class="pk">%s</div>' % out
+    say = dict(tops='My three most played artists each month', peaks='Each artist once, in the month I played them most')
+    kinds = ['tops', 'peaks'] if MUSIC_ROW == 'both' else [MUSIC_ROW]
+    return ('<a class="row" href="%smusic/"><header><h3>Music</h3><p>%s plays from %s artists%s</p></header>%s</a>' % (base, fmt(P['plays']), fmt(P['artists']), '' if len(kinds) > 1 else '. ' + say[kinds[0]],
+            ''.join(('<p class="pv">%s</p>' % say[k] if len(kinds) > 1 else '') + pics(k) for k in kinds)))
 CAL_JS = '''<script>(function(){var c=document.querySelector('.cals'),k=[];
 c.querySelectorAll('.cal').forEach(function(l){var y=+l.dataset.y;[].forEach.call(l.children,function(e,i){k.push(e);
 e.dataset.h=new Date(y,0,1+i).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:y<2026?'numeric':undefined})+'|'+(e.dataset.w||(y<2026||i<LAST?'Rest day':'Not added yet'))})});
@@ -403,6 +411,7 @@ YEAR_CSS = """
 .hc{position:relative}.row .hc svg{height:clamp(170px,23vw,270px);border-bottom:1px solid var(--s-faint)}.hc b{position:absolute;left:0;font:400 11px/1 var(--font-body);color:var(--s-dim);transform:translateY(-50%)}.row .key svg{width:24px;height:2px;flex:none}
 .old{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px clamp(28px,4vw,56px);margin-top:30px}.old p{font-size:13px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline}.old b{font:300 24px/1.1 var(--font-display);color:var(--s-text)}.old .cal{gap:1px}.old{margin-bottom:52px}
 .pk{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:26px 4px;align-items:end;--u:clamp(4.6px,.62vw,7.4px)}.pk>div{display:flex;flex-direction:column;gap:3px;min-width:0}.pk img{display:block;width:100%;height:calc(var(--n)*var(--u));object-fit:cover;object-position:50% 28%}
+.pv{font-size:14px;color:var(--s-dim);margin-bottom:16px}.pk+.pv{margin-top:26px}
 .pk p{height:62px;margin-top:7px;font-size:12px;line-height:1.3;overflow-wrap:break-word}.pk b{display:block;font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--s-faint)}
 @media(max-width:760px){.pk{grid-template-columns:repeat(6,minmax(0,1fr));--u:4.8px;gap:18px 3px}.pk p{font-size:11px;height:58px}.old{grid-template-columns:1fr}}
 .cal{position:relative}
@@ -908,11 +917,11 @@ hits = ''.join('<path class="hit" data-in="%s" data-r="%d" d="%s"><title>%s – 
 dots = ''.join('<circle data-in="%s" data-k="%s" cx="%.1f" cy="%.1f" r="2.2"><title>%s|%s</title></circle>' % (flown(lambda x: k in (x['a'], x['b'])), k, *sky(*AIR['airports'][k][2:]), city(k), flew(lambda x: k in (x['a'], x['b']))) for k, _ in ports)
 def flytot(v):
     L = inview(FL, v); m, h = sum(x['miles'] for x in L), sum(x['hours'] for x in L); p = {k for x in L for k in (x['a'], x['b'])}
-    return tot([('Miles', fmt(m), '%.1f times around the Earth' % (m / 24901)), ('Flights', len(L), 'On %d airlines' % len({x['line'] for x in L})),
+    return tot([('Miles', fmt(m), '%.1f times around the Earth' % (m / 24901)), ('Flights', len(L), 'On %d airlines' % len({x['line'] for x in L} - {''})),
                 ('Hours', fmt(h), '%.0f full days, gate to gate' % (h / 24)), ('Airports', len(p), 'In %d countries' % len({country(k) for k in p}))])
 fday = lambda x: nice(x['date']) if len(x['date']) == 10 else '{0:%B} {0.year}'.format(dt.date.fromisoformat(x['date'] + '-01'))
 zooms = [('World', '0 0 1080 500'), ('North America', '330 60 360 166.7'), ('Europe', '640 54 240 111.1')]
-fjs = dump([dict(d=x['date'], n='%s to %s' % (city(x['a']), city(x['b'])), t='%s miles  ·  %.1f hours  ·  %s' % (fmt(x['miles']), x['hours'], x['line']), r=at[route(x)], a=x['a'], b=x['b'], c=fkind(x)[1]) for x in FL])
+fjs = dump([dict(d=x['date'], n='%s to %s' % (city(x['a']), city(x['b'])), t='%s miles  ·  %.1f hours' % (fmt(x['miles']), x['hours']) + ('  ·  ' + x['line'] if x['line'] else ''), r=at[route(x)], a=x['a'], b=x['b'], c=fkind(x)[1]) for x in FL])
 F26 = inview(FL, '2026'); fm = sum(x['miles'] for x in F26)
 desc = '%d flights and %s miles in 2026, one by one on a map.' % (len(F26), fmt(fm))
 body = f"""{top('Flight log')}
@@ -931,7 +940,7 @@ body = f"""{top('Flight log')}
   <p class="note">One block per flight, taller for more miles. Select one to see it above.</p>
 </section>
 
-<p class="note src">Put together from airline and booking emails, starting in June 2017, so a few flights may be missing. Counted through {nice(AIR['through'])}. Miles are the shortest path between airports. Hours are scheduled gate to gate, and estimated from distance for a handful of flights before 2026.</p>"""
+<p class="note src">Put together from airline and booking emails, starting in June 2017, plus two I remembered, so a few flights may be missing. Counted through {nice(AIR['through'])}. Miles are the shortest path between airports. Hours are scheduled gate to gate, and estimated from distance for a handful of flights before 2026.</p>"""
 wr(page('flights', 'Flights', 'flight', desc, body, fjs, 'flights'), T, '2026/flights/index.html')
 wr(rd(HERE, 'log.js') + rd(HERE, 'flights.js'), T, 'assets/flights.js')
 print('flights: %d in 2026, %s mi; %d in all, %s mi' % (len(F26), fmt(fm), len(FL), fmt(sum(x['miles'] for x in FL))))
@@ -1198,6 +1207,12 @@ FULL = dict(Mon='Monday', Tue='Tuesday', Wed='Wednesday', Thu='Thursday', Fri='F
 def heat(m): return '<b>%s</b>' % m[1] + re.sub(r' title="([^":]*): ([\d,]+)"', lambda q: H(FULL[m[1]] + 's, ' + q[1], q[2] + ' plays in 2026'), m[2])
 s = re.sub(r'<b>(Mon|Tue|Wed|Thu|Fri|Sat|Sun)</b>((?:<i [^>]*></i>)+)', heat, s)
 s = re.sub(r'<div class="y( on)?"(?: data-h="[^"]*")?>(<div class="col"><em>([\d.]+)k</em>.*?<b>(\d{4})</b><span>([^<]*)</span>)', lambda m: '<div class="y%s"%s>%s' % (m[1] or '', H(m[4] + {'2015': ', December only', '2026': ', through December 24'}.get(m[4], ''), 'About %s plays' % fmt(float(m[3]) * 1000), 'Most played: ' + html.unescape(m[5])), m[2]), s)
+ALBUM_CSS = '''/* albums */
+.al{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px clamp(12px,2vw,28px);margin-top:30px}.al img,.am img,.al .noc,.am .noc{width:100%;height:auto;aspect-ratio:1}.noc{display:block;background:var(--s-line)}.sg .noc{width:44px;height:44px}.al figcaption{padding-top:12px}.al b{display:block;font:400 clamp(18px,1.9vw,23px)/1.18 var(--font-display);margin-bottom:3px;overflow-wrap:anywhere}
+.am{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:26px 8px;margin-top:30px}.am h3{font:400 11px/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--s-faint);margin-bottom:10px}.am b{display:block;margin-top:9px;font-size:13px;line-height:1.3;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.am span{font-size:12px;line-height:1.35;color:var(--s-dim);display:block;margin-top:3px}
+.sh{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px;align-items:end;margin:34px 0 8px}.sh div{text-align:center;font-size:12px;color:var(--s-dim)}.sh i{display:block;margin:4px 0 8px;height:calc(var(--v)*4px);background:var(--pin4)}
+@media(max-width:760px){.al{grid-template-columns:repeat(2,minmax(0,1fr))}.am{grid-template-columns:repeat(4,minmax(0,1fr))}.sh{gap:4px}.sh div{font-size:10px}}
+'''
 # music: the years before 2026, and All (_tools/music.js draws them from the totals music_data.py made)
 MY = json.loads(rd(HERE, 'music_years.json')); art_ = lambda k: os.path.exists(os.path.join(T, '2026/music/artists', k + '.webp'))
 used = {k: 1 for y in MY.values() for k in [x[1] for x in y['top'] + y['over']] + [x[2] for x in y['songs']] + [x[1] for x in (y['new'] or [0, []])[1]]}
@@ -1211,9 +1226,11 @@ if 'id="y2026"' not in s:
     s = s[:i] + '<div id="allyears" hidden>\n' + s[j:k].rstrip() + '\n</div>\n<div id="years"></div>\n<div id="y2026">\n' + s[i:j].rstrip() + '\n</div>\n' + s[k:]
     s = re.sub(r'<p class="sub">256,\d+ plays since December 2015, with', '<p class="sub">Plays each year, with', s)
 s = re.sub(r'<script>const YEARS=.*?</script>\n<script[^>]*></script>\n', '', s, flags=re.S)
-s = s.replace('</body>', '<script>const YEARS=%s,SAW=%s,HAVE=%s;</script>\n<script src="../../../trackers/assets/music.js"></script>\n</body>' % tuple(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in (MY, {k: v for k, v in saw.items() if k in used}, has_)))
+AL = json.loads(rd(HERE, 'music_albums.json')); gone = [k for k in AL['names'] if not os.path.exists(os.path.join(ROOT, 'images/trackers/albums', k + '.webp'))]; assert set(gone) <= {'augustine-wishful-thinking', 'dylan-gardner-adventures-in-real-time'}, ('no cover', gone)      # those two aren't on Spotify: a grey square
+AL['none'] = gone; s = s.replace('Artist photos from Spotify.', 'Artist photos and album covers from Spotify.')
+s = s.replace('</body>', '<script>const YEARS=%s,SAW=%s,HAVE=%s,ALBUMS=%s;</script>\n<script src="../../../trackers/assets/music.js"></script>\n</body>' % tuple(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in (MY, {k: v for k, v in saw.items() if k in used}, has_, AL)))
 wr(rd(HERE, 'music.js'), T, 'assets/music.js')
-c = rd(T, 'assets/music.css').split('\n/* switch */')[0].rstrip('\n'); wr(c + '\n/* switch */\n' + SWITCH_CSS + ':root{--live:#1f6fd6}:root[data-theme="dark"]{--live:#5aa2ff}.key .k2,.g i{background:var(--live)}.g i{width:11px;height:11px;margin-left:-5.5px;top:-1px}[hidden]{display:none!important}.nopic{display:block;background:var(--s-line)}.wk .nopic{width:44px;height:44px}.sg .nopic{width:48px;height:48px}.wall .nopic,.new .nopic{aspect-ratio:1}@media(max-width:760px){.ax span{min-width:0;letter-spacing:.04em}.ax span:nth-child(even){overflow:hidden}}\n', T, 'assets/music.css')
+c = rd(T, 'assets/music.css').split('\n/* switch */')[0].rstrip('\n'); wr(c + '\n/* switch */\n' + SWITCH_CSS + ':root{--live:#1f6fd6}:root[data-theme="dark"]{--live:#5aa2ff}.key .k2,.g i{background:var(--live)}.g i{width:11px;height:11px;margin-left:-5.5px;top:-1px}[hidden]{display:none!important}.nopic{display:block;background:var(--s-line)}.wk .nopic{width:44px;height:44px}.sg .nopic{width:48px;height:48px}.wall .nopic,.new .nopic{aspect-ratio:1}@media(max-width:760px){.ax span{min-width:0;letter-spacing:.04em}.ax span:nth-child(even){overflow:hidden}}\n' + ALBUM_CSS, T, 'assets/music.css')
 wr(s, T, '2026/music/index.html')
 # movies: the ones watched after publish.py's data ends (movies_after.json). w is where: t theater, i IMAX, x 70mm IMAX, p plane, h home; empty when Ben hasn't said, and then it isn't in the places drawing
 s = rd(T, '2026/movies/index.html'); F_, e_ = json.JSONDecoder().raw_decode(s, s.index('const F=') + 8); new_ = [f for f in json.loads(rd(HERE, 'movies_after.json')) if f['s'] not in {x['s'] for x in F_}]
