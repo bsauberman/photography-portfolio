@@ -158,6 +158,7 @@ the default is that they don't.
 - The "Where I skied / ran / climbed" pin maps were **removed** on Dec 25 2026 (Ben: low-res and not informative). Don't bring them back; `git show 3917f52:_tools/places.js` and `places.json` have them.
 - **The map of each day sits beside its details on a wide screen** (`_tools/log.css`), so it isn't all you see when the page opens (Ben). He likes the map itself; keep it. Phones have it full width.
 - The Skiing page's first number is **Days** (Ben: how many days he's skied should be easy to find), with the runs under it.
+- The Hiking page ends with **Longest hikes** (ten by miles, one row per outing) and **Highest points**, half the width each (Ben, Dec 26 2026).
 - Titles are Climb log, Ski log, Bike log, Run log, Hike log (Ben: "not ing").
 - **One color per ski resort** (Ben's request; region groups felt arbitrary): `RESORTS` in `sports.py`, light and dark, on the skiing map, chart, key and Mountains list. A new resort needs a new pair.
 - The sport graphs are **52 weekly columns, stacked, one block per outing** (`weekly()` in `sports.py`). Ben didn't like the thin daily bars they

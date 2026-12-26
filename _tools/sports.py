@@ -798,6 +798,10 @@ def highs(v):
     best = [b for b in best if b[1].get('hi')]
     return barlist([(n, x['hi'], fmt(x['hi']), ['%s ft above sea level' % fmt(x['hi']), nice(x['date']) + ', ' + x['date'][:4], '%.1f miles, %s ft climbed' % (x['miles'], fmt(x['ft']))]) for n, x in best], ' wide') + '<p class="note">Feet above sea level. Each place counts once.%s</p>' % (
         ' Chihuahua Lake isn’t ranked, since it has no elevation recorded.' if v in ('all', '2026') else '')
+def longest(v):                                         # one row per recording, so a day of a trip counts on its own
+    best = sorted(inview(HIKED, v), key=lambda x: -x['miles'])[:10]; loop = any('Northern Indian Peaks' in (x['trip'] or '') for x in best)
+    return barlist([(x['name'], x['miles'], '%.1f' % x['miles'], [nice(x['date']) + ', ' + x['date'][:4], x['place'], '%.1f miles' % x['miles'] + (', %s ft climbed' % fmt(x['ft']) if x['ft'] else '')]) for x in best], ' wide') + '<p class="note">Miles in one outing.%s</p>' % (
+        ' The Northern Indian Peaks loop took more than a day but is one recording.' if loop else '')
 assert [x['name'] for x in HIKES if not x['elev']] == ['Chihuahua Lake']
 desc = '%d hikes, %s feet climbed and %d nights out in 2026, hike by hike.' % (len(HIKES), fmt(hft), nights)
 body = f'''{top('Hike log')}
@@ -818,9 +822,11 @@ body = f'''{top('Hike log')}
 </section>
 
 {views(trips, 'section')}
-<section>
-  <h2>Highest points</h2>
-  {views(highs)}
+<section class="two">
+  <div><h2>Longest hikes</h2>
+  {views(longest)}</div>
+  <div><h2>Highest points</h2>
+  {views(highs)}</div>
 </section>
 
 <p class="note src">Hikes come from Strava since April 2023. The 2022 ones and Chihuahua Lake come from my Apple Watch, and the watch only mapped the way down on Longs Peak Trail. The recording of Mount Massive stopped partway, so its miles and feet are short. Elevations before 2026 come from terrain data along the route.{CREDIT}</p>'''
