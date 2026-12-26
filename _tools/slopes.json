@@ -173,5 +173,9 @@
 {"date":"2026-12-06","mountain":"Copper","runs":10,"vert":14560,"mph":43.4},
 {"date":"2026-12-07","mountain":"Eldora","runs":7,"vert":6912,"mph":46.3},
 {"date":"2026-12-08","mountain":"Eldora","runs":7,"vert":6905,"mph":46.9},
+{"date":"2026-12-12","mountain":"Arapahoe Basin","runs":11,"vert":7618,"mph":41.8},
+{"date":"2026-12-13","mountain":"Keystone","runs":9,"vert":14935,"mph":40.5},
+{"date":"2026-12-17","mountain":"Eldora","runs":3,"vert":2964,"mph":45.2},
+{"date":"2026-12-22","mountain":"Keystone","runs":10,"vert":14265,"mph":35.1},
 {"date": "2026-12-25", "mountain": "Vail", "runs": 11, "vert": 16322, "mph": 49.1}
 ]

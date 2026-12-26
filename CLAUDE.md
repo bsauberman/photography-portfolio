@@ -131,9 +131,8 @@ the default is that they don't.
 
 - **Two categories, Activities and Entertainment** (Ben's structure; Entertainment was called Content until Dec 26 2026, and its link is still `#content`): Activities is Climbing, Skiing, Running, Hiking, Biking and Lifting; Entertainment is Concerts, Movies, Music, Books, Games and Flights (last, Ben asked, since its map takes up room) (Ben confirmed Flights belongs here). The bar, both year pages and
   the eight newer pages come from `_tools/sports.py` (committed, safe to run twice, holds no private data).
-- Skiing data: `_tools/ski_2026.json`, one entry per 2026 ski day from Strava (altitude, runs, top speed; no names or notes). Totals
-  are Slopes plus four December days (12, 13, 17, 22) worked out from Strava altitude. Against Slopes on the other 30 days that
-  method gave 310 runs vs 311 and vertical 2% low. When Ben supplies the Slopes files, replace those estimates.
+- Skiing data: `_tools/ski_2026.json`, one entry per 2026 ski day from Strava (altitude, runs, top speed; no names or notes). Runs, vertical
+  and top speed are all from Slopes; `strava_added` in it is now the Slopes total of Dec 12, 13, 17 and 22 (Ben sent the files Dec 26 2026).
   New ski days need adding to the JSON by hand; the script stops if its days don't match the Activities page.
 - Running data: `_tools/running_2026.json`, one entry per 2026 run from Strava. Names are cleaned by hand: no friends, times of day, home
   towns or injuries; New Jersey stays at state level. "Trail" in the Strava name or type means a trail run, same rule as Activities, and the
@@ -184,7 +183,7 @@ the default is that they don't.
   July 2021 to 2025, and late-2022 ski days (season lines only). Dates, distance, minutes and climb only: **never add heart rate, calories, weight or times of day.** Left out: two short Acadia hikes in 2021 and one 1-mile run in 2021. `ride` is 2019 to June 2022 from
   Garmin and Apple Watch, all road, plus Strava's one regular ride of 2022 (Sep 5). Ben said to count them as regular bike and not to sort out e-bikes. Every other Strava ride from July 2022 through 2023 is marked e-bike, so 2023 has no button. Checked by speed (Ben's idea): his e-bike rides
   average 16 to 22 mph (one slow night ride at 12.8), his regular road and gravel rides 8 to 15, and all 44 older rides 5.5 to 15.3. Lifts over 3 hours have no length, since the watch was left running.
-- `_tools/slopes.json` is the real Slopes export (Mar 5 2023 to Dec 8 2026): runs, vertical and top speed per day and mountain. It overrides Strava estimates on the Skiing page. The four December 2026 days after it are still estimates.
+- `_tools/slopes.json` is the real Slopes export (Mar 5 2023 to Dec 25 2026): runs, vertical and top speed per day and mountain. It overrides Strava estimates on the Skiing page.
   Jan 7 to Mar 4 2023 has 11 days with no mountain or vertical. A lone off-piste run on May 15 2024 isn't counted, same as Activities.
 - `_tools/past.json` is 2023 to 2025 from Strava (ski, run, hike, ride), with `tracks_past.json` and `maps_past.json` beside the 2026 files. Names cleaned like 2026; plain "Afternoon Run" titles became "Boulder run".
   `sports.py` stops if any year differs from the Activities page. Elevations are from terrain data. Ski days that never reached Strava show without a map.
@@ -226,7 +225,7 @@ the default is that they don't.
 - **Backpacking** is the word, not nights out or overnight trip (Ben).
 - **Order of Activities on the year page** (Ben): the calendar, the sports directly under it, then Hours last. 2026 is drawn in two rows, January to June over July to December (`halves()`), so its squares stay big, with 2025, 2024 and 2023 in a column on the right (under it on a phone), also in two rows each (Ben: in one row the squares were too small to read). The column's width is set so both sides end about level.
   The calendar is titled "2026 calendar" and has a color key right under the title, since the sports below weren't an obvious enough key; pointing at a name in it (or at a sport's graph) shows only that sport's days, and the day count of all four years changes to that sport's (Ben). Hours (`hours_chart()`) is small, the size of one sport's graph (Ben: "more of a side graph"), with no lines for earlier years; he had them taken out. Don't add the Activities page's hours by sport bars next to it: Ben asked, then saw both were hours and took it back.
-- **Music row on the year page** is album covers (Ben: covers instead of artists): each month's ten most played albums, ranked left to right from the top, repeats and all ("I want the data to be true"). The column's height is all the plays that month, and each cover's area is its share of the ten (Ben asked), in rows cut so the covers stay near square. `music_row()`; `row` in `_tools/music_albums.json`. The artist versions are in git at `c63510b`.
+- **Music row on the year page** is album covers (Ben: covers instead of artists): each month's ten most played albums, ranked left to right from the top, repeats and all ("I want the data to be true"). The column's height is all the plays that month, and each cover's area is its share of the ten (Ben asked), in rows cut so the covers stay near square. `music_row()`; `row` in `_tools/music_albums.json`. The artist versions are in git at `c63510b`. It has a plays axis, and its caption stays short (both Ben).
 - The year page's title is "Ben's 2026", and the line under it is "What I did this year, and how much." (his pick)
 - **Flights row on the year page** is one line hopping from airport to airport: a hop per flight, height by miles, airport codes at each stop, a color per place, a break where the next flight leaves from somewhere else. `hops()` in `sports.py` draws it three times, in one, two and four rows, for each screen width. Trips and colors are in `_tools/trips_2026.json`.
   Before it were airplane windows with his photos, first per trip, then per flight; Ben decided against photos here (Dec 26 2026). He wants the number of flights and each one's codes to show. The Dec 18 to 21 2026 New Jersey trip was canceled, so its two flights are out.
@@ -234,7 +233,7 @@ the default is that they don't.
   It's drawn at 42% of its height, and the hops are 70px at most (Ben wanted both shorter, twice). It has a slider to go through the flights by hand (Ben asked for both), and sits right under the hops.
   A dotted line joins two flights with a gap between them. Ben had the caption about breaks in the line taken out.
 - **Games** (`_tools/games.json`): every pro and college game he's been to, typed from 30 Momento screenshots on Dec 26 2026. Never the name of who he went with. Stadiums go by today's name, and New Jersey ones say only the state. Momento had June 24 2007 backwards: the Mets were at home and won 10 to 2.
-- **Venue drawings** (Ben's idea) sit under each 2026 concert on the year page and the Concerts page: `_tools/venues.json`, one 80x60 SVG per venue, each in its own color. Ben found the first straight-edged black ones too rigid and asked for playful: keep the walls bent, the corners soft and the sign letters bouncing. All 43 venues have one, and a new one without stops `sports.py`. Drawn from written descriptions: East End Studios, Mission Ballroom and
+- **Venue drawings** (Ben's idea) sit under each 2026 concert on the year page and the Concerts page: `_tools/venues.json`, one 80x60 SVG per venue, each in its own color. Ben found the first straight-edged black ones too rigid and asked for playful: keep the walls bent, the corners soft and the sign letters bouncing. All 44 venues have one, and a new one without stops `sports.py`. Drawn from written descriptions: East End Studios, Mission Ballroom and
   Kentucky Exposition Center (drawn as the festival's two stages) are the least certain. The other least certain ones are Visulite, The Ritz, Music Box, Belly Up, Larimer Lounge, Recess, Prospect Park, Xfinity Center and Wells Fargo Center.
 - **Elevation gain** is beside Hours on the year page (Ben asked for the old graph back), with one key for both. Feet for hikes, runs and rides come from their pages; `_tools/feet_2026.json` has outdoor climbing and e-bike rides by day. It stops if the total is off from the Activities page.
 - **Albums on the Music page** (Ben thinks in albums as well as artists, and gave a free hand; he'll say which sections stay): Albums I played most, Album of the month (of the year on All) for every year. Song after song, What a concert does and New to me were taken out (Ben, Dec 26 2026); don't bring them back. Totals are `_tools/music_albums.json`, made by `music_data.py`,
@@ -260,8 +259,8 @@ the default is that they don't.
   one poster open (The Odyssey first), slide across to open another. Ben rejected two date-placed versions, one
   with gaps and one with uneven widths. It doesn't line up with the month labels, so the caption says
   "in the order I watched them". Code: `trackers/assets/year.js`.
-- Known gaps: concerts are logged through Sep 26 2026; 2026 ski runs, vertical and miles use
-  Strava estimates for four December days (footnoted on the page); Climbing's gym days after
+- **Concerts after `publish.py`'s list** go in `_tools/concerts_after.json` (three so far, through Nov 14 2026); `sports.py` adds them everywhere. Never who he went with.
+- Known gaps: Climbing's gym days after
   Oct 14 2026 come from the Activities data, so both say 89.
 
 ---

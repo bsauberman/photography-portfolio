@@ -357,7 +357,7 @@ def subs(base):
             '<path d="M0 109.5H1200" stroke="currentColor" stroke-opacity=".35" vector-effect="non-scaling-stroke"/>%s%s</svg><div>%s</div></div>') % (
             top, '%g' % (top / 2), blocks([(week(x['date']), x['base'] / top, x['h'] / top, pin[k]) for x in L[k]]), hits(k, by_), ''.join('<span>%s</span>' % m for m in 'JFMAMJJASOND'))
         out += '<a class="sub" href="%s%s/" data-s="%d" data-c="%s" style="--c:var(%s)"><header><h3><i></i><span>%s</span></h3><p>%d of 365 days</p></header><p>%s</p>%s</a>\n' % (base, k.lower(), i, pin[k], pin[k], k, n[k], say[k], AXES[k])
-    return '<div class="subs">\n%s</div>\n<p class="nt">Bars are hours each week, and each sport has its own scale. Other in the calendar is everything else, %d of 365 days.</p><!--/subs-->\n' % (out, n['Other'])
+    return '<div class="subs">\n%s</div>\n<!--/subs-->\n' % out
 # Hours so far this year, stacked by sport. Last in Activities, the size of one sport's graph with its key beside it, and without lines for earlier years (both Ben's requests)
 def stack_(name, line, runs, unit, ticks, tick):           # runs: sport -> running total by day, bottom of the stack last
     R_, n = D['ridge'], len(D['sport']['Climbing']); top = sum(v[-1] for v in runs.values()) * 1.04
@@ -381,8 +381,8 @@ def hours_chart(base):
         for q in D['ridge'][:n]: t += day.get(q['date'], {}).get(k, 0); feet[k].append(t)
     assert abs(sum(v[-1] for v in feet.values()) - H['human_2026']) < 50, ('feet by sport do not add up to activities.js', sum(v[-1] for v in feet.values()), H['human_2026'])
     key = '<b></b><b>Hours</b><b>Feet</b>' + ''.join('<span><i style="background:var(%s)"></i>%s</span><em>%s</em><em>%s</em>' % (c, k if k == 'Other' else '<a href="%s%s/">%s</a>' % (base, k.lower(), k), fmt(D['sport'][k][-1]), fmt(feet[k][-1]) if k in feet else '') for k, c in SPORTS)
-    return '<div class="row main hrs">%s%s<div class="hk">%s</div></div><!--/main-->\n' % (stack_('Hours', '%s so far, %s of the four years on record' % (fmt(H['hours_2026']), H['hours_rank']), D['sport'], 'hours', (200, 400, 600), lambda v: '%d%s' % (v, ' h' * (v == 600))),
-        stack_('Elevation gain', '%s feet so far, chairlifts not counted' % fmt(H['human_2026']), feet, 'feet', (50000, 100000, 150000), lambda v: '%dk%s' % (v / 1000, ' ft' * (v == 150000))), key)
+    return '<div class="row main hrs">%s%s<div class="hk">%s</div></div><!--/main-->\n' % (stack_('Hours', '%s hours' % fmt(H['hours_2026']), D['sport'], 'hours', (200, 400, 600), lambda v: '%d%s' % (v, ' h' * (v == 600))),
+        stack_('Elevation gain', '%s feet' % fmt(H['human_2026']), feet, 'feet', (50000, 100000, 150000), lambda v: '%dk%s' % (v / 1000, ' ft' * (v == 150000))), key)
 # The Music row: the ten albums I played most each month, ranked from the top, repeats and all (Ben: "I want the data to be true"). A column is as tall as all the plays that month, albums or not
 NOCOVER = {'augustine-wishful-thinking', 'dylan-gardner-adventures-in-real-time', 'charles-wesley-godwin-lonely-mountain-town'}
 def month_covers(up):
@@ -401,11 +401,12 @@ def month_covers(up):
                 tip = html.escape('%s|%s|No. %d in %s, %d plays|%s plays this year' % (N[k][0], N[k][1], i + 1, m, n, fmt(y)))
                 q += '<img style="flex-grow:%d" src="%simages/trackers/albums/%s.webp" alt="%s" loading="lazy" data-go="%s.%s" data-h="%s">' % (n, up, k, html.escape('%s by %s' % tuple(N[k])), m[:3].lower(), k, tip) if here else '<u style="flex-grow:%d" data-go="%s.%s" data-h="%s"></u>' % (n, m[:3].lower(), k, tip)
             t += '<div style="flex-grow:%d">%s</div>' % (sum(x[1] for x in L[a:b]), q)
+        t += ''.join('<i style="bottom:%.2f%%"><em>%s</em></i>' % (v / all_ * 100, fmt(v)) for v in (0, 500, 1000, 1500))      # the plays axis: each month draws its own piece of the lines, behind the covers
         out += '<div><div style="--r:%.3f">%s</div><p><b>%s</b><span>%s</span></p></div>' % (1 / tall, t, m[:3], fmt(all_))
     return '<div class="mu">%s</div>' % out
 def music_row(base, up):
     P = json.loads(rd(HERE, 'music_albums.json'))['row']
-    return '<a class="row" href="%smusic/"><header><h3>Music</h3><p>%s plays from %s artists</p></header><p class="pv">My ten most played albums each month. The bigger the cover, the more I played it that month. Taller months have more plays.</p>%s</a>' % (base, fmt(P['plays']), fmt(P['artists']), month_covers(up))
+    return '<a class="row" href="%smusic/"><header><h3>Music</h3><p>%s plays from %s artists</p></header><p class="pv">Ten most played albums each month. Bigger cover, more plays.</p>%s</a>' % (base, fmt(P['plays']), fmt(P['artists']), month_covers(up))
 def sky(lat, lon):                                   # Natural Earth projection centered on 70 W, same numbers as the land path
     l, p = math.radians((lon + 70 + 180) % 360 - 180), math.radians(lat); q = p * p; r = q * q; k = 540 / (math.pi * .8707)
     return 540 + k * l * (.8707 - .131979 * q + r * (-.013791 + r * (.003971 * q - .001529 * r))), 290 - k * p * (1.007226 + q * (.015085 + r * (-.044475 + .028874 * q - .005916 * r)))
@@ -486,8 +487,8 @@ h1{font-size:clamp(54px,7.5vw,92px);line-height:.95}main{padding-top:clamp(40px,
 .sub header{display:flex;justify-content:space-between;align-items:baseline}.sub h3{font:300 24px/1.1 var(--font-display)}.sub h3 i{display:inline-block;width:9px;height:9px;margin-right:10px;vertical-align:.12em;background:var(--c)}.sub:hover h3 span{font-style:italic}.sub:focus-visible{outline:1px solid var(--s-text);outline-offset:6px}
 .sub p{font-size:13px;color:var(--s-dim)}.sub>p{margin-top:4px}.sub .ax{position:relative;margin-top:16px;padding-left:34px}.sub svg{display:block;width:100%;height:76px;overflow:visible}.sub .ax b{position:absolute;left:0;top:0;font-weight:400;font-size:11px;line-height:1;color:var(--s-dim);transform:translateY(-50%)}.sub .ax b:nth-of-type(2){top:38px}.sub .ax b:nth-of-type(3){top:76px}.sub .ax div{display:grid;grid-template-columns:repeat(12,1fr);margin-top:6px;font-size:11px;line-height:1.3;color:var(--s-dim)}.subs+.nt{font-size:13px;color:var(--s-dim);padding-bottom:12px}.row.main{padding-bottom:26px}.cat+.row{margin-top:28px}.mo.in{margin:0;padding-bottom:10px}
 .gigs{display:flex;gap:16px}.gigs h4{font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--s-faint);margin-bottom:10px}.gigs>div>div{display:flex;gap:3px}.gigs figure{flex:1 1 0;min-width:0;margin:0}
-.gigs img{display:block;width:100%;aspect-ratio:1/2;object-fit:cover}.gigs figcaption{margin-top:9px;padding-right:4px;font-size:12px;line-height:1.35;color:var(--s-dim)}.gigs b{display:block;font-weight:400;color:var(--s-text)}
-@media(max-width:860px){.gigs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 5px}.gigs>div,.gigs>div>div{display:contents}.gigs h4{display:none}.gigs img{aspect-ratio:3/4}.gigs figcaption{font-size:11px;overflow-wrap:break-word}}
+.gigs img{display:block;width:100%;aspect-ratio:1/2;object-fit:cover}.gigs figcaption{margin-top:9px;font-size:10.5px;letter-spacing:-.015em;line-height:1.35;color:var(--s-dim);hyphens:auto;overflow-wrap:break-word}.gigs b{display:block;font-weight:400;color:var(--s-text)}
+@media(max-width:1180px){.gigs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:18px 5px}.gigs>div,.gigs>div>div{display:contents}.gigs h4{display:none}.gigs img{aspect-ratio:3/4}.gigs figcaption{font-size:11px;letter-spacing:0}}@media(max-width:860px){.gigs{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:860px){.subs{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.subs{grid-template-columns:1fr;gap:26px}}
 /* hours chart, earlier calendars, music by month */
 .hc{position:relative}.row .hc svg{display:block;width:100%;height:96px;border-bottom:1px solid var(--s-faint)}
@@ -499,8 +500,8 @@ h1{font-size:clamp(54px,7.5vw,92px);line-height:.95}main{padding-top:clamp(40px,
 .pv{font-size:14px;color:var(--s-dim);margin-bottom:16px}
 .pk p{margin-top:7px;font-size:12px;line-height:1.3;overflow-wrap:break-word}.pk span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.pk b{display:block;font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--s-faint)}
 @media(max-width:760px){.pk{grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 3px}.pk p{font-size:11px}}
-.mu{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:26px clamp(6px,.9vw,12px);align-items:end}.mu>div>div{display:flex;flex-direction:column;gap:2px;aspect-ratio:var(--r)}.mu>div>div>div{display:flex;gap:2px;flex:1 1 0;min-height:0}.mu img,.mu u{display:block;flex:1 1 0;width:0;min-width:0;height:100%;object-fit:cover}.mu u{background:var(--s-line)}
-.mu p{margin-top:9px;font-size:12px;line-height:1.3}.mu b{display:block;font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--s-faint)}@media(max-width:760px){.mu{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mu{--g:clamp(6px,.9vw,12px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:26px var(--g);align-items:end;padding-left:38px}.mu i{position:absolute;left:0;width:calc(100% + var(--g));height:1px;background:var(--s-line);z-index:-1}.mu>div:last-child i{width:100%}.mu em{display:none;position:absolute;right:100%;bottom:0;margin-right:9px;transform:translateY(50%);font:400 11px/1 var(--font-body);color:var(--s-faint)}.mu>div:first-child em{display:block}.mu>div>div{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:2px;aspect-ratio:var(--r)}.mu>div>div>div{display:flex;gap:2px;flex:1 1 0;min-height:0}.mu img,.mu u{display:block;flex:1 1 0;width:0;min-width:0;height:100%;object-fit:cover}.mu u{background:var(--s-line)}
+.mu p{margin-top:9px;font-size:12px;line-height:1.3}.mu b{display:block;font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--s-faint)}@media(max-width:760px){.mu{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:44px}.mu>div:nth-child(4n+1) em{display:block}.mu>div:nth-child(4n) i{width:100%}}
 .hop svg{display:none;width:100%;height:auto;overflow:visible}.hop .h1{display:block}.hop text{font:400 10px/1 var(--font-body);text-anchor:middle;fill:var(--s-dim)}.hop .home{fill:var(--s-text);font-weight:500}.hop .mo{font-size:9px;letter-spacing:.1em;fill:var(--s-faint)}
 .hop circle{fill:var(--s-text)}.hop .hp{fill:currentColor;fill-opacity:.14;stroke:currentColor;stroke-width:1.8}.hop .pl{fill:currentColor;stroke:var(--s-bg);stroke-width:1.6;paint-order:stroke}.hop rect{fill:none;pointer-events:all}.hop g:hover>.hp,.hop .on>.hp{fill-opacity:.4}
 .fly{margin:-8px 0 48px;--z:1}.fly svg{display:block;width:100%;height:auto;overflow:hidden}.fly .land{fill:var(--s-soft)}.fly .lg{fill:none;stroke:currentColor;stroke-width:calc(1.6px*var(--z));stroke-linecap:round}.fly .gap{stroke:var(--s-faint);stroke-width:calc(1.2px*var(--z));stroke-dasharray:calc(1px*var(--z)) calc(5px*var(--z))}
@@ -685,8 +686,8 @@ SKIED = dated(SKIED); use(2023, 2024, 2025, 2026)
 for y in YEARS:
     l = [x for x in inview(SKIED, y)]
     assert len({x['date'] for x in l}) == cmp_['ski_days']['y' + y], y
-    for k, c in (('runs', 'ski_runs'), ('vert', 'ski_vert')):      # 2026 has four December days worked out from Strava, by a slightly different method
-        assert abs(sum(x.get(k) or 0 for x in l) - cmp_[c]['y' + y]) <= (0 if y != '2026' else 4 if k == 'runs' else 1500), (y, k, sum(x.get(k) or 0 for x in l), cmp_[c]['y' + y])
+    for k, c in (('runs', 'ski_runs'), ('vert', 'ski_vert')):
+        assert abs(sum(x.get(k) or 0 for x in l) - cmp_[c]['y' + y]) == 0, (y, k, sum(x.get(k) or 0 for x in l), cmp_[c]['y' + y])
 shade = lambda d: hill(d['mountain']) if d['mountain'] else '--s-faint'
 seasons = {}
 for c in D['calendar']:
@@ -745,7 +746,7 @@ body = f'''{top('Ski log')}
   {''.join(season(y) for y in sorted(seasons, reverse=True))}
 </section>
 
-<p class="note src">Runs and vertical come from Slopes, which I started using in March 2023, plus four December 2026 days worked out from Strava. The 11 ski days before that only count as days, and as miles where my watch had them. Maps come from Strava’s GPS, so days that never got there have none.{CREDIT}</p>'''
+<p class="note src">Runs and vertical come from Slopes, which I started using in March 2023. The 11 ski days before that only count as days, and as miles where my watch had them. Maps come from Strava’s GPS, so days that never got there have none.{CREDIT}</p>'''
 wr(page('skiing', 'Skiing', 'ski', desc, body, js, 'sport'), T, '2026/skiing/index.html')
 wr(rd(HERE, 'log.css'), T, 'assets/log.css')
 wr(rd(HERE, 'log.js') + rd(HERE, 'map.js') + rd(HERE, 'sport.js'), T, 'assets/sport.js')
@@ -1078,6 +1079,8 @@ print('flights: %d in 2026, %s mi; %d in all, %s mi' % (len(F26), fmt(fm), len(F
 
 # ---------- Concerts page: the same switch ----------
 s = rd(T, '2026/concerts/index.html')
+i = s.index('const SHOWS=') + 12; L, j = json.JSONDecoder().raw_decode(s, i); L += [x for x in json.loads(rd(HERE, 'concerts_after.json')) if x['d'] not in {y['d'] for y in L}]      # shows after publish.py's list ends
+s = s[:i] + json.dumps(L, ensure_ascii=False, separators=(',', ':')) + s[j:]
 use(*sorted(set(re.findall(r'"y": ?"(\d{4})"', s))))
 s = re.sub(r'<header>(?:<h1>Concerts</h1>|<div class="top">.*?</div></div>)', lambda m: '<header>' + top('Concert log'), s, count=1)
 s = s.replace('<h2>The year, night by night</h2>', '<h2>Night by night</h2>'); assert 'class="years"' in s and '<h2>Night by night</h2>' in s
@@ -1241,7 +1244,7 @@ def wk(m):
 SH = json.JSONDecoder().raw_decode(*(lambda s: (s, s.index('const SHOWS=') + 12))(rd(T, '2026/concerts/index.html')))[0]
 VENUES = json.loads(rd(HERE, 'venues.json'))              # a little drawing of each concert venue in its own color: p is pale, l lit up, q a shaded line, k a light line, s a line, w water
 def pic(v): return '<svg class="ven" style="--v:%s" viewBox="0 0 80 60" role="img" aria-label="%s" data-h="%s">%s</svg>' % (VENUES[v]['color'], html.escape(v), html.escape(v), VENUES[v]['art']) if v in VENUES else ''
-VEN_CSS = '.gigs figure{display:flex;flex-direction:column}.gigs>div{display:flex;flex-direction:column}.gigs>div>div{flex:1}.gigs figcaption{flex:1;display:flex;flex-direction:column;align-items:flex-start}.list time{grid-row:1/span 2}.list li{grid-template-rows:auto 1fr}.gigs figcaption .ven{flex:none;align-self:flex-start;height:auto;aspect-ratio:4/3;max-width:60px;margin-top:auto;padding-top:3px;box-sizing:content-box}@media(max-width:860px){.gigs>div,.gigs>div>div{display:contents}}.ven{display:block;width:100%;max-width:72px;height:auto;margin-top:9px;overflow:visible}.ven{color:var(--v)}.ven path,.ven circle{fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.ven .p{opacity:.32}.ven .l{fill:#fff4dc;stroke:#fff4dc;stroke-width:.6}.ven .q{fill:none;stroke:#1a1a1a;stroke-opacity:.38;stroke-width:1.8}.ven .k{fill:none;stroke:#fff4dc;stroke-width:1.8}.ven .s{fill:none;stroke-width:2.2}.ven .w{fill:none;stroke:#3f9fd6;stroke-width:2.2}.ven .w2{fill:#eda91f;stroke:#eda91f;stroke-width:.8}.ven .w3{fill:#f0691f;stroke:#f0691f;stroke-width:1}.ven .b{fill:#eda91f;stroke:#eda91f}.ven .b2{fill:none;stroke:#eda91f;stroke-width:2.4}.ven text{font-family:var(--font-body);font-weight:700;fill:currentColor;text-anchor:middle}.ven .t,.ven .t text{fill:#fff4dc}\n'
+VEN_CSS = '.gigs figure{display:flex;flex-direction:column}.gigs>div{display:flex;flex-direction:column}.gigs>div>div{flex:1}.gigs figcaption{flex:1;display:flex;flex-direction:column;align-items:flex-start}.list time{grid-row:1/span 2}.list li{grid-template-rows:auto 1fr}.gigs figcaption .ven{flex:none;align-self:flex-start;height:auto;aspect-ratio:4/3;max-width:60px;margin-top:auto;padding-top:3px;box-sizing:content-box}@media(max-width:1180px){.gigs>div,.gigs>div>div{display:contents}}.ven{display:block;width:100%;max-width:72px;height:auto;margin-top:9px;overflow:visible}.ven{color:var(--v)}.ven path,.ven circle{fill:currentColor;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.ven .p{opacity:.32}.ven .l{fill:#fff4dc;stroke:#fff4dc;stroke-width:.6}.ven .q{fill:none;stroke:#1a1a1a;stroke-opacity:.38;stroke-width:1.8}.ven .k{fill:none;stroke:#fff4dc;stroke-width:1.8}.ven .s{fill:none;stroke-width:2.2}.ven .w{fill:none;stroke:#3f9fd6;stroke-width:2.2}.ven .w2{fill:#eda91f;stroke:#eda91f;stroke-width:.8}.ven .w3{fill:#f0691f;stroke:#f0691f;stroke-width:1}.ven .b{fill:#eda91f;stroke:#eda91f}.ven .b2{fill:none;stroke:#eda91f;stroke-width:2.4}.ven text{font-family:var(--font-body);font-weight:700;fill:currentColor;text-anchor:middle}.ven .t,.ven .t text{fill:#fff4dc}\n'
 STAR = '--gold:#e2a21b;--star:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z%27 fill=%27%23f0b429%27 stroke=%27%231a1a1a%27 stroke-width=%271.6%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E")'      # a gold star on Ben's favorites (his ask)
 STAR_CSS = ':root{%s}.fv{position:relative}.fv::after{content:"";position:absolute;top:5px;right:5px;width:22px;height:22px;background:var(--star) center/contain no-repeat}.slits i{position:relative}.slits i[data-r="★★★★★"]::after{content:"";position:absolute;top:6px;left:50%%;width:16px;height:16px;margin-left:-8px;z-index:2;background:var(--star) center/contain no-repeat}.slits i.on[data-r]::after{left:auto;right:8px;top:8px;width:26px;height:26px}.list h3 .star{display:inline-block;width:.82em;height:.82em;margin-left:.36em;vertical-align:-.06em;background:var(--star) center/contain no-repeat}.dot.fav{border-radius:0;box-shadow:none;background:var(--star) center/contain no-repeat;transform:scale(1.35)}\n' % STAR
 css_ = lambda *k: '\n'.join(l for l in YEAR_CSS.splitlines() if l.startswith(k) or (l.startswith('@media') and any(q + '{' in l or q + ' ' in l for q in k)))      # the year page's rules for a graph its own page has too
@@ -1277,6 +1280,8 @@ MON = 'January February March April May June July August September October Novem
 for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = re.sub(r' data-k="(\w+) (\d+)"(?: data-days="([^"]*)")?', wk, rd(T, f))
     s, n = re.subn(r'(<a class="row" href="[^"]*concerts/"><header>.*?</header>).*?</a>', lambda m: m[1] + gigs(up) + '</a>', s, flags=re.S); assert n == 1
+    s, n = re.subn(r', (?:\w+ with the full five stars|\d+ of them 5 out of 5)(?=<)', ', %d of them 5 out of 5' % sum(x['r'] == 5 for x in json.loads(rd(HERE, 'movies_2026.json')) + json.loads(rd(HERE, 'movies_after.json'))), s); assert n == 1
+    L = [x for x in SH if x['y'] == '2026']; s, n = re.subn(r'(concerts/"><header><h3>Concerts</h3><p>)[^<]*', lambda m: m[1] + '%d shows, %d of them favorites' % (len(L), sum(x['fav'] for x in L)), s); assert n == 1
     L = [x for x in GAMES if x['date'][:4] == '2026'][::-1]
     s, n = re.subn(r'(<a class="row" href="([^"]*)flights/">)', lambda m: '<a class="row" href="%sgames/"><header><h3>Games</h3><p>%d games in %d stadiums</p></header><div class="tks up">%s</div></a>\n' % (m[2], len(L), len({x['venue'] for x in L}), ''.join(map(ticket, L))) + m[1], s, flags=re.S); assert n == 1
     s = re.sub(r'(id="content">Entertainment</h2>\n)<div class="mo".*?</div>\n', r'\1', s, flags=re.S)      # no row lines up with the months any more
@@ -1342,7 +1347,7 @@ used = {k: 1 for y in MY.values() for k in [x[1] for x in y['top'] + y['over']] 
 NOPIC = {'red-september-sun', 'scars-on-45'}      # no photo that is surely theirs; a grey square instead
 has_ = {k: 1 if art_(k) else 2 for k in used if art_(k) or os.path.exists(os.path.join(ROOT, 'images/trackers/artists', k + '.webp'))}; assert not set(used) - set(has_) - NOPIC, ('no photo', set(used) - set(has_) - NOPIC)
 saw = {}
-for x in SH: k = re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFD', x['act'].lower()).encode('ascii', 'ignore').decode()).strip('-'); saw.setdefault(k, []).append(x['d'])
+for x in SH: k = re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFD', x['act'].lower().replace(' (dj set)', '')).encode('ascii', 'ignore').decode()).strip('-'); saw.setdefault(k, []).append(x['d'])
 if 'id="y2026"' not in s:
     s = s.replace('<h1>Music</h1>', (use(*range(2015, 2027)), top('Music log'))[1], 1).replace('<p class="lede">', '<p class="lede" id="lede">', 1)
     i = s.index('<section>'); j = s.index('<section><h2>Eleven years of it</h2>'); k = s.index('<footer>')
@@ -1352,8 +1357,11 @@ s = re.sub(r'<script>const YEARS=.*?</script>\n<script[^>]*></script>\n', '', s,
 AL = json.loads(rd(HERE, 'music_albums.json')); gone = [k for k in AL['names'] if not os.path.exists(os.path.join(ROOT, 'images/trackers/albums', k + '.webp'))]; assert set(gone) <= NOCOVER, ('no cover', gone)      # those aren't on Spotify: a grey square
 AL['none'] = gone; s = s.replace('Artist photos from Spotify.', 'Artist photos and album covers from Spotify.')
 s = s.replace('</body>', '<script>const YEARS=%s,SAW=%s,HAVE=%s,ALBUMS=%s;</script>\n<script src="../../../trackers/assets/music.js"></script>\n</body>' % tuple(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in (MY, {k: v for k, v in saw.items() if k in used}, has_, AL)))
+for x in json.loads(rd(HERE, 'concerts_after.json')):      # its blue dot under When each one took over, if the artist is there
+    at = '<i style="left:%.2f%%" title="Seen live, %s"></i>' % ((dt.date.fromisoformat(x['d']).timetuple().tm_yday - .5) / 365 * 100, nice(x['d']))
+    s = re.sub(r'(<b>%s</b><div class="g"><svg.*?</svg>)((?:<i[^>]*></i>)*)' % re.escape(html.escape(x['act'].replace(' (DJ set)', ''))), lambda m: m[1] + (m[2] if at[:18] in m[2] else m[2] + at), s, count=1, flags=re.S)
 s = re.sub(r'<section id="covers">.*?</section>\n', '', s, flags=re.S); i = s.index('</section>', s.index('<div id="y2026">')) + 10      # in place of Album of the month (Ben); music.js puts the year's top albums above it
-s = s[:i] + '\n<section id="covers"><h2>Albums each month</h2><p class="sub">The ten most played. The bigger the cover, the more plays that month. Taller months have more plays.</p>%s</section>\n' % month_covers('../../../') + s[i:].lstrip('\n')
+s = s[:i] + '\n<section id="covers"><h2>Albums each month</h2><p class="sub">Ten most played. Bigger cover, more plays.</p>%s</section>\n' % month_covers('../../../') + s[i:].lstrip('\n')
 wr(rd(HERE, 'music.js'), T, 'assets/music.js')
 c = rd(T, 'assets/music.css').split('\n/* switch */')[0].rstrip('\n'); wr(c + '\n/* switch */\n' + SWITCH_CSS + ':root{--live:#1f6fd6}:root[data-theme="dark"]{--live:#5aa2ff}.key .k2,.g i{background:var(--live)}.g i{width:11px;height:11px;margin-left:-5.5px;top:-1px}[hidden]{display:none!important}.nopic{display:block;background:var(--s-line)}.wk .nopic{width:44px;height:44px}.sg .nopic{width:48px;height:48px}.wall .nopic,.new .nopic{aspect-ratio:1}@media(max-width:760px){.ax span{min-width:0;letter-spacing:.04em}.ax span:nth-child(even){overflow:hidden}}\n' + ALBUM_CSS + css_('.mu') + '\n.mu{margin-top:26px}', T, 'assets/music.css')
 s = re.sub(r'<section><h2>(?:What a concert does|New to me)</h2>.*?</section>\n?', '', s, flags=re.S).replace(', and what a concert does.', '.')      # Ben had these taken out
