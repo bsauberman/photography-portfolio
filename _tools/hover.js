@@ -35,6 +35,7 @@
     var b=p.getBoundingClientRect(),far=b.height>240||p.tagName==='path';
     show(t.lines,b.width>60?e.clientX:b.left+b.width/2,far?e.clientY-6:b.top,far?e.clientY+14:b.bottom);
   }
+  window.hoverAt=function(p){var L=say(p);if(!L)return;var b=p.getBoundingClientRect();cur=p;t.lines=L;show(L,b.left+b.width/2,Math.max(b.top,60),b.bottom)};
   document.addEventListener('pointerover',at);document.addEventListener('pointermove',at);
   document.documentElement.addEventListener('pointerleave',off);addEventListener('scroll',off,{passive:true,capture:true});
   document.addEventListener('focusin',function(e){

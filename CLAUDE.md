@@ -172,8 +172,8 @@ the default is that they don't.
   `_tools/log.js` switches and runs the slider, and hides the map in a year with no routes. `_tools/concerts.js` replaces the copy `publish.py` makes. Music has 2015 on, Movies 2022 on (Ben's files, Dec 25 2026). Books stays at 2026: he's just starting to read again and there is no older list, so don't ask.
 - **Movies** is built whole by `sports.py` like Games (Ben, Dec 26 2026: the page `publish.py` wrote came from a dashboard, was in first person, too wordy and too big). Totals, a strip of posters, by month, ratings, five stars, more and less than Letterboxd, where, who, decades. No sentences. Pointing at a 2026 film also says where he watched it, never who with (Ben); so does the strip on the year page. 2026's films are `_tools/movies_2026.json`. The old page is in git before that date.
 - **A gold star marks Ben's favorites** (he asked): concerts he picked, films he gave five. On the Concerts and Movies pages and their rows on the year page. `STAR` in `sports.py`.
-- **Nights out** on the Hiking page (Ben: too much white space, slow to read): three photos per 2026 trip (`NIGHTS`, 440px tall in `images/trackers/nights/`), the trail's profile with every day labeled, a tent or a hut at each night. Each trip has its own scale. Chihuahua Lake's high point is the lake's own, 12,175 ft, typed into `hiking_2026.json`.
-- Every ticket on Games names the sport, with a small ball (Ben).
+- **Backpacking** (once Nights out) on the Hiking page (Ben: too much white space, slow to read): three photos per 2026 trip (`NIGHTS`, 440px tall in `images/trackers/nights/`), the trail's profile with every day labeled, a tent or a hut at each night. Each trip has its own scale. Chihuahua Lake's high point is the lake's own, 12,175 ft, typed into `hiking_2026.json`.
+- Every ticket on Games has a small ball and the league, MLB or MLS, and "College football" for college (Ben).
 - **Music before 2026** (and All) is drawn by `_tools/music.js`; 2026 stays as `publish.py` writes it, wrapped in `#y2026`. Totals: `_tools/music_years.json`, made by `python3 _tools/music_data.py lastfm.csv names.json`
   (never commit the CSV; it's a play log), and `_tools/movies_past.json`, 89 films from the Letterboxd export plus runtime, director and average from each film's page. No reviews or tags. Their images are in `images/trackers/artists/` and `posters/`, since
   `publish.py` rewrites `trackers/`. Artists with no photo that is surely theirs get a grey square (`NOPIC`).
@@ -219,6 +219,11 @@ the default is that they don't.
   The pages with a slider read it from `DAYS`, and most of the rest is filled in near the end of `sports.py`. Only Climbing's Chart.js charts have their own labels.
 - **On the year page the calendar is the main graph and the sports are small pieces of it** (Ben: "graph overload", equal importance felt wrong). `subs()` in `sports.py` draws one per sport: the calendar's color, days of 365,
   hours each week with a labeled axis. Each has its own scale (Ben asked: on a shared one biking and lifting were too small to read). They double as the calendar's key, and pointing at one shows only its days. Don't bring back the full-width sport rows. The weekly pitches-by-grade chart moved to the Climbing page ("Pitches by week"), in his spreadsheet's order.
+- **A click leads to that very thing** (Ben, Dec 26 2026): every piece of every graph on the year page opens its item on its own page, by an address like `running/#2026-07-27`, `flights/#2026-10-22-DEN-EWR`, `concerts/#n79`. `_tools/go.js` does the clicking and the pointing out, `log.js` and `climbing.js` open a day. A new graph needs `data-go` on its pieces. On a day of several sports, the stripe that was clicked counts. E-bike rides and Other days have no page, so they don't click.
+- **A graph on the year page is also on its own page** (Ben): hours each week on the sport pages (Lifting's own graph already is that), the concert photos, the albums each month (in place of Album of the month in 2026; other years keep that), and the hops with the plane, which are the 2026 view of Flights. The older map there shows only for other years and All.
+- Titles are all "<thing> log": Music log, Movie log, Concert log (Ben). The Music page's words aren't in first person (Ben).
+- **Concerts**: Night by night is small cards, the artist's photo and the venue's drawing (Ben: it dragged on, and he wants the artists there). Every act needs a photo or `sports.py` stops. Every show since 2017 is on for every year, blue circles for concerts, rust squares for festival days.
+- **Backpacking** is the word, not nights out or overnight trip (Ben).
 - **Order of Activities on the year page** (Ben): the calendar, the sports directly under it, then Hours last. 2026 is drawn in two rows, January to June over July to December (`halves()`), so its squares stay big, with 2025, 2024 and 2023 in a column on the right (under it on a phone), also in two rows each (Ben: in one row the squares were too small to read). The column's width is set so both sides end about level.
   The calendar is titled "2026 calendar" and has a color key right under the title, since the sports below weren't an obvious enough key; pointing at a name in it (or at a sport's graph) shows only that sport's days, and the day count of all four years changes to that sport's (Ben). Hours (`hours_chart()`) is small, the size of one sport's graph (Ben: "more of a side graph"), with no lines for earlier years; he had them taken out. Don't add the Activities page's hours by sport bars next to it: Ben asked, then saw both were hours and took it back.
 - **Music row on the year page** is album covers (Ben: covers instead of artists): each month's ten most played albums, ranked left to right from the top, repeats and all ("I want the data to be true"). The column's height is all the plays that month, and each cover's area is its share of the ten (Ben asked), in rows cut so the covers stay near square. `music_row()`; `row` in `_tools/music_albums.json`. The artist versions are in git at `c63510b`.
@@ -256,8 +261,8 @@ the default is that they don't.
   with gaps and one with uneven widths. It doesn't line up with the month labels, so the caption says
   "in the order I watched them". Code: `trackers/assets/year.js`.
 - Known gaps: concerts are logged through Sep 26 2026; 2026 ski runs, vertical and miles use
-  Strava estimates for four December days (footnoted on the page); Climbing's gym days stop
-  at Oct 14 2026, so it says 74 where Activities says 89.
+  Strava estimates for four December days (footnoted on the page); Climbing's gym days after
+  Oct 14 2026 come from the Activities data, so both say 89.
 
 ---
 

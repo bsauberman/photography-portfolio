@@ -19,7 +19,8 @@ h1{font:300 clamp(72px,15vw,190px)/.85 var(--font-display);letter-spacing:-.02em
 @media(prefers-reduced-motion:reduce){.slits i{transition:none}}
 
 /* Activities and Content groups (_tools/sports.py) */
-.cat{font:300 clamp(48px,7.5vw,92px)/1 var(--font-display);letter-spacing:-.01em;margin-top:clamp(64px,9vw,112px);scroll-margin-top:80px}
+h1{font-size:clamp(54px,7.5vw,92px);line-height:.95}main{padding-top:clamp(40px,5vw,68px)}.lede{margin-top:18px}
+.cat{font:300 clamp(40px,5vw,62px)/1 var(--font-display);letter-spacing:-.01em;margin-top:clamp(52px,6vw,76px);scroll-margin-top:80px}
 .cat+.mo{margin-top:28px}
 .row{padding:22px 0 40px}.row header{margin-bottom:22px}
 .row h3{font:300 clamp(28px,3.4vw,40px)/1 var(--font-display)}.row:hover h3{font-style:italic}div.row:hover h3{font-style:normal}

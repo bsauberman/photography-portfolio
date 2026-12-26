@@ -20,7 +20,7 @@ function logPage(draw){
   var year;
   function pick(y){
     year=y;list=[];DAYS.forEach(function(x,i){if(y==='all'||x.d.slice(0,4)===y)list.push(i)});
-    document.querySelectorAll('[data-v]').forEach(function(e){e.hidden=e.dataset.v!==y});
+    document.querySelectorAll('[data-v]').forEach(function(e){e.hidden=e.dataset.v!==y});document.querySelectorAll('[data-not]').forEach(function(e){e.hidden=e.dataset.not===y});
     years.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.year===y)});
     if($('map'))$('map').hidden=!list.some(function(i){return DAYS[i].k});      // a year with no routes shows no map
     $('range').max=list.length-1;logPage.year=y;room();show(list.length-1);
@@ -40,6 +40,11 @@ function logPage(draw){
   $('range').oninput=function(){show(+this.value)};
   years.forEach(function(b){b.onclick=function(){if(b.dataset.year!==year)pick(b.dataset.year)}});
   pick('2026');
+  function land(){                                         // an address ending in #2026-07-27, or #2026-10-22-DEN-EWR for a flight, opens that one
+    var h=/^#(\d{4}-\d\d(?:-\d\d)?)(?:-(\w+)-(\w+))?$/.exec(location.hash),i=-1;if(!h)return;
+    DAYS.forEach(function(x,j){if(i<0&&x.d===h[1]&&(!h[2]||x.a===h[2]&&x.b===h[3]))i=j});if(i<0)return;
+    if(year!==h[1].slice(0,4)&&year!=='all')pick(h[1].slice(0,4));show(list.indexOf(i));$('day').scrollIntoView({block:'center'})}
+  land();addEventListener('hashchange',land);
   addEventListener('resize',room);if(document.fonts)document.fonts.ready.then(room);
   return {show:function(i){show(list.indexOf(i))},now:function(){return list[at]},list:function(){return list}};
 }
@@ -48,6 +53,7 @@ function logPage(draw){
   var $=function(i){return document.getElementById(i)},map=$('sky'),now=$('now'),tabs=document.querySelectorAll('[data-view]'),last=0,shown;
   var calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
   var log=logPage(function(x){
+    if(logPage.year==='2026'){if(shown==='2026')flyTo(x.d+'-'+x.a+'-'+x.b);shown='2026';return}      // 2026 has the plane instead (fly.js)
     var t=Date.now(),still=calm||t-last<400,y=logPage.year;last=t;
     if(y!==shown){                                               // only the routes and airports of this year
       map.querySelectorAll('[data-in]').forEach(function(e){e.style.display=y==='all'||e.dataset.in.indexOf(y)>=0?'':'none'});shown=y;
@@ -56,6 +62,7 @@ function logPage(draw){
     now.classList.remove('in');if(!still){now.getBoundingClientRect();now.classList.add('in')}
     map.querySelectorAll('circle').forEach(function(c){c.classList.toggle('on',c.dataset.k===x.a||c.dataset.k===x.b)});
   });
+  window.flyLeg=function(id){if(logPage.year==='2026')document.querySelectorAll('.bars [data-i]').forEach(function(b){var x=DAYS[+b.dataset.i];b.classList.toggle('on',x.d+'-'+x.a+'-'+x.b===id)})};flyLeg(flyNow());
   now.addEventListener('animationend',function(){now.classList.remove('in')});
   map.addEventListener('click',function(e){                    // click a route: its next flight, around again after the last
     if(e.target.getAttribute('class')!=='hit')return;
