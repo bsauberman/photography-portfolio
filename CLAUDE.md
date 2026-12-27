@@ -269,9 +269,10 @@ the default is that they don't.
   with gaps and one with uneven widths. It doesn't line up with the month labels, so the caption says
   "in the order I watched them". Code: `trackers/assets/year.js`.
 - **Concerts after `publish.py`'s list** go in `_tools/concerts_after.json` (three so far, through Nov 14 2026); `sports.py` adds them everywhere. Never who he went with.
-- **`_trackers-data/`** (Ben asked, Dec 27 2026: a real folder with all the data): one folder per page, spreadsheets of everything so far, written by `python3 _tools/export.py`, which `live.sh` runs on his Mac at the start and after every update.
-  The branch `main-26008u` has them in its history (commit 761c5a9), so publish from it as one new commit on top of main (`git commit-tree HEAD^{tree} -p origin/main`), never by pushing or merging the branch itself.
-  **Private to him: git ignores it. Never commit it, or any file of his.** The "Put ... here" folders are for his own files; a cloud session can't see them, so he attaches the files instead. The pages are built from `_tools/`, which is public.
+- **"Trackers data" in Ben's Google Drive is where he puts new things** (Dec 27 2026): one folder per page, a Google Sheet of everything so far in most of them, and any files he uploads (Slopes, screenshots, Last.fm exports, itineraries). When he says **"fetch the new stuff"**: find the folder by name with the Drive connector, look in every subfolder,
+  compare each sheet's rows with `_tools/` and look for files not used yet, then also check Strava, his Letterboxd feed and Gmail. Add what's new to `_tools/`, rebuild, check, push the branch, and tell him what was added. All the privacy rules above still apply to what he uploads.
+  The connector can't add rows to a sheet that exists, so what comes from Strava isn't in the sheets; `python3 _tools/export.py` writes fresh ones to `_trackers-data/` if he wants a new copy. Never delete or replace his sheets.
+  **It's private: `_trackers-data/` is ignored by git. Never commit it, or any file of his, or a link to the Drive folder.** The branch `main-26008u` has the spreadsheets in its history (commit 761c5a9), so publish from it as one new commit on top of main (`git commit-tree HEAD^{tree} -p origin/main`), never by pushing or merging the branch itself.
 - New films can be read from his public Letterboxd feed, `letterboxd.com/bsauberman/rss/` (title, year, date, stars; checked Dec 27 2026). It says nothing about where he watched them.
 - Known gaps: Climbing's gym days after
   Oct 14 2026 come from the Activities data, so both say 89.
