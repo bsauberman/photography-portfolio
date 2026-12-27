@@ -269,6 +269,8 @@ the default is that they don't.
   with gaps and one with uneven widths. It doesn't line up with the month labels, so the caption says
   "in the order I watched them". Code: `trackers/assets/year.js`.
 - **Concerts after `publish.py`'s list** go in `_tools/concerts_after.json` (three so far, through Nov 14 2026); `sports.py` adds them everywhere. Never who he went with.
+- **"Trackers data" folder** (Ben asked, Dec 27 2026): `python3 _tools/export.py <folder outside the repo>` writes one folder per page with spreadsheets of everything so far, plus "Put ... here" folders for new files. He adds rows or files and says so; nothing is read back automatically yet. It's private: never commit it or his files.
+- New films can be read from his public Letterboxd feed, `letterboxd.com/bsauberman/rss/` (title, year, date, stars; checked Dec 27 2026). It says nothing about where he watched them.
 - Known gaps: Climbing's gym days after
   Oct 14 2026 come from the Activities data, so both say 89.
 
