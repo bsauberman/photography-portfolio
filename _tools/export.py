@@ -1,6 +1,6 @@
 """Everything the trackers know, as one folder per page with spreadsheets: python3 _tools/export.py
-Writes _trackers-data/, rebuilt from the site's own data, so it holds only what the site already shows. Run it after sports.py.
-The "Put ... here" folders are for Ben's own files (Slopes, Letterboxd, Last.fm, screenshots). Git ignores what is in them."""
+Writes _trackers-data/ from the site's own data. Private to Ben: git ignores the folder, and live.sh runs this on his Mac after every update.
+The "Put ... here" folders are for his own files (Slopes, Letterboxd, Last.fm, screenshots)."""
 import csv, json, os, re
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(R, '_trackers-data')
 def J(f): return json.load(open(os.path.join(R, '_tools', f), encoding='utf-8'))
@@ -12,7 +12,7 @@ def out(path, head, rows):
     assert all(len(r) == len(head) for r in rows), path
     with open(p, 'w', newline='', encoding='utf-8-sig') as f: w = csv.writer(f); w.writerow(head); w.writerows(rows)
     print('%5d  %s' % (len(rows), path))
-def drop(path): os.makedirs(os.path.join(OUT, path), exist_ok=True); open(os.path.join(OUT, path, '.gitkeep'), 'w').close()
+def drop(path): os.makedirs(os.path.join(OUT, path), exist_ok=True)
 mins = lambda s: round(s / 60) if s else ''
 a = open(os.path.join(R, '_tools/activities.js'), encoding='utf-8').read(); CAL = json.JSONDecoder().raw_decode(a[a.index('{'):])[0]['calendar']
 early, past = J('early.json'), J('past.json')
@@ -57,3 +57,22 @@ gs = [g for k, v in J('games.json').items() if k != 'colors' for g in v]
 out('Games/Games.csv', ['Date', 'League', 'Away team', 'Away score', 'Home team', 'Home score', 'Stadium', 'Place', 'Neutral field'],
     [[g['date'], g['league'], g['teams'][1 - hm(g)][1], g['teams'][1 - hm(g)][2], g['teams'][hm(g)][1], g['teams'][hm(g)][2], g['venue'], g['place'], 'yes' if g['home'] is None else ''] for g in sorted(gs, key=lambda g: g['date'])]); drop('Games/Put screenshots here')
 out('Flights/Flights.csv', ['Date', 'From', 'To', 'Airline', 'Miles', 'Hours'], sorted(([*f[:6]] for f in J('flights.json')['flights']), key=lambda r: r[0][:7])); drop('Flights/Put itineraries here')
+
+open(os.path.join(OUT, 'START HERE.txt'), 'w', encoding='utf-8').write('''TRACKERS DATA
+
+One folder per page, with a spreadsheet of everything on the site so far.
+live.sh writes these again after every update, so open them to look things up, but don't edit them.
+This folder stays on your computer. It is never uploaded to GitHub.
+
+TO ADD SOMETHING
+Open any Claude session on this project and say it, for example:
+  "saw Caamp at Mission Ballroom Friday"
+  "finished Dune, 4 stars"
+
+You tell Claude    concerts, games, books, climbing pitches, where you watched a film
+You send a file    Slopes files, game screenshots, Last.fm exports, flights booked through work
+Claude gets        runs, hikes, rides, lifts, climbing and ski days (Strava), films (Letterboxd), flights (Gmail)
+
+KEEPING YOUR FILES
+The "Put ... here" folders are for your own copies. Nothing deletes or changes what you put there.
+''')

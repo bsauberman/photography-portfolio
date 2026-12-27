@@ -9,12 +9,14 @@ PORT="${2:-8000}"
 git fetch -q origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH" || exit 1
 git switch -q "$BRANCH" 2>/dev/null || git switch -q -c "$BRANCH" "origin/$BRANCH" || exit 1
 git merge -q --ff-only "origin/$BRANCH" || exit 1
+sheets() { python3 _tools/export.py >/dev/null 2>&1 || echo "Could not write _trackers-data"; }   # his private spreadsheets
+sheets
 (
   while sleep 10; do
     git fetch -q origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH" 2>/dev/null || continue
     [ "$(git rev-list --count "HEAD..origin/$BRANCH")" = 0 ] && continue
     [ "$(git branch --show-current)" = "$BRANCH" ] || continue
-    git merge -q --ff-only "origin/$BRANCH" && echo "Updated: $(git log -1 --format=%s). Refresh the page."
+    git merge -q --ff-only "origin/$BRANCH" && echo "Updated: $(git log -1 --format=%s). Refresh the page." && sheets
   done
 ) &
 PULL=$!

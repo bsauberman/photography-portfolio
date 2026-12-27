@@ -269,8 +269,8 @@ the default is that they don't.
   with gaps and one with uneven widths. It doesn't line up with the month labels, so the caption says
   "in the order I watched them". Code: `trackers/assets/year.js`.
 - **Concerts after `publish.py`'s list** go in `_tools/concerts_after.json` (three so far, through Nov 14 2026); `sports.py` adds them everywhere. Never who he went with.
-- **`_trackers-data/`** (Ben asked, Dec 27 2026: a real folder with all the data, in case a session ends): one folder per page, spreadsheets of everything so far, written by `python3 _tools/export.py`. **Run that after every `sports.py`** and commit it. It holds only what the site already shows; `_tools/` is still what the pages are built from, so a new row there has to be added to `_tools/` too.
-  The "Put ... here" folders are for his own files, and git ignores what's in them (the repo is public). A cloud session can't see those, so he attaches the files instead.
+- **`_trackers-data/`** (Ben asked, Dec 27 2026: a real folder with all the data): one folder per page, spreadsheets of everything so far, written by `python3 _tools/export.py`, which `live.sh` runs on his Mac at the start and after every update.
+  **Private to him: git ignores it. Never commit it, or any file of his.** The "Put ... here" folders are for his own files; a cloud session can't see them, so he attaches the files instead. The pages are built from `_tools/`, which is public.
 - New films can be read from his public Letterboxd feed, `letterboxd.com/bsauberman/rss/` (title, year, date, stars; checked Dec 27 2026). It says nothing about where he watched them.
 - Known gaps: Climbing's gym days after
   Oct 14 2026 come from the Activities data, so both say 89.
