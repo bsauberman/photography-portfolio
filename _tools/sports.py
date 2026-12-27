@@ -1180,7 +1180,7 @@ if 'id="y-2023"' not in s:
   const o = daySets(), out = Object.keys(o.out).length, gym = Object.keys(o.ind), min = gym.reduce(function(s, k){ return s + INDOOR[k]; }, 0);
   const crags = new Set(EARLY.filter(function(e){ return e.Date.slice(0, 4) === year; }).map(function(e){ return e.Crag; })).size;
   document.getElementById('headline').innerHTML = [['Days climbing', out + gym.length, year === '2023' ? 'Starting in June' : 'Inside and out'], ['Outside', out, 'At ' + crags + ' crags'],
-    ['Indoor days', gym.length, 'No outdoor climbing'], ['Indoor hours', Math.round(min / 60), Math.round(min / gym.length) + ' minutes a session']].map(function(h){
+    ['Indoor days', gym.length, 'Days with no outdoor climbing'], ['Indoor hours', Math.round(min / 60), Math.round(min / gym.length) + ' minutes a session']].map(function(h){
     return '<div class="hl"><div class="k">' + h[0] + '</div><div class="v">' + h[1] + '</div><div class="d">' + h[2] + '</div></div>'; }).join('');
   document.getElementById('tiles').innerHTML = '<div>I started logging pitches in 2025, so there are no grades or routes for this year.</div>';
 }
@@ -1468,6 +1468,8 @@ wr(s, T, '2026/music/index.html')
 s = rd(T, '2026/movies/index.html'); AFTER = json.loads(rd(HERE, 'movies_after.json')); PLACE = {'Cruise': 'Cruise ship', 'Banff AirBNB': 'Airbnb in Banff', 'Moab Tent': 'Tent in Moab', None: 'Someone else’s home'}
 if 'const F=' in s:
     got_ = json.JSONDecoder().raw_decode(s, s.index('const F=') + 8)[0]
+    kept = {f['s']: f['r'] for f in json.loads(rd(HERE, 'movies_2026.json'))} if os.path.exists(os.path.join(HERE, 'movies_2026.json')) else {}      # stars Ben changed since, like Dune: Part Three
+    for f in got_: f['r'] = kept.get(f['s'], f['r'])
     wr('[\n' + ',\n'.join(json.dumps({k: f[k] for k in ('s', 't', 'y', 'd', 'r', 'a', 'm', 'dir', 'w', 'o') if k in f}, ensure_ascii=False, separators=(',', ':')) for f in got_ if f['s'] not in {x['s'] for x in AFTER}) + '\n]\n', HERE, 'movies_2026.json')
 F_ = json.loads(rd(HERE, 'movies_2026.json')) + AFTER
 FILMS = [dict(f, date=f['d']) for f in json.loads(rd(HERE, 'movies_past.json')) + F_]; FILMS = dated(FILMS); use(2022, 2023, 2024, 2025, 2026)
