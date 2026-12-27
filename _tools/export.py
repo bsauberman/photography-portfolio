@@ -1,5 +1,5 @@
 """Everything the trackers know, as one folder per page with spreadsheets: python3 _tools/export.py
-Writes _trackers-data/ from the site's own data. Private to Ben: git ignores the folder, and live.sh runs this on his Mac after every update.
+Writes _trackers-data/ from the site's own data. Private to Ben: git ignores the folder. His own copy is the "Trackers data" folder in his Google Drive.
 The "Put ... here" folders are for his own files (Slopes, Letterboxd, Last.fm, screenshots)."""
 import csv, json, os, re
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(R, '_trackers-data')
@@ -61,7 +61,7 @@ out('Flights/Flights.csv', ['Date', 'From', 'To', 'Airline', 'Miles', 'Hours'], 
 open(os.path.join(OUT, 'START HERE.txt'), 'w', encoding='utf-8').write('''TRACKERS DATA
 
 One folder per page, with a spreadsheet of everything on the site so far.
-live.sh writes these again after every update, so open them to look things up, but don't edit them.
+A copy for looking things up. New things go in the Trackers data folder in Google Drive.
 This folder stays on your computer. It is never uploaded to GitHub.
 
 TO ADD SOMETHING
