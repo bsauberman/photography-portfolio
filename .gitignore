@@ -11,3 +11,7 @@
 !images/og-*.jpg
 images/highway-1/DSCF9299-*.webp
 images/for_aura/
+
+# Ben's own files for the trackers: private, the repo is public
+_trackers-data/*/Put */*
+!_trackers-data/*/Put */.gitkeep

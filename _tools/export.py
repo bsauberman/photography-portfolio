@@ -1,8 +1,8 @@
-"""Everything the trackers know, as one folder per page with spreadsheets Ben can read and add to.
-python3 _tools/export.py <folder outside this repo>. It only reads the site; nothing in the folder is read back automatically."""
-import csv, json, os, re, sys
-R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.abspath(sys.argv[1])
-assert not (OUT + '/').startswith(R + '/'), 'pick a folder outside the repo: it is public'
+"""Everything the trackers know, as one folder per page with spreadsheets: python3 _tools/export.py
+Writes _trackers-data/, rebuilt from the site's own data, so it holds only what the site already shows. Run it after sports.py.
+The "Put ... here" folders are for Ben's own files (Slopes, Letterboxd, Last.fm, screenshots). Git ignores what is in them."""
+import csv, json, os, re
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(R, '_trackers-data')
 def J(f): return json.load(open(os.path.join(R, '_tools', f), encoding='utf-8'))
 def var(page, name):
     s = open(os.path.join(R, 'trackers/2026', page, 'index.html'), encoding='utf-8').read(); s = s[re.search(r'const %s ?= ?' % name, s).end():]
@@ -12,7 +12,7 @@ def out(path, head, rows):
     assert all(len(r) == len(head) for r in rows), path
     with open(p, 'w', newline='', encoding='utf-8-sig') as f: w = csv.writer(f); w.writerow(head); w.writerows(rows)
     print('%5d  %s' % (len(rows), path))
-def drop(path): os.makedirs(os.path.join(OUT, path), exist_ok=True)
+def drop(path): os.makedirs(os.path.join(OUT, path), exist_ok=True); open(os.path.join(OUT, path, '.gitkeep'), 'w').close()
 mins = lambda s: round(s / 60) if s else ''
 a = open(os.path.join(R, '_tools/activities.js'), encoding='utf-8').read(); CAL = json.JSONDecoder().raw_decode(a[a.index('{'):])[0]['calendar']
 early, past = J('early.json'), J('past.json')
