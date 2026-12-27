@@ -134,6 +134,35 @@ for d_, sec in json.loads(rd(HERE, 'ski_2026.json')).get('lifts_after', []):
     rec['text'] = re.sub(r'Total Activities: \d+', 'Total Activities: %d' % cmp_['activities']['y2026'], rec['text'])
     rec['text'] = re.sub(r'- \d+ (Lifting|Lift|Weight Training) Days', lambda m: '- %d %s Days' % (cmp_['lift_days']['y2026'], m[1]), rec['text'])
     wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', HERE, 'activities.js')
+# ---------- ...and gym climbing (climb_after.json: date, seconds) and runs (running_2026.json) from Strava after it ends, also on a day with other sports ----------
+def later(d_, sport, sec, add):
+    c = next((c for c in D['calendar'] if c['date'] == d_), None); w = c['what'].split(' · ') if c else []
+    if sport in w: return                                # already counted
+    if not c: c = dict(date=d_, year='2026'); D['calendar'].append(c); D['calendar'].sort(key=lambda c: c['date']); add = dict(add, active_days=1); next(m for m in D['monthly'] if m['month'] == d_[5:7])['y2026'] += 1
+    w = [k for k in ('Hiking', 'Running', 'Skiing', 'Climbing', 'Biking', 'Lifting') if k in w + [sport]] + [k for k in w if k not in ON_]
+    c.update(what=' · '.join(w), family=next(k for k in ON_ if k in w))
+    for key, n in dict(add, activities=1).items(): r = cmp_[key]; r['y2026'] = round(r['y2026'] + n, 1); r['pct'] = round((r['y2026'] / r['y2025'] - 1) * 100)
+    at = dt.date.fromisoformat(d_).timetuple().tm_yday - 1
+    for v in D['sport'].values(): v.extend([v[-1]] * (at + 1 - len(v)))
+    D['sport'][sport] = [round(v + sec / 3600, 2) if i >= at else v for i, v in enumerate(D['sport'][sport])]
+    for i in range(at + 1):
+        q = D['ridge'][i]; q['y2026'] = round(sum(v[i] for v in D['sport'].values()), 1); q['gain2026'] = q['gain2026'] or 0
+    D['ridge'][at]['gain2026'] = round(D['ridge'][at]['gain2026'] + sec / 3600, 1)
+    h, f = D['headline'][0], cmp_['human_ft']; h.update(human_2026=f['y2026'], human_pct=f['pct'], everests=round(f['y2026'] / 29032, 1), hours_2026=round(sum(v[-1] for v in D['sport'].values())), through=max(h['through'], d_))
+    rec = next(r for r in D['recaps'] if r['year'] == '2026'); C_ = lambda k: format(round(cmp_[k]['y2026']), ',')
+    for a_, b_ in ((r'Total Activities: \d+', 'Total Activities: ' + str(cmp_['activities']['y2026'])), (r'- \d+ Indoor Climbing Days', '- %s Indoor Climbing Days' % C_('climb_in_days')),
+                 (r'- \d+ Trail Running Days\n\t\t- [\d.,]+ miles\n\t\t- [\d,]+ ft', '- %s Trail Running Days\n\t\t- %s miles\n\t\t- %s ft' % (C_('trail_days'), cmp_['trail_mi']['y2026'], C_('trail_ft'))),
+                 (r'- \d+ Road Running Days\n\t\t- [\d.,]+ miles', '- %s Road Running Days\n\t\t- %s miles' % (C_('roadrun_days'), cmp_['roadrun_mi']['y2026']))):
+        rec['text'], n = re.subn(a_, b_, rec['text']); assert n == 1, a_
+    wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', HERE, 'activities.js')
+ON_ = ('Climbing', 'Hiking', 'Running', 'Skiing', 'Biking', 'Lifting')
+for d_, sec in json.loads(rd(HERE, 'climb_after.json')): later(d_, 'Climbing', sec, dict(climb_days=1, climb_in_days=1))
+for x in RUNS:                                           # one run a day; a day with two needs both adding here
+    if x['date'] <= '2026-12-24': continue
+    assert sum(y['date'] == x['date'] for y in RUNS) == 1, 'two runs on ' + x['date']
+    k_ = 'trail' if x['trail'] else 'roadrun'
+    if not any(c['date'] == x['date'] and 'Running' in c['what'].split(' · ') for c in D['calendar']): next(p for p in D['places'] if p['region'] == x['place'].split(', ')[-1])['days'] += 1
+    later(x['date'], 'Running', x['seconds'], {k_ + '_days': 1, k_ + '_mi': x['miles'], 'human_ft': x['ft'] or 0, **({'trail_ft': x['ft'] or 0} if x['trail'] else {})})
 # ---------- activities.js: road and gravel as separate rows ----------
 if 'gravel_days' not in cmp_:
     for unit, dec in (('days', 0), ('mi', 1)):
