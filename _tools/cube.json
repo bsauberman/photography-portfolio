@@ -1,0 +1,19 @@
+{
+"days": [
+["2026-12-27", ["7:20", "6:06", "4:02"]]
+],
+"changes": [
+{"date": "2026-12-27", "after": 0, "name": "First method", "what": "Eight steps, starting with the daisy, and four algorithms"}
+],
+"steps": [
+["Daisy", ""],
+["White cross", ""],
+["White corners", "Corner above its slot at the front right, then righty or lefty until it’s in."],
+["Middle edges", "Line it up, then move it away. Going right: righty, turn the cube, lefty. Going left: lefty, turn the cube, righty. If one is stuck, put it at the front right and do righty, turn the cube, lefty."],
+["Yellow cross", "Front, righty, front back. The dot becomes an L (hold it at the back left), then a line (hold it flat), then the cross."],
+["Sune", "Matching edges at the back and right. If they’re across from each other, do one first."],
+["Niklas", "Good corner at the front right. Repeat until every corner is in its place."],
+["Last corners", "White on top. Righty two or four times for each twisted corner, turning only the bottom in between."]
+],
+"algs": [["Righty", "R U R' U'"], ["Lefty", "L' U' L U"], ["Sune", "R U R' U R U2 R' U"], ["Niklas", "U R U' L' U R' U' L"]]
+}

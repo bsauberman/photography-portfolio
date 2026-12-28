@@ -110,8 +110,8 @@ repo root. `shuffled` is a filter but has **no route directory**.
 Because `work()` is part of `renderInto`, **the hero, nav, gallery, map, about, notes and
 footer are on every route** — a collection page is the same page with a filter pre-applied.
 
-### Trackers — `/trackers/`, `/trackers/2026/`, `/trackers/2026/{climbing,skiing,running,hiking,biking,lifting,concerts,games,movies,music,books,flights}/`
-A second section, linked from both nav copies in `templates.js`. Seventeen standalone pages: they do
+### Trackers — `/trackers/`, `/trackers/2026/`, `/trackers/2026/{climbing,skiing,running,hiking,biking,lifting,concerts,games,movies,music,books,cube,flights}/`
+A second section, linked from both nav copies in `templates.js`. Eighteen standalone pages: they do
 **not** load `site-config.js`, `templates.js`, `script.js` or `style.css`. They share
 `trackers/assets/tracker.css` (tokens + the slim top bar) and `theme.js`, which reads and writes
 the same `localStorage.theme` as the rest of the site, plus one stylesheet each. Climbing loads
@@ -119,8 +119,8 @@ Chart.js from cdnjs.
 
 **Every file under `trackers/` is generated. Don't edit it by hand.** Run
 `python3 trackers-drafts/_src/publish.py && python3 _tools/sports.py`. The first deletes and rewrites the folder;
-the second adds the Skiing, Running, Hiking, Biking, Lifting, Games, Books and Flights pages and the Activities / Entertainment grouping, so **never run the first alone**. The one exception is
-the link previews, all 1200x800: `images/og-trackers-*.jpg` (twelve), which are screenshots of the pages, and `images/og-calendar-<year>.jpg` (four), which show only that year's calendar (Ben asked, for the main page) and are made by `_tools/og_calendar.js`. `/trackers/` and `/trackers/2026/` share one.
+the second adds the Skiing, Running, Hiking, Biking, Lifting, Games, Books, Cube and Flights pages and the Activities / Entertainment grouping, so **never run the first alone**. The one exception is
+the link previews, all 1200x800: `images/og-trackers-*.jpg` (thirteen), which are screenshots of the pages, and `images/og-calendar-<year>.jpg` (four), which show only that year's calendar (Ben asked, for the main page) and are made by `_tools/og_calendar.js`. `/trackers/` and `/trackers/2026/` share one.
 
 **`trackers-drafts/` must never be committed.** It's ignored through `.git/info/exclude`, exists
 only on this Mac, and holds the originals with friends' names, climb notes, gym cost and the raw
@@ -129,8 +129,8 @@ prints any friend's name still present. The remaining hits should all be artists
 films or places; read them before committing. Ben hasn't ruled on whether names may show, so
 the default is that they don't.
 
-- **Two categories, Activities and Entertainment** (Ben's structure; Entertainment was called Content until Dec 26 2026, and its link is still `#content`): Activities is Climbing, Skiing, Running, Hiking, Biking and Lifting; Entertainment is Concerts, Movies, Music, Books, Games and Flights (last, Ben asked, since its map takes up room) (Ben confirmed Flights belongs here). The bar, both year pages and
-  the eight newer pages come from `_tools/sports.py` (committed, safe to run twice, holds no private data).
+- **Two categories, Activities and Entertainment** (Ben's structure; Entertainment was called Content until Dec 26 2026, and its link is still `#content`): Activities is Climbing, Skiing, Running, Hiking, Biking and Lifting; Entertainment is Concerts, Movies, Music, Books, Games, Cube and Flights (last, Ben asked, since its map takes up room) (Ben confirmed Flights belongs here). The bar, both year pages and
+  the nine newer pages come from `_tools/sports.py` (committed, safe to run twice, holds no private data).
 - Skiing data: `_tools/ski_2026.json`, one entry per 2026 ski day from Strava (altitude, runs, top speed; no names or notes). Runs, vertical
   and top speed are all from Slopes; `strava_added` in it is now the Slopes total of Dec 12, 13, 17 and 22 (Ben sent the files Dec 26 2026).
   New ski days need adding to the JSON by hand; the script stops if its days don't match the Activities page.
@@ -276,6 +276,10 @@ the default is that they don't.
 - **New outings from Strava, after `publish.py`'s data ends:** a gym climb goes in `_tools/climb_after.json` (date, seconds), a lift in `lifts_after` in `ski_2026.json`, and a run in `running_2026.json` with its route in `tracks_2026.json` (cut near home first), then `maps.py` and `sports.py`. Climbs and runs work on a day with other sports; lifts, hikes, rides and outdoor pitches don't yet, and `sports.py` stops.
 - **`trackers-drafts/` is also in that Drive folder**, in "Site builder (trackers-drafts)", as four zips to unpack into one folder (Dec 27 2026). `lastfm.csv` isn't in them: join the zips in Music. So a cloud session can run `publish.py` too, which **new music for 2026 needs**.
   Do it in a copy in the scratch folder (`git archive` plus a link to `images/`), never in the repo, where nothing there ignores `trackers-drafts/`. It calls the Mac's `jsc`, so put `_tools/jsc.js` (needs Node) at that path first. Then run `sports.py` and copy `trackers/` and `_tools/` back. Checked: this gives exactly the site that's live.
+- **Cube** (Ben, Dec 28 2026: he learned the Rubik's Cube and expects to keep at it): he says his times and any change to his method in chat, and they go in `_tools/cube.json`. `days` is each day's times in order; he wants the day's best to stand out and the others there too. `changes` is what he calls innovations: date, `after` (how many of that day's solves came before it), a short name, what changed.
+  They're numbered lines on the graph ("Getting faster") and a list under it. When the method changes, edit `steps` and `algs` too, and `CUBES` in `sports.py` (the drawings of the cube after each step). His algorithms were run through a simulated cube and are right; do the same with a new one before it goes on the page.
+  All years share one graph, one column per day, tested with six weeks of made-up times. Remake `og-trackers-cube.jpg` once there's more to see.
+- **A day with no activities**: move `THROUGH` in `sports.py` to that date, so the calendar says "Rest day" and not "Not added yet". Dec 27 2026 was the first.
 - New films can be read from his public Letterboxd feed, `letterboxd.com/bsauberman/rss/` (title, year, date, stars; checked Dec 27 2026). It says nothing about where he watched them.
 - Known gaps: Climbing's gym days after
   Oct 14 2026 come from the Activities data, so both say 89.
@@ -719,7 +723,7 @@ s = open('style.css').read(); print('css braces balanced:', s.count('{') == s.co
 ```
 
 Expected now: `total: 399 favorites: 65 with xl: 77`, `ordering ok: 398`, hero pool 16,
-`orphan webp: 8`, 50 collections. The link-preview check below should report 70 pages (53 + 17 tracker pages).
+`orphan webp: 8`, 50 collections. The link-preview check below should report 71 pages (53 + 18 tracker pages).
 
 ### Link-preview check
 Separate, because a broken `og:image` is invisible until someone shares the link. Catches a
@@ -817,7 +821,7 @@ which once would have cut "Ice & Island Lakes" in half.
 ### OG images must be JPEG, one per route
 **iMessage and other preview fetchers will not render a WebP `og:image`** — the link
 appears with no picture at all. Every route therefore points at a committed JPEG:
-`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB, plus sixteen
+`images/og-<collection-id>.jpg`, plus `images/og-favorites-oyster.jpg`. 51 files, ~20MB, plus seventeen
 for the tracker pages (`og-trackers-*.jpg` and `og-calendar-*.jpg`).
 The root page (bensauberman.com) and `/all` reuse `images/og-laguna-de-los-tres.jpg` — Ben chose it as the
 site's preview in Dec 2026 — so they have no file of their own.

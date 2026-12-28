@@ -56,6 +56,7 @@ hm = lambda g: 1 if g['home'] is None else g['home']                  # a neutra
 gs = [g for k, v in J('games.json').items() if k != 'colors' for g in v]
 out('Games/Games.csv', ['Date', 'League', 'Away team', 'Away score', 'Home team', 'Home score', 'Stadium', 'Place', 'Neutral field'],
     [[g['date'], g['league'], g['teams'][1 - hm(g)][1], g['teams'][1 - hm(g)][2], g['teams'][hm(g)][1], g['teams'][hm(g)][2], g['venue'], g['place'], 'yes' if g['home'] is None else ''] for g in sorted(gs, key=lambda g: g['date'])]); drop('Games/Put screenshots here')
+out('Cube/Cube times.csv', ['Date', 'Solve', 'Time'], [[d, i + 1, t] for d, L in J('cube.json')['days'] for i, t in enumerate(L)])
 out('Flights/Flights.csv', ['Date', 'From', 'To', 'Airline', 'Miles', 'Hours'], sorted(([*f[:6]] for f in J('flights.json')['flights']), key=lambda r: r[0][:7])); drop('Flights/Put itineraries here')
 
 open(os.path.join(OUT, 'START HERE.txt'), 'w', encoding='utf-8').write('''TRACKERS DATA

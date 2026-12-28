@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adds the Skiing, Running, Hiking, Biking, Lifting, Games, Books and Flights pages and the Activities / Entertainment grouping to trackers/.
+"""Adds the Skiing, Running, Hiking, Biking, Lifting, Games, Books, Cube and Flights pages and the Activities / Entertainment grouping to trackers/.
 
 Run from anywhere, after trackers-drafts/_src/publish.py (which deletes and rewrites trackers/):
     python3 _tools/sports.py
@@ -215,7 +215,7 @@ for k in ('activities-draw.js', 'activities.css', 'dash.js'):
 
 # ---------- Shared bar: two groups ----------
 GROUPS = [[('#activities', 'Activities'), ('climbing', 'Climbing'), ('skiing', 'Skiing'), ('running', 'Running'), ('hiking', 'Hiking'), ('biking', 'Biking'), ('lifting', 'Lifting')],
-          [('#content', 'Entertainment'), ('concerts', 'Concerts'), ('movies', 'Movies'), ('music', 'Music'), ('books', 'Books'), ('games', 'Games'), ('flights', 'Flights')]]
+          [('#content', 'Entertainment'), ('concerts', 'Concerts'), ('movies', 'Movies'), ('music', 'Music'), ('books', 'Books'), ('games', 'Games'), ('cube', 'Cube'), ('flights', 'Flights')]]
 def bar(up, cur=None):
     out = ''
     for g in GROUPS:
@@ -248,7 +248,7 @@ BAR_CSS = """
 .tb__l{align-items:baseline}.tb__name{display:inline-flex;align-items:baseline;gap:10px}.tb__name .mark{align-self:center;height:19px;width:auto}.tb__r{gap:34px}.tb__g{display:flex;gap:20px}
 .tb__g a:first-child{color:var(--s-text)}
 .tb__g+.tb__g{padding-left:34px;background:linear-gradient(var(--s-line),var(--s-line)) left center/1px 16px no-repeat}
-@media(max-width:1500px){
+@media(max-width:1560px){
   .tb{position:static;height:auto;flex-wrap:wrap;gap:0 18px;padding-top:16px;padding-bottom:6px}
   .tb__r{width:100%;flex-wrap:wrap;gap:0 34px;overflow:visible;margin-top:8px}
   .tb__r a{padding:10px 0 8px;letter-spacing:.09em}
@@ -259,6 +259,15 @@ BAR_CSS = """
   .tb__g a:first-child{position:absolute;left:0;top:0}
 }
 """
+BAR_CSS += '''/* cube times, on the year page and the Cube page */
+:root{--cube:#a63a3f}:root[data-theme="dark"]{--cube:#dc6f72}
+.cu{position:relative;height:var(--h,320px);margin:30px 0 40px 44px}.cu>*{position:absolute}.cu .g{left:0;right:0;height:1px;background:var(--s-line)}.cu .g span{position:absolute;right:calc(100% + 10px);top:-8px;font-size:12px;line-height:16px;color:var(--s-dim)}
+.cu svg{inset:0;width:100%!important;height:100%!important;overflow:visible}.cu path{fill:none;stroke:var(--cube);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.cu .s{width:11px;height:11px;margin:-5.5px;border-radius:50%;background:var(--s-faint)}.cu .s::before{content:"";position:absolute;inset:-7px}.cu .s.b{width:15px;height:15px;margin:-7.5px;background:var(--cube)}
+.cu .t{transform:translate(-50%,13px);font-size:13px;line-height:18px;color:var(--s-dim)}.cu .t.b{color:var(--s-text);font-weight:500}
+.cu .c{top:-18px;bottom:0;width:0;border-left:1px dashed var(--s-faint)}.cu .c b{position:absolute;left:-11px;top:-4px;width:22px;height:22px;border:1px solid var(--s-text);border-radius:50%;background:var(--s-bg);font:400 12px/20px var(--font-body);text-align:center}
+.cu .d{top:calc(100% + 10px);transform:translateX(-50%);font-size:12px;line-height:16px;color:var(--s-dim);white-space:nowrap}
+'''
 css = rd(T, 'assets/tracker.css').split('\n/* Activities and Content groups')[0].rstrip('\n')
 wr(css + '\n' + BAR_CSS + RESORT_CSS, T, 'assets/tracker.css')
 
@@ -593,14 +602,15 @@ wr(css + '\n' + YEAR_CSS + TICKET_CSS, T, 'assets/year.css')
 def cals_(y):                                           # one year big, the other three beside it
     return ('<div class="row main"><div class="cals"><div><header><h3>%d calendar</h3><p class="cn" data-y="%d">%d days / %d activities</p></header><div class="key ck">%s</div>%s</div><div class="old">%s</div></div></div><!--/main-->\n' % (y, y, calendar(y)[0], cmp_['activities']['y%d' % y], ''.join('<span data-s="%d" data-c="%s"><i style="background:var(%s)"></i>%s</span>' % (i, c, c, k) for i, (k, c) in enumerate(SPORTS)), halves(y), ''.join(
         '<div><p><b>%d</b><span class="cn" data-y="%d">%d days / %d activities</span></p>%s</div>' % (z, z, calendar(z)[0], cmp_['activities']['y%d' % z], halves(z, False)) for z in (2026, 2025, 2024, 2023) if z != y)))
+THROUGH = '2026-12-27'                                  # the last day Ben has told me about, so a day with nothing says Rest day
 def head_(y, here):                                     # the title, and a link to each year's page (Ben: 2026 first, with the earlier years a click away). here: where this page is
     return '<div class="top"><h1>Ben’s %d</h1><nav class="years" aria-label="Year">%s</nav></div>' % (y, ''.join('<a href="%s"%s>%d</a>' % (
         (here if z == 2026 else here + '%d/' % z), ' aria-current="page"' if z == y else '', z) for z in (2026, 2025, 2024, 2023)))
 for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = regroup(rd(T, f), up, None)
     base = re.search(r'<a class="row" href="([^"]*)concerts/">', s)[1]
-    s = re.sub(r'A year of [^"]*?, on one page', 'A year of climbing, skiing, running, hiking, biking, lifting, concerts, games, movies, music, books and flights, on one page', s)
-    s = re.sub(r'content="Activities, climbing,[^"]*? across 2026"', 'content="Activities, climbing, skiing, running, hiking, biking, lifting, concerts, games, movies, music, books and flights across 2026"', s)
+    s = re.sub(r'A year of [^"]*?, on one page', 'A year of climbing, skiing, running, hiking, biking, lifting, concerts, games, movies, music, books, cube and flights, on one page', s)
+    s = re.sub(r'content="Activities, climbing,[^"]*? across 2026"', 'content="Activities, climbing, skiing, running, hiking, biking, lifting, concerts, games, movies, music, books, cube and flights across 2026"', s)
     s = re.sub(r'images/og-(?:trackers|calendar-2026)\.jpg', 'images/og-calendar-2026.jpg', s); s = re.sub(r'(og:image:alt" content=")[^"]*', r'\1Calendar of 2026, each day colored by the sports I did', s)      # the link preview is the calendar (Ben)
     s, n = re.subn(r'(?:<div class="top">)?<h1>(?:Ben’s )?2026</h1>(?:<nav class="years".*?</nav></div>)?', lambda m: head_(2026, './' if f == 'index.html' else '../'), s); assert n == 1      # Ben asked
     s = re.sub(r'(<p class="lede">)[^<]*', r'\1What I did this year, and how much.', s, count=1)      # Ben picked this wording
@@ -615,10 +625,10 @@ for f, up in (('index.html', '../'), ('2026/index.html', '../../')):
     s = re.sub(r'<!--fly-->.*?<!--/fly-->\n', '', s, flags=re.S)
     s = re.sub(r'<div class="row main(?: hrs)?">.*?<!--/main-->\n', '', s, flags=re.S)
     s = re.sub(r'<div class="subs">.*?<!--/subs-->\n(?:<script>.*?</script>\n)?', '', s, flags=re.S)      # publish.py's all-sports graph, which Ben removed, and our calendar
-    s = re.sub(r'<a class="row" href="[^"]*(?:climbing|skiing|running|hiking|biking|lifting|games|books|flights)/">.*?</a>\n', '', s, flags=re.S)
+    s = re.sub(r'<a class="row" href="[^"]*(?:climbing|skiing|running|hiking|biking|lifting|games|books|cube|flights)/">.*?</a>\n', '', s, flags=re.S)
     s = re.sub(r'(id="activities">Activities</h2>\n)<div class="mo".*?</div>\n', r'\1', s, flags=re.S)      # the months are on the graphs themselves
     cal = cals_(2026)
-    i = s.index('<h2 class="cat" id="content">'); s = s[:i] + cal + subs(base) + CAL_JS.replace('LAST', str(yday(D['headline'][0]['through']) + 1)) + '\n' + hours_chart(base) + s[i:]
+    i = s.index('<h2 class="cat" id="content">'); s = s[:i] + cal + subs(base) + CAL_JS.replace('LAST', str(yday(max(D['headline'][0]['through'], THROUGH)) + 1)) + '\n' + hours_chart(base) + s[i:]
     F26 = [x for x in FL if x['year'] == 2026]; weekly(F26, 'miles')
     end = ('<a class="row" href="%sbooks/"><header><h3>Books</h3><p>%d books</p></header><div class="bk">%s</div></a>\n'
            % (base, len(BOOKS), ''.join('<div data-go="%s"><img src="%s%s" alt="" width="480" height="725" loading="lazy" data-h="%s"><p><b>%s</b><span>%s</span>%s</p></div>' % (bookid(x), up, x['cover'], 'Finished ' + (nice(x['date']) if len(x['date']) == 10 else '{0:%B}'.format(dt.date.fromisoformat(x['date'] + '-01'))), html.escape(x['title']), html.escape(x['author']), stars(x['stars'])) for x in BOOKS)))
@@ -1561,6 +1571,73 @@ if 'const inArea' not in s:
     s = s.replace(a, """const inArea = Array.from(new Set(d.filter(function(c){ return c.Area === e[0]; }).map(function(c){ return c.Crag; })));
     return '<div class="bar" title="' + esc([e[0], e[1] + ' of ' + d.length + ' pitches', inArea.slice(0, 6).join(', ') + (inArea.length > 6 ? ' and ' + (inArea.length - 6) + ' more crags' : '')].join('|')) + '"><div class="l">' + esc(e[0])""")
     wr(s, T, '2026/climbing/index.html')
+# ---------- Cube page (Ben, Dec 28 2026): every solve, the best of each day, and what he changed in his method along the way. All of it is typed from what he says into cube.json ----------
+CUBE = json.loads(rd(HERE, 'cube.json')); sec_ = lambda t: int(t.split(':')[0]) * 60 + float(t.split(':')[1])
+clock = lambda v: '%d:%02d' % divmod(round(v), 60)
+CD = [(d, [(t, sec_(t)) for t in L]) for d, L in CUBE['days']]; assert CD == sorted(CD) and len({d for d, _ in CD}) == len(CD) and all(L for _, L in CD)
+SOLVES = [(d, t, v) for d, L in CD for t, v in L]; TOP = min(SOLVES, key=lambda x: x[2]); dow = lambda d: '{0:%A}, '.format(dt.date.fromisoformat(d)) + nice(d)
+CHG = sorted(CUBE['changes'], key=lambda c: (c['date'], c['after']))      # after: how many of that day's solves came before it
+def cubechart(h, marks=True):                            # a column of the same width for every day, from the first to the last. The line is the best time so far; lower is faster
+    d0 = dt.date.fromisoformat(min([CD[0][0]] + [c['date'] for c in CHG])); n = (dt.date.fromisoformat(CD[-1][0]) - d0).days + 1
+    at = lambda d, k: 100 * ((dt.date.fromisoformat(d) - d0).days + k) / n
+    hi = max(v for _, _, v in SOLVES); step = next(q for q in (10, 15, 30, 60, 120, 300) if hi / q <= 5); cap = math.ceil(hi / step) * step; y = lambda v: 100 - 100 * v / cap
+    out = ''.join('<div class="g" style="top:%.2f%%"><span>%s</span></div>' % (y(q), clock(q)) for q in range(0, cap + 1, step)); best, path, dots = None, '', ''
+    for d, L in CD:
+        low = min(v for _, v in L)
+        for j, (t, v) in enumerate(L):
+            x = at(d, (j + .5) / len(L)); rec = best is None or v < best; b = v == low and all(q != low for _, q in L[:j])
+            if rec: path += ('M%.1f %.1f' if best is None else 'H%.1fV%.1f') % (x * 10, y(v) * 10); best = v
+            say = [dow(d), t + (', best of the day' if b and len(L) > 1 else ''), 'Solve %d of %d' % (j + 1, len(L)) if len(L) > 1 else 'The only solve that day'] + (['Personal best so far'] if rec and v == TOP[2] else [])
+            dots += '<i class="s%s" style="left:%.2f%%;top:%.2f%%" data-go="%s" data-h="%s"></i>' % (' b' if b else '', x, y(v), d, '|'.join(say))
+            if len(SOLVES) <= 12 or b and len(CD) <= 14: dots += '<span class="t%s" style="left:%.2f%%;top:%.2f%%" aria-hidden="true">%s</span>' % (' b' if b else '', x, y(v), t)
+    path += 'H1000'
+    out += '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path d="%s"/></svg>' % path
+    if marks: out += ''.join('<div class="c" style="left:%.2f%%" data-h="%s"><b>%d</b></div>' % (at(c['date'], c['after'] / max(1, len(dict(CD).get(c['date'], [])))), html.escape('%s|%s|%s' % (nice(c['date']), c['name'], c['what'])), i + 1) for i, c in enumerate(CHG))
+    every = math.ceil(n / 6); out += dots + ''.join('<span class="d" style="left:%.2f%%">%s</span>' % (100 * (i + .5) / n, nice(str(d0 + dt.timedelta(i)))) for i in range(0, n, every))
+    return '<div class="cu" style="--h:%dpx" role="img" aria-label="%s">%s</div>' % (h, 'Every solve by day. Best time %s' % TOP[1], out)
+# How the cube looks after each step: top, front and right side, as he holds it. Dots are pieces not done yet
+CUBES = ['.w.wyw.w. ....b.... ....r....', '.w.www.w. .g..g.... .r..r....', '....y.... ....b.bbb ....r.rrr', '....y.... ...bbbbbb ...rrrrrr', '.y.yyy.y. ...bbbbbb ...rrrrrr',
+         '.y.yyy.y. .b.bbbbbb .r.rrrrrr', 'yygyyyoyy ybbbbbbbb rryrrrrrr', 'wwwwwwwww ggggggggg rrrrrrrrr']
+def cubepic(s):
+    c, k = .866, 10; out = ''; T_, F__, R_ = s.split()
+    for face, (o, a, b) in ((T_, ((0, -3), (c, .5), (-c, .5))), (F__, ((-3 * c, -1.5), (c, .5), (0, 1))), (R_, ((0, 0), (c, -.5), (0, 1)))):
+        for i, q in enumerate(face):
+            u, v = i % 3, i // 3; p = [(o[0] + a[0] * x + b[0] * z, o[1] + a[1] * x + b[1] * z) for x, z in ((u + .06, v + .06), (u + .94, v + .06), (u + .94, v + .94), (u + .06, v + .94))]
+            out += '<path class="%s" d="M%sZ"/>' % ('x' if q == '.' else q, 'L'.join('%.1f %.1f' % (x * k, z * k) for x, z in p))
+    return '<svg viewBox="-27 -31 54 62" aria-hidden="true">%s</svg>' % out
+last, n_ = CD[-1], len(SOLVES); first_ = SOLVES[0]; mean = sum(v for _, v in last[1]) / len(last[1])
+body = f"""<h1>Cube log</h1>
+<div class="tot three">
+  <div><p>Best time</p><b>{TOP[1]}</b><span>{nice(TOP[0])}</span></div>
+  <div><p>Latest average</p><b>{clock(mean)}</b><span>{len(last[1])} solve{'s' * (len(last[1]) > 1)}, {nice(last[0])}</span></div>
+  <div><p>Solves</p><b>{n_}</b><span>{'The first took ' + first_[1]}</span></div>
+</div>
+<section><h2>Getting faster</h2>
+{cubechart(340)}
+<p class="key2"><span><i class="s b"></i>Best of the day</span><span><i class="s"></i>Other solves</span><span><i class="l"></i>Best so far</span><span><b>1</b>Change to the method</span></p>
+<ol class="chg">{''.join('<li><b>%d</b><div><p class="lab">%s</p><h3>%s</h3><p>%s</p></div></li>' % (i + 1, nice(c['date']), html.escape(c['name']), html.escape(c['what'])) for i, c in reversed(list(enumerate(CHG))))}</ol></section>
+<section><h2>Every day</h2>
+<div class="days">{''.join('<div id="%s"><p>%s</p><b>%s</b><span>%s</span></div>' % (d, dow(d), min(L, key=lambda x: x[1])[0], ' · '.join(t for t, _ in L)) for d, L in reversed(CD))}</div></section>
+<section><h2>The method</h2>
+<ol class="how">{''.join('<li>%s<h3><span>%d</span>%s</h3><p>%s</p></li>' % (cubepic(CUBES[i]), i + 1, html.escape(a), html.escape(b)) for i, (a, b) in enumerate(CUBE['steps']))}</ol>
+<dl class="alg">{''.join('<div><dt>%s</dt><dd>%s</dd></div>' % (a, html.escape(b).replace('&#x27;', '’')) for a, b in CUBE['algs'])}</dl></section>
+"""
+desc = 'My Rubik’s Cube times, from %s to %s, and how the method changed along the way.' % (first_[1], TOP[1])
+s = page('cube', 'Cube', 'cube', desc, body); s = s.replace('</head>', """<style>
+section h2{margin-bottom:24px}.cu{margin-top:58px}h3{font:400 22px/1.2 var(--font-display)}
+.key2{display:flex;flex-wrap:wrap;gap:6px 26px;font-size:13px;color:var(--s-dim)}.key2 span{display:inline-flex;align-items:center;gap:9px}.key2 .s{width:9px;height:9px;border-radius:50%;background:var(--s-faint)}.key2 .s.b{width:13px;height:13px;background:var(--cube)}.key2 .l{width:20px;border-top:2px solid var(--cube)}
+.key2 b,.chg li>b{flex:none;width:22px;height:22px;border:1px solid var(--s-text);border-radius:50%;font:400 12px/20px var(--font-body);text-align:center;color:var(--s-text)}
+.chg{list-style:none;margin-top:40px;display:grid;gap:22px}.chg li{display:flex;gap:18px}.chg p:last-child{font-size:15px;color:var(--s-dim)}
+.days>div{display:grid;grid-template-columns:minmax(0,220px) 110px minmax(0,1fr);gap:4px 24px;align-items:baseline;padding:14px 0;border-top:1px solid var(--s-line)}.days>div:first-child{border-top:0;padding-top:0}.days b{font:300 38px/1 var(--font-display);font-variant-numeric:lining-nums;color:var(--cube)}.days span{color:var(--s-dim)}
+.how{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:44px 32px}.how svg{display:block;width:96px;height:auto;margin-bottom:18px}.how h3 span{color:var(--s-faint);margin-right:9px;font-variant-numeric:lining-nums}.how p{font-size:14px;line-height:1.5;color:var(--s-dim);margin-top:6px}
+.how path{stroke:var(--s-faint);stroke-width:.35}.how .x{fill:#cfcfcd}[data-theme=dark] .how .x{fill:#3a3a3a}.how .w{fill:#fdfdfb}.how .y{fill:#e6bd3f}.how .b{fill:#3b6a9e}.how .g{fill:#4b8454}.how .r{fill:#b23f39}.how .o{fill:#d47b3a}
+.alg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;margin-top:52px}.alg div{display:flex;gap:20px;align-items:baseline;border-top:1px solid var(--s-line);padding:14px 0}.alg dt{flex:none;width:76px;color:var(--s-dim);font-size:14px}.alg dd{font-size:17px;letter-spacing:.06em}
+@media(max-width:860px){.how{grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 24px}}@media(max-width:600px){.alg{grid-template-columns:minmax(0,1fr)}.days>div{grid-template-columns:1fr auto}.days span{grid-column:1/-1}}
+</style>
+</head>""", 1); os.makedirs(os.path.join(T, '2026/cube'), exist_ok=True); wr(s, T, '2026/cube/index.html')
+for f in ('index.html', '2026/index.html'):
+    s = rd(T, f); s, n = re.subn(r'(<a class="row" href="([^"]*)flights/">)', lambda m: '<a class="row" href="%scube/"><header><h3>Cube</h3><p>%d solves, best %s</p></header>%s</a>\n' % (m[2], n_, TOP[1], cubechart(170, False)) + m[1], s); assert n == 1; wr(s, T, f)
+print('cube: %d solves, best %s' % (n_, TOP[1]))
 for f in ['index.html', '2026/index.html'] + ['2026/%s/index.html' % k for k in os.listdir(os.path.join(T, '2026')) if os.path.isdir(os.path.join(T, '2026', k))]:
     s = re.sub(r'<script src="[^"]*(?:hover|go)\.js[^"]*"></script>\n', '', rd(T, f))
     s, n = re.subn(r'(<script src="([^"]*)theme\.js[^"]*"></script>\n)', r'\1<script src="\2hover.js"></script>\n<script src="\2go.js"></script>\n', s); assert n == 1, f
@@ -1633,7 +1710,7 @@ def yearpage(y):
             + row('movies', 'Movies', '%d films in the order I watched them, %d hours' % (len(V_), round(sum(f['m'] for f in V_) / 60)) + (', %s of them 5 out of 5' % ('one' if five == 1 else five) if five else ''), strip)
             + music_row(base, up, y) + '\n' + row('games', 'Games', '%d games in %d stadiums' % (len(G_), len({x['venue'] for x in G_})), '<div class="tks up">%s</div>' % ''.join(map(ticket, G_))) + hops(base, up, F) + fly(up, F))
     body = re.sub(r' data-k="(\w+) (\d+)"(?: data-days="([^"]*)")?', lambda m: wk(m, y, HR), body)
-    s = rd(T, '2026/index.html'); i, j = s.index('<main>\n') + 7, s.index('</main>'); head = s[:i]; k = head.index('<body>'); hd = head[:k].replace('music, books and flights', 'music and flights').replace('2026', Y)
+    s = rd(T, '2026/index.html'); i, j = s.index('<main>\n') + 7, s.index('</main>'); head = s[:i]; k = head.index('<body>'); hd = head[:k].replace('music, books, cube and flights', 'music and flights').replace('2026', Y)
     os.makedirs(os.path.join(T, Y), exist_ok=True); wr(hd + head[k:] + body + s[j:], T, Y, 'index.html')
     print(y, '%d hours, %d feet, %d shows, %d films, %d games, %d flights' % (H_, F_t, len(S_), len(V_), len(G_), len(F)))
 PITCHES_ = [dict(x, date=x['Date']) for x in PITCHES]
