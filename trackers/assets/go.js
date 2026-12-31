@@ -63,5 +63,13 @@
     L=L.filter(function(x){var v=x.closest('[data-v]');return !v||(at?v.dataset.v===at:v.dataset.v!=='all')});if(!L.length)return;
     var v=L[0].closest('[data-v]'),b=v&&v.hidden&&one('[data-year="'+v.dataset.v+'"]');if(b)b.click();
     var s=L[0].closest('.slits');if(s&&s.showFilm){s.showFilm(L[0]);all('.here').forEach(function(x){x.classList.remove('here')});L.slice(1).forEach(function(x){x.classList.add('here')});s.scrollIntoView({block:'center'})}else point(L[0])}
+  // the big cube on the year page goes through the eight steps once each time it comes into view, and stays solved
+  var big=one('.big');
+  if(big&&window.IntersectionObserver&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    var pics=all('.big svg'),say=one('p',big),clock,at=0;
+    var show=function(i){pics.forEach(function(p,j){p.classList.toggle('on',j===i)});say.textContent=pics[i].dataset.n},done=function(){clearTimeout(clock);show(pics.length-1);say.textContent='Solved'};
+    var step=function(){show(at);clock=setTimeout(++at<pics.length?step:done,1100)};
+    new IntersectionObserver(function(L){if(L[L.length-1].isIntersecting){clearTimeout(clock);at=0;step()}else done()},{threshold:.6}).observe(big)}
+
   addEventListener('hashchange',land);document.addEventListener('DOMContentLoaded',land);
 })();
