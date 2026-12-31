@@ -247,11 +247,17 @@ BAR_CSS = """
 BAR_CSS += '''/* cube times, on the year page and the Cube page */
 :root{--cube:#a63a3f}:root[data-theme="dark"]{--cube:#dc6f72}
 .cu{position:relative;height:var(--h,320px);margin:30px 0 40px 44px}.cu>*{position:absolute}.cu .g{left:0;right:0;height:1px;background:var(--s-line)}.cu .g span{position:absolute;right:calc(100% + 10px);top:-8px;font-size:12px;line-height:16px;color:var(--s-dim)}
-.cu svg{inset:0;width:100%!important;height:100%!important;overflow:visible}.cu path{fill:none;stroke:var(--cube);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.cu>svg{inset:0;width:100%!important;height:100%!important;overflow:visible}.cu>svg path{fill:none;stroke:var(--cube);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .cu .s{width:11px;height:11px;margin:-5.5px;border-radius:50%;background:var(--s-faint)}.cu .s::before{content:"";position:absolute;inset:-7px}.cu .s.b{width:15px;height:15px;margin:-7.5px;background:var(--cube)}
 .cu .t{transform:translate(-50%,13px);font-size:13px;line-height:18px;color:var(--s-dim)}.cu .t.b{color:var(--s-text);font-weight:500}
 .cu .c{top:-18px;bottom:0;width:0;border-left:1px dashed var(--s-faint)}.cu .c b{position:absolute;left:-11px;top:-4px;width:22px;height:22px;border:1px solid var(--s-text);border-radius:50%;background:var(--s-bg);font:400 12px/20px var(--font-body);text-align:center}
 .cu .d{top:calc(100% + 10px);transform:translateX(-50%);font-size:12px;line-height:16px;color:var(--s-dim);white-space:nowrap}
+.cbx{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0 clamp(28px,5vw,72px);align-items:center}.cbx .cu{margin-top:20px}
+:root{--pk:#1b1b1b;--px:#8d8d8b}:root[data-theme="dark"]{--pk:#000;--px:#5a5a5a}.pic .k{fill:var(--pk)}.pic .x{fill:var(--px)}.pic .w{fill:#fdfdfb}.pic .y{fill:#e6bd3f}.pic .b{fill:#3b6a9e}.pic .g{fill:#4b8454}.pic .r{fill:#b23f39}.pic .o{fill:#d47b3a}
+.big .p{position:relative;aspect-ratio:54/62}.big svg{position:absolute;inset:0;width:100%;height:100%!important;opacity:0;transition:opacity .45s}.big svg.on{opacity:1}.big p{margin-top:12px;text-align:center;font-size:13px;color:var(--s-dim)}
+.cbx .cu .s:not(.b){width:9px;height:9px;margin:-4.5px;border-radius:1px}.cbx .cu .s.b{width:var(--z);height:calc(var(--z)*1.148);margin:calc(var(--z)*-.574) calc(var(--z)*-.5);background:none;border-radius:0;z-index:1}.cbx .s svg{display:block;width:100%;height:100%!important}.cbx .cu .t.b{transform:translate(-50%,calc(var(--z)*.574 + 3px))}
+@media(max-width:600px){.cbx{grid-template-columns:minmax(0,1fr)}.big{display:flex;align-items:center;gap:20px}.big .p{width:92px}.big p{margin:0}.cbx .cu{margin-top:26px;--z:26px!important}}
+@media(prefers-reduced-motion:reduce){.big svg{transition:none}}
 '''
 css = rd(T, 'assets/tracker.css').split('\n/* Activities and Content groups')[0].rstrip('\n')
 wr(css + '\n' + BAR_CSS + RESORT_CSS, T, 'assets/tracker.css')
@@ -1574,23 +1580,29 @@ def cubechart(h, marks=True):                            # a column of the same 
             x = at(d, (j + .5) / len(L)); rec = best is None or v < best; b = v == low and all(q != low for _, q in L[:j])
             if rec: path += ('M%.1f %.1f' if best is None else 'H%.1fV%.1f') % (x * 10, y(v) * 10); best = v
             say = [dow(d), t + (', best of the day' if b and len(L) > 1 else ''), 'Solve %d of %d' % (j + 1, len(L)) if len(L) > 1 else 'The only solve that day'] + (['Personal best so far'] if rec and v == TOP[2] else [])
-            dots += '<i class="s%s" style="left:%.2f%%;top:%.2f%%" data-go="%s" data-h="%s"></i>' % (' b' if b else '', x, y(v), d, '|'.join(say))
+            dots += '<i class="s%s" style="left:%.2f%%;top:%.2f%%" data-go="%s" data-h="%s">%s</i>' % (' b' if b else '', x, y(v), d, '|'.join(say), '' if marks or not b else SMALL)
             if len(SOLVES) <= 5 or b and len(CD) <= 14: dots += '<span class="t%s" style="left:%.2f%%;top:%.2f%%" aria-hidden="true">%s</span>' % (' b' if b else '', x, y(v), t)
     path += 'H1000'
     out += '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path d="%s"/></svg>' % path
     if marks: out += ''.join('<div class="c" style="left:%.2f%%" data-h="%s"><b>%d</b></div>' % (at(c['date'], c['after'] / max(1, len(dict(CD).get(c['date'], [])))), html.escape('%s|%s|%s' % (nice(c['date']), c['name'], c['what'])), i + 1) for i, c in enumerate(CHG))
     every = math.ceil(n / 6); out += dots + ''.join('<span class="d" style="left:%.2f%%">%s</span>' % (100 * (i + .5) / n, '{0:%b} {0.day}'.format(d0 + dt.timedelta(i))) for i in range(0, n, every))
-    return '<div class="cu" style="--h:%dpx" role="img" aria-label="%s">%s</div>' % (h, 'Every solve by day. Best time %s' % TOP[1], out)
+    return '<div class="cu" style="--h:%dpx;--z:%dpx" role="img" aria-label="%s">%s</div>' % (h, 34 if n <= 14 else 24 if n <= 45 else 16, 'Every solve by day. Best time %s' % TOP[1], out)
 # How the cube looks after each step: top, front and right side, as he holds it. Dots are pieces not done yet
 CUBES = ['.w.wyw.w. ....b.... ....r....', '.w.www.w. .g..g.... .r..r....', '....y.... ....b.bbb ....r.rrr', '....y.... ...bbbbbb ...rrrrrr', '.y.yyy.y. ...bbbbbb ...rrrrrr',
          '.y.yyy.y. .b.bbbbbb .r.rrrrrr', 'yygyyyoyy ybbbbbbbb rryrrrrrr', 'wwwwwwwww ggggggggg rrrrrrrrr']
-def cubepic(s):
+def cubepic(s, body=''):
     c, k = .866, 10; out = ''; T_, F__, R_ = s.split()
     for face, (o, a, b) in ((T_, ((0, -3), (c, .5), (-c, .5))), (F__, ((-3 * c, -1.5), (c, .5), (0, 1))), (R_, ((0, 0), (c, -.5), (0, 1)))):
         for i, q in enumerate(face):
             u, v = i % 3, i // 3; p = [(o[0] + a[0] * x + b[0] * z, o[1] + a[1] * x + b[1] * z) for x, z in ((u + .06, v + .06), (u + .94, v + .06), (u + .94, v + .94), (u + .06, v + .94))]
             out += '<path class="%s" d="M%sZ"/>' % ('x' if q == '.' else q, 'L'.join('%.1f %.1f' % (x * k, z * k) for x, z in p))
-    return '<svg viewBox="-27 -31 54 62" aria-hidden="true">%s</svg>' % out
+    return '<svg viewBox="-27 -31 54 62" aria-hidden="true"%s>%s</svg>' % (' class="pic%s"' % body if body else '', ('<path class="k" d="M0 -30.6L26.5 -15.3V15.3L0 30.6L-26.5 15.3V-15.3Z"/>' if body else '') + out)
+# On the year page (Ben: he should see the cube somewhere) each day's best is a small solved cube, the other solves are loose stickers, and a big one goes through his eight steps (go.js)
+SMALL = '<svg class="pic" viewBox="-27 -31 54 62" aria-hidden="true"><use href="#cube0"/></svg>'
+def cuberow(h):
+    big = ''.join(cubepic(c, ' on' if i == len(CUBES) - 1 else ' ').replace('<svg ', '<svg data-n="%d  %s" ' % (i + 1, html.escape(CUBE['steps'][i][0])), 1) for i, c in enumerate(CUBES)); i = big.rindex('<path class="k"')
+    big = big[:i] + '<g id="cube0" class="pic">' + big[i:].replace('</svg>', '</g></svg>')
+    return '<div class="cbx"><div class="big" data-h="How a solve goes|%s"><div class="p">%s</div><p aria-hidden="true">Solved</p></div>%s</div>' % ('|'.join('%d  %s' % (i + 1, html.escape(a)) for i, (a, _) in enumerate(CUBE['steps'])), big, cubechart(h, False))
 last, n_ = CD[-1], len(SOLVES); first_ = SOLVES[0]; mean = sum(v for _, v in last[1]) / len(last[1])
 body = f"""<h1>Cube log</h1>
 <div class="tot three">
@@ -1622,7 +1634,7 @@ section h2{margin-bottom:24px}.cu{margin-top:58px}h3{font:400 22px/1.2 var(--fon
 </style>
 </head>""", 1); os.makedirs(os.path.join(T, '2026/cube'), exist_ok=True); wr(s, T, '2026/cube/index.html')
 for f in ('index.html', '2026/index.html'):
-    s = rd(T, f); s, n = re.subn(r'(<a class="row" href="([^"]*)flights/">)', lambda m: '<a class="row" href="%scube/"><header><h3>Cube</h3><p>%d solves, best %s</p></header>%s</a>\n' % (m[2], n_, TOP[1], cubechart(170, False)) + m[1], s); assert n == 1; wr(s, T, f)
+    s = rd(T, f); s, n = re.subn(r'(<a class="row" href="([^"]*)flights/">)', lambda m: '<a class="row" href="%scube/"><header><h3>Cube</h3><p>%d solves, best %s</p></header>%s</a>\n' % (m[2], n_, TOP[1], cuberow(190)) + m[1], s); assert n == 1; wr(s, T, f)
 print('cube: %d solves, best %s' % (n_, TOP[1]))
 for f in ['index.html', '2026/index.html'] + ['2026/%s/index.html' % k for k in os.listdir(os.path.join(T, '2026')) if os.path.isdir(os.path.join(T, '2026', k))]:
     s = re.sub(r'<script src="[^"]*(?:hover|go)\.js[^"]*"></script>\n', '', rd(T, f))
