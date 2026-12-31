@@ -177,5 +177,6 @@
 {"date":"2026-12-13","mountain":"Keystone","runs":9,"vert":14935,"mph":40.5},
 {"date":"2026-12-17","mountain":"Eldora","runs":3,"vert":2964,"mph":45.2},
 {"date":"2026-12-22","mountain":"Keystone","runs":10,"vert":14265,"mph":35.1},
-{"date": "2026-12-25", "mountain": "Vail", "runs": 11, "vert": 16322, "mph": 49.1}
+{"date": "2026-12-25", "mountain": "Vail", "runs": 11, "vert": 16322, "mph": 49.1},
+{"date": "2026-12-29", "mountain": "Winter Park", "runs": 14, "vert": 16346, "mph": 46.6}
 ]

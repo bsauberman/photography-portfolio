@@ -108,7 +108,7 @@ for x in (x for x in DAYS if 'moving' in x):
     at = dt.date.fromisoformat(x['date']).timetuple().tm_yday - 1
     for v in D['sport'].values(): v.extend([v[-1]] * (at + 1 - len(v)))
     D['sport']['Skiing'] = [round(v + x['moving'] / 3600, 2) if i >= at else v for i, v in enumerate(D['sport']['Skiing'])]
-    for i in range(at + 1):
+    for i in range(len(D['sport']['Skiing'])):
         q = D['ridge'][i]; q['y2026'] = round(sum(v[i] for v in D['sport'].values()), 1); q['gain2026'] = q['gain2026'] or 0
     D['ridge'][at]['gain2026'] = round(x['moving'] / 3600, 1)
     h = D['headline'][0]; h.update(hours_2026=round(sum(v[-1] for v in D['sport'].values())), through=max(h['through'], x['date']))
@@ -118,23 +118,7 @@ for x in (x for x in DAYS if 'moving' in x):
         cmp_['ski_days']['y2026'], cmp_['ski_runs']['y2026'], cmp_['ski_mi']['y2026'], round(cmp_['ski_vert']['y2026'] / 1000)), t)
     assert n == m == 1; rec['text'] = t
     wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', HERE, 'activities.js')
-# ---------- ...and lifts from Strava after it ends: date and seconds ----------
-for d_, sec in json.loads(rd(HERE, 'ski_2026.json')).get('lifts_after', []):
-    if any(c['date'] == d_ and 'Lifting' in c['what'].split(' · ') for c in D['calendar']): continue
-    assert not any(c['date'] == d_ for c in D['calendar']), 'that day has other sports: ' + d_
-    D['calendar'].append(dict(date=d_, year='2026', family='Lifting', what='Lifting')); D['calendar'].sort(key=lambda c: c['date'])
-    for key in ('activities', 'active_days', 'lift_days'):
-        r = cmp_[key]; r['y2026'] += 1; r['pct'] = round((r['y2026'] / r['y2025'] - 1) * 100)
-    next(m for m in D['monthly'] if m['month'] == d_[5:7])['y2026'] += 1
-    at = dt.date.fromisoformat(d_).timetuple().tm_yday - 1; assert at < len(D['sport']['Lifting'])
-    D['sport']['Lifting'] = [round(v + sec / 3600, 2) if i >= at else v for i, v in enumerate(D['sport']['Lifting'])]
-    for i in range(at, len(D['sport']['Lifting'])): D['ridge'][i]['y2026'] = round(sum(v[i] for v in D['sport'].values()), 1)
-    D['ridge'][at]['gain2026'] = round(sec / 3600, 1); D['headline'][0]['hours_2026'] = round(sum(v[-1] for v in D['sport'].values()))
-    rec = next(r for r in D['recaps'] if r['year'] == '2026')
-    rec['text'] = re.sub(r'Total Activities: \d+', 'Total Activities: %d' % cmp_['activities']['y2026'], rec['text'])
-    rec['text'] = re.sub(r'- \d+ (Lifting|Lift|Weight Training) Days', lambda m: '- %d %s Days' % (cmp_['lift_days']['y2026'], m[1]), rec['text'])
-    wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', HERE, 'activities.js')
-# ---------- ...and gym climbing (climb_after.json: date, seconds) and runs (running_2026.json) from Strava after it ends, also on a day with other sports ----------
+# ---------- ...and gym climbing (climb_after.json: date, seconds), lifts (lifts_after in ski_2026.json, the same) and runs (running_2026.json) from Strava after it ends, also on a day with other sports ----------
 def later(d_, sport, sec, add):
     c = next((c for c in D['calendar'] if c['date'] == d_), None); w = c['what'].split(' · ') if c else []
     if sport in w: return                                # already counted
@@ -145,18 +129,19 @@ def later(d_, sport, sec, add):
     at = dt.date.fromisoformat(d_).timetuple().tm_yday - 1
     for v in D['sport'].values(): v.extend([v[-1]] * (at + 1 - len(v)))
     D['sport'][sport] = [round(v + sec / 3600, 2) if i >= at else v for i, v in enumerate(D['sport'][sport])]
-    for i in range(at + 1):
+    for i in range(len(D['sport']['Skiing'])):
         q = D['ridge'][i]; q['y2026'] = round(sum(v[i] for v in D['sport'].values()), 1); q['gain2026'] = q['gain2026'] or 0
     D['ridge'][at]['gain2026'] = round(D['ridge'][at]['gain2026'] + sec / 3600, 1)
     h, f = D['headline'][0], cmp_['human_ft']; h.update(human_2026=f['y2026'], human_pct=f['pct'], everests=round(f['y2026'] / 29032, 1), hours_2026=round(sum(v[-1] for v in D['sport'].values())), through=max(h['through'], d_))
     rec = next(r for r in D['recaps'] if r['year'] == '2026'); C_ = lambda k: format(round(cmp_[k]['y2026']), ',')
-    for a_, b_ in ((r'Total Activities: \d+', 'Total Activities: ' + str(cmp_['activities']['y2026'])), (r'- \d+ Indoor Climbing Days', '- %s Indoor Climbing Days' % C_('climb_in_days')),
+    for a_, b_ in ((r'Total Activities: \d+', 'Total Activities: ' + str(cmp_['activities']['y2026'])), (r'- \d+ Indoor Climbing Days', '- %s Indoor Climbing Days' % C_('climb_in_days')), (r'- \d+ Lifting Days', '- %s Lifting Days' % C_('lift_days')),
                  (r'- \d+ Trail Running Days\n\t\t- [\d.,]+ miles\n\t\t- [\d,]+ ft', '- %s Trail Running Days\n\t\t- %s miles\n\t\t- %s ft' % (C_('trail_days'), cmp_['trail_mi']['y2026'], C_('trail_ft'))),
                  (r'- \d+ Road Running Days\n\t\t- [\d.,]+ miles', '- %s Road Running Days\n\t\t- %s miles' % (C_('roadrun_days'), cmp_['roadrun_mi']['y2026']))):
         rec['text'], n = re.subn(a_, b_, rec['text']); assert n == 1, a_
     wr(head + '=' + json.dumps(D, ensure_ascii=True, separators=(',', ':')) + ';\n', HERE, 'activities.js')
 ON_ = ('Climbing', 'Hiking', 'Running', 'Skiing', 'Biking', 'Lifting')
 for d_, sec in json.loads(rd(HERE, 'climb_after.json')): later(d_, 'Climbing', sec, dict(climb_days=1, climb_in_days=1))
+for d_, sec in json.loads(rd(HERE, 'ski_2026.json')).get('lifts_after', []): later(d_, 'Lifting', sec, dict(lift_days=1))
 for x in RUNS:                                           # one run a day; a day with two needs both adding here
     if x['date'] <= '2026-12-24': continue
     assert sum(y['date'] == x['date'] for y in RUNS) == 1, 'two runs on ' + x['date']
@@ -602,7 +587,7 @@ wr(css + '\n' + YEAR_CSS + TICKET_CSS, T, 'assets/year.css')
 def cals_(y):                                           # one year big, the other three beside it
     return ('<div class="row main"><div class="cals"><div><header><h3>%d calendar</h3><p class="cn" data-y="%d">%d days / %d activities</p></header><div class="key ck">%s</div>%s</div><div class="old">%s</div></div></div><!--/main-->\n' % (y, y, calendar(y)[0], cmp_['activities']['y%d' % y], ''.join('<span data-s="%d" data-c="%s"><i style="background:var(%s)"></i>%s</span>' % (i, c, c, k) for i, (k, c) in enumerate(SPORTS)), halves(y), ''.join(
         '<div><p><b>%d</b><span class="cn" data-y="%d">%d days / %d activities</span></p>%s</div>' % (z, z, calendar(z)[0], cmp_['activities']['y%d' % z], halves(z, False)) for z in (2026, 2025, 2024, 2023) if z != y)))
-THROUGH = '2026-12-27'                                  # the last day Ben has told me about, so a day with nothing says Rest day
+THROUGH = '2026-12-30'                                  # the last day Ben has told me about, so a day with nothing says Rest day
 def head_(y, here):                                     # the title, and a link to each year's page (Ben: 2026 first, with the earlier years a click away). here: where this page is
     return '<div class="top"><h1>Ben’s %d</h1><nav class="years" aria-label="Year">%s</nav></div>' % (y, ''.join('<a href="%s"%s>%d</a>' % (
         (here if z == 2026 else here + '%d/' % z), ' aria-current="page"' if z == y else '', z) for z in (2026, 2025, 2024, 2023)))
@@ -1299,6 +1284,7 @@ for d, L in out_.items():
 for x in FIRST:
     if x['Date'] not in out_: out_[x['Date']] = 1; tell(x['Date'], 'Climbing', '%s at %s' % ('Bouldered' if x['Kind'] == 'boulder' else 'Climbed', crag(re.sub(r' \(.*', '', x['Crag'])) + (', ' + x['Wall'] if x.get('Wall') else '')))
 late = {str(dt.date(2026, 1, 1) + dt.timedelta(i)): round((h - (D['sport']['Climbing'][i - 1] if i else 0)) * 60) for i, h in enumerate(D['sport']['Climbing'])}      # the gym log stops in October
+late.update({d: round(q / 60) for d, q in json.loads(rd(HERE, 'climb_after.json'))})      # exact, where the hours above are rounded
 for c in D['calendar']:
     d, w = c['date'], c['what'].split(' · ')
     if 'Climbing' in w and d not in out_: m = GYM.get(d) or late.get(d); tell(d, 'Climbing', 'Climbed indoors' + (' for ' + long_(m) if m else ''))
@@ -1589,11 +1575,11 @@ def cubechart(h, marks=True):                            # a column of the same 
             if rec: path += ('M%.1f %.1f' if best is None else 'H%.1fV%.1f') % (x * 10, y(v) * 10); best = v
             say = [dow(d), t + (', best of the day' if b and len(L) > 1 else ''), 'Solve %d of %d' % (j + 1, len(L)) if len(L) > 1 else 'The only solve that day'] + (['Personal best so far'] if rec and v == TOP[2] else [])
             dots += '<i class="s%s" style="left:%.2f%%;top:%.2f%%" data-go="%s" data-h="%s"></i>' % (' b' if b else '', x, y(v), d, '|'.join(say))
-            if len(SOLVES) <= 12 or b and len(CD) <= 14: dots += '<span class="t%s" style="left:%.2f%%;top:%.2f%%" aria-hidden="true">%s</span>' % (' b' if b else '', x, y(v), t)
+            if len(SOLVES) <= 5 or b and len(CD) <= 14: dots += '<span class="t%s" style="left:%.2f%%;top:%.2f%%" aria-hidden="true">%s</span>' % (' b' if b else '', x, y(v), t)
     path += 'H1000'
     out += '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path d="%s"/></svg>' % path
     if marks: out += ''.join('<div class="c" style="left:%.2f%%" data-h="%s"><b>%d</b></div>' % (at(c['date'], c['after'] / max(1, len(dict(CD).get(c['date'], [])))), html.escape('%s|%s|%s' % (nice(c['date']), c['name'], c['what'])), i + 1) for i, c in enumerate(CHG))
-    every = math.ceil(n / 6); out += dots + ''.join('<span class="d" style="left:%.2f%%">%s</span>' % (100 * (i + .5) / n, nice(str(d0 + dt.timedelta(i)))) for i in range(0, n, every))
+    every = math.ceil(n / 6); out += dots + ''.join('<span class="d" style="left:%.2f%%">%s</span>' % (100 * (i + .5) / n, '{0:%b} {0.day}'.format(d0 + dt.timedelta(i))) for i in range(0, n, every))
     return '<div class="cu" style="--h:%dpx" role="img" aria-label="%s">%s</div>' % (h, 'Every solve by day. Best time %s' % TOP[1], out)
 # How the cube looks after each step: top, front and right side, as he holds it. Dots are pieces not done yet
 CUBES = ['.w.wyw.w. ....b.... ....r....', '.w.www.w. .g..g.... .r..r....', '....y.... ....b.bbb ....r.rrr', '....y.... ...bbbbbb ...rrrrrr', '.y.yyy.y. ...bbbbbb ...rrrrrr',
